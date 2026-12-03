@@ -1,0 +1,61 @@
+{
+  "version": "m0.2",
+  "rules": {
+    "tickMs": 100,
+    "raidTicks": 1800,
+    "scoutTicks": 300,
+    "convergenceTicks": 20,
+    "breachTicks": 100,
+    "defenseDarkAfterTicks": 30,
+    "forwardDelayTicks": 2,
+    "holdRetryTicks": 10,
+    "levelHpPct": 12,
+    "levelDpsPct": 10,
+    "armyBudgetMbps": 70000,
+    "mapTiles": 44
+  },
+  "linkTiers": {
+    "copper": { "maxLength": 6000, "capacity": 2000, "defaultCost": 10 },
+    "fiber": { "maxLength": 14000, "capacity": 10000, "defaultCost": 4 }
+  },
+  "nodes": {
+    "noc": { "size": 4, "transit": true, "ports": [4, 5, 6], "hp": 4000000, "weight": 10 },
+    "border": { "size": 3, "transit": true, "ports": [4, 4, 5], "hp": 2000000, "weight": 6 },
+    "router": { "size": 2, "transit": true, "ports": [4, 5, 6], "hp": 300000, "weight": 1 },
+    "firewall": {
+      "size": 2, "transit": true, "ports": [4, 4, 4], "hp": 600000, "weight": 2,
+      "inspectDmg": 15000, "inspectDelayTicks": 3, "aclSlots": [1, 2, 2],
+      "throughputPerSec": [6, 8, 10], "overloadTicks": 30
+    },
+    "ids": {
+      "size": 2, "transit": false, "ports": [1, 1, 1], "hp": 400000, "weight": 2,
+      "range": 6000, "hitDmg": 20000, "cooldownTicks": 10
+    },
+    "ratelimiter": {
+      "size": 2, "transit": false, "ports": [1, 1, 1], "hp": 500000, "weight": 2,
+      "range": 5000, "auraDpsTick": 600, "slowPct": 40
+    },
+    "hub": { "size": 2, "transit": false, "ports": [1, 1, 1], "hp": 500000, "weight": 3 },
+    "vault": { "size": 3, "transit": false, "ports": [1, 1, 1], "hp": 1200000, "weight": 4 },
+    "dns": { "size": 2, "transit": false, "ports": [1, 1, 1], "hp": 450000, "weight": 4 }
+  },
+  "payloads": {
+    "ping": {
+      "class": "volumetric", "housing": 1000, "squad": 5, "hp": 60000, "dpsTick": 1600,
+      "speed": 300, "target": "any", "loadTraversing": 500
+    },
+    "syn": {
+      "class": "protocol", "housing": 2000, "squad": 1, "hp": 60000, "dpsTick": 600,
+      "speed": 250, "target": "firewall_then_any", "vsFirewallPct": 500
+    },
+    "amp": {
+      "class": "volumetric", "housing": 5000, "squad": 1, "hp": 400000, "dpsTick": 0,
+      "speed": 150, "target": "spof_link", "loadParked": 3000
+    }
+  },
+  "classMultPct": {
+    "firewall": { "volumetric": 50, "protocol": 150, "application": 100, "intrusion": 100 },
+    "ids": { "volumetric": 75, "protocol": 100, "application": 100, "intrusion": 150 },
+    "ratelimiter": { "volumetric": 150, "protocol": 150, "application": 50, "intrusion": 25 }
+  }
+}

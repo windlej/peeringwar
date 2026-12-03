@@ -1,0 +1,25 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`golden scenarios > 1. ping squads vs an IDS line: the IDS kills pings 1`] = `"77a4b134dbff6bae"`;
+
+exports[`golden scenarios > 2. SYN flood breaks a firewall (x5 vs state tables) 1`] = `"5c97eca7169534d0"`;
+
+exports[`golden scenarios > 3. amplifier on a copper SPOF isolates the network; breach after ~10 s 1`] = `"c2c1d7b647362d2c"`;
+
+exports[`golden scenarios > 4. amplifier killed by defenses: link recovers before anything breaches 1`] = `"9b4e08180bf44a12"`;
+
+exports[`golden scenarios > 5. ECMP splits units across equal-cost paths 1`] = `"55114fe7130ee6de"`;
+
+exports[`golden scenarios > 6. fail-closed overload cuts off everything behind the firewall; fail-open does not 1`] = `"12fe21dddf3c743045b40ba5fb804b0d"`;
+
+exports[`golden scenarios > 7. fail-open swarm passes through without inspection once overloaded 1`] = `"e4316311cc84e58e"`;
+
+exports[`golden scenarios > 8. ACL deny-volumetric stops pings at the firewall and reveals the rule 1`] = `"c44dd95cffffb802"`;
+
+exports[`golden scenarios > 9. "It's always DNS": DNS down => every hub breaches, the NOC does not 1`] = `"c9283ffae2f47e87"`;
+
+exports[`golden scenarios > 10. rubble rule: units standing on a destroyed building can still leave 1`] = `"1951e8ea5951ebd0"`;
+
+exports[`golden scenarios > 11. rate limiter slows units by 40% and damages them 1`] = `"c12e89ed659f7a4c"`;
+
+exports[`golden scenarios > 12. losing every border is a total outage (SEV-1) 1`] = `"73fd86b44e98e77c"`;

@@ -1,0 +1,21 @@
+{
+  "name": "peeringwar",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @peeringwar/client",
+    "build": "npm run build -w @peeringwar/client",
+    "test": "vitest run",
+    "bench": "vitest run packages/sim/test/bench.test.ts",
+    "typecheck": "tsc -p packages/sim && tsc -p packages/sim/test && tsc -p apps/client"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2",
+    "vitest": "^3.2.7"
+  }
+}
