@@ -450,7 +450,7 @@ Housing is in Gbps of attack capacity. Load applies to Volumetric units only.
 
 | Payload | Core | Class | Housing | HP | DPS | Speed | Targets | Special |
 |---|---|---|---|---|---|---|---|---|
-| **Ping Flood** | 1 | Volumetric | 1 | 40 | 8 | 3.0 | Nearest any | Load 0.5 while traversing. Deployed in squads of 5 |
+| **Ping Flood** | 1 | Volumetric | 1 | 40 | 8 | 3.0 | Nearest **service** | Load 0.5 while traversing. Deployed in squads of 5. Routers and firewalls are infrastructure: general units only target them once no services remain (M0 finding) |
 | **SYN Flood** | 2 | Protocol | 2 | 60 | 6 | 2.5 | Firewalls first | ×5 dmg vs Firewalls (state-table exhaustion). The "gate breaker" |
 | **Amplifier** | 3 | Volumetric, spoofed | 5 | 400 | 0 | 1.5 | SPOF / weakest links | Parks on the link with Load 3. The "link breaker" |
 | **HTTP Flood** | 4 | Application | 2 | 70 | 14 | 2.5 | Hubs, DNS, storages | ×2 vs Hubs and DNS |

@@ -1,7 +1,7 @@
 # PEERING WAR — Design Status
 
 **Current version:** GDD v0.5 · **Project type:** hobby, no monetization, desktop-first
-**Next step:** build M0 from `docs/specs/M0-prototype.md`
+**Next step:** run the M0 playtest (spec §10)
 
 ## Phase checklist
 | Phase | Status | Where |
@@ -12,6 +12,7 @@
 | 3 – Full GDD | ✅ v0.5 | `GDD.md` |
 | 4 – Iteration loop | ✅ 3 passes + owner decisions | `ITERATIONS.md` |
 | Build/Spec: M0 prototype spec | ✅ Done | `../specs/M0-prototype.md` |
+| **M0 build** | ✅ Tasks 1–20 done · 21 partial (static build works but isn't deployed yet; no editor-action logging) · 22 (postmortem stretch goal) not started | `packages/sim`, `apps/client`. As-built notes in spec §12 |
 | Build/Spec: M1 (backend, DO APIs, economy sim) | ⏳ After M0 fun test | — |
 
 ## System status
@@ -48,6 +49,8 @@
 | D16 | Ghost ASNs + Friendly Challenge are first-class | Hobby-sized population (R12) |
 | D17 | **M0 is client-only** (no backend). Same sim package later runs server-side | Prove fun before infrastructure |
 | D18 | M0 sim is deterministic and integer-only, with no RNG needed | Golden replays from day one. RNG slot reserved |
+| D19 | **Routers and firewalls are infrastructure**: general units target services first | Without this, swarms destroyed routers and the maze vanished within seconds (automated sweep, M0) |
+| D20 | Balance m0.2: Ping 60 HP / 16 DPS, Rate Limiter ×1.5 vs Volumetric | Planned attacks get 1–2★ on presets, unplanned ones 0★. Starting point for playtests |
 
 ## Open questions
 None blocking. Questions that M0 playtests must answer (they're not for the owner):
@@ -56,6 +59,6 @@ None blocking. Questions that M0 playtests must answer (they're not for the owne
 - Does Auto-Cable produce bases that are fun to attack?
 
 ## Next actions
-1. Build M0 per `docs/specs/M0-prototype.md` (task list in §11).
-2. Run the M0 playtest protocol (§10) and record the results here.
+1. Run the M0 playtest protocol (spec §10) and record the results here. Deploy `apps/client/dist` to Cloudflare Pages for remote testers.
+2. Before playtests: editor-action logging export (rest of task 21). Optional: postmortem v0 (task 22), a scout-timer toggle for sandbox play.
 3. If M0 passes: write the M1 spec (PlayerDO / RaidHostDO / MatchPoolDO APIs, economy sim, Core 1–5 content).

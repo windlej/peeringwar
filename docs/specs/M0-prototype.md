@@ -1,6 +1,6 @@
 # M0 Prototype — Technical Spec
 
-**Derived from:** GDD v0.5 (§4.5, §6, §7.1–7.4, §8.2, §10.4) · **Status:** ready to build
+**Derived from:** GDD v0.5 (§4.5, §6, §7.1–7.4, §8.2, §10.4) · **Status:** built. See §12 for where the implementation differs from this spec
 **One-line goal:** a browser-only sandbox where you build a network graph, attack it with 3 payloads, and find out whether *"your routing table is your maze"* is fun and readable.
 
 ---
@@ -423,3 +423,24 @@ Sizes: **S** ≈ 1 evening, **M** ≈ 2–3 evenings, **L** ≈ a week of evenin
 | 22 | *(Stretch)* Postmortem v0: root-cause text from breach and saturation events | M | 19 | One-paragraph report |
 
 The critical path is 1 → 2 → 3 → 4 → 5 → 6 → 7 → (8, 9, 10) → 11 → 16 → 19 → 21. That's roughly 6–8 weeks of evenings for one developer. Tasks 13–15 can run in parallel with the sim work.
+
+---
+
+## 12. As-built notes (where the implementation differs from this spec)
+| Area | Spec said | Built | Why |
+|---|---|---|---|
+| Tooling | pnpm, ESLint bans | **npm workspaces**. The purity rule is a test (`purity.test.ts`) plus a `types: []` tsconfig for `sim/src`, so `console`, timers and DOM don't typecheck there | pnpm wasn't installed. A test is a stronger guard than a lint rule |
+| Golden replays | JSON files in `data/replays/golden/` | Scenario builders in `scenarios.test.ts` with **behavioral assertions** + vitest snapshot hashes | Each scenario checks *why* the outcome happens, not just that it's unchanged |
+| Presets | `data/bases/*.json` | `packages/sim/src/content/presets.ts` | Typed and validated in CI |
+| Targeting (§7.6) | `any` = nearest weighted node | `any` = nearest **service**. **Routers and firewalls are infrastructure** (targeted only once no service remains). **Borders last** | Playtest sweep: pings shredding 300 HP routers collapsed every base in seconds and erased the maze. Gives clear roles: Ping hits services, SYN breaks gates, Amplifier cuts links |
+| Routing (§7.2) | All-pairs Dijkstra on each change | **Lazy per-source rows**. Next hops use the **destination's** row (costs and the transit rule are symmetric, so dist(o→d) = row(d)[o]) | Perf. Golden hashes are identical to the eager version |
+| SPOF (§7.5) | Brute force O(E·(V+E)) | **Tarjan bridges** with a virtual super-source wired to all borders, plus single/multi-homed stubs. Brute force is kept as a test oracle (320 random failure patterns) | Perf |
+| Army budget | Client-side | Also **enforced in `createRaid`** (throws over budget) | The server will need it anyway |
+| `exhausted` end | — | Ends the raid immediately when the army is spent and all units are dead. Breach clocks stop | Simple. Favors the defender |
+| Editor hotkeys | Mouse wheel edits link cost | Wheel = zoom. **`[` / `]`** edit cost (Shift ×10). `0`/Home re-fits the view | Wheel zoom is expected on desktop |
+| Firewall throughput | 4/5/6 per s | **6/8/10** per s | One 5-ping squad shouldn't overload an L1 firewall on its own |
+
+### Balance m0.2 (from automated sweeps, before human playtests)
+Changes from m0.1: Ping HP 40 → **60**, DPS 8 → **16**. Rate Limiter vs Volumetric ×2 → **×1.5**.
+
+A best-ingress, all-in attacker (4 plans × every border) gets **2★ on Ring, Maze, Fortress and ECMP Split, and 1★ on Star**. The winning plan differs per base (SYN+Ping, Amp+SYN+Ping, Ping all-in). Spread-out, unplanned attacks mostly get 0★. Star resists better than its "SPOF lesson" implies, because its defenses cluster around the NOC. Amplifiers still take 43% there. **This is a starting point for the §10 playtest, not a tuned balance.**
