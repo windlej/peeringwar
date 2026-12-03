@@ -12,7 +12,7 @@ This repo is at **M0**: a browser-only prototype that tests whether "routing is 
 npm install
 npm run dev        # http://localhost:5173
 ```
-Press `?` in the app for controls.
+Press `?` in the app for controls. New players: start with **[How to Play](docs/HOW_TO_PLAY.md)**, five short lessons that build up from one attack type to combined attacks and defense.
 
 ## Develop
 ```bash
