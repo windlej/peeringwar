@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
-import { BATTLE_KIND_NAME, battleTimeline, clearBattles, loadBattles, tendencies, type BattleRecord, type BattleRole, type Tendencies } from '../battles';
+import { BATTLE_KIND_NAME, battleStars, battleTimeline, clearBattles, loadBattles, tendencies, type BattleRecord, type BattleRole, type Tendencies } from '../battles';
 import { game } from '../game';
+import { fmtDamage } from '../postmortem';
+import { Stars } from './raidShared';
 
 type Filter = 'all' | BattleRole;
 const ROLE_LABEL: Record<BattleRole, string> = { attack: 'You attacked', defense: 'You were attacked', test: 'Test attack' };
@@ -114,9 +116,10 @@ function advice(t: Tendencies, attacker: boolean, payloads: readonly string[]): 
 
 function BattleRow({ b, open, onToggle }: { b: BattleRecord; open: boolean; onToggle: () => void }) {
   const lost = b.role !== 'attack' ? b.stars > 0 : b.stars === 0;
+  const detailId = `battle-${b.id}`;
   return (
     <li className={`battle ${open ? 'open' : ''}`}>
-      <button className="battle-sum" aria-expanded={open} onClick={onToggle}>
+      <button className="battle-sum" aria-expanded={open} aria-controls={detailId} onClick={onToggle}>
         <span className={`role r-${b.role}`}>{ROLE_LABEL[b.role]}</span>
         <span className="b-title">
           <b>{b.role === 'defense' ? b.opponent : b.opponent}</b>
@@ -124,10 +127,11 @@ function BattleRow({ b, open, onToggle }: { b: BattleRecord; open: boolean; onTo
         </span>
         <span className="b-tags">{b.style.tags.slice(0, 3).map((t) => <span key={t} className="tag">{t}</span>)}</span>
         <span className={`b-res ${lost ? 'bad' : 'good'}`}>
-          {b.stars ? '★'.repeat(b.stars) : '—'} <small>{(b.outageBp / 100).toFixed(0)}% dark</small>
+          <Stars stars={battleStars(b)} /> <small>{(b.outageBp / 100).toFixed(0)}% dark</small>
         </span>
+        <span className="chev" aria-hidden="true">›</span>
       </button>
-      {open && <BattleDetail b={b} />}
+      {open && <div id={detailId}><BattleDetail b={b} /></div>}
     </li>
   );
 }
@@ -141,7 +145,7 @@ function BattleDetail({ b }: { b: BattleRecord }) {
         <div><span>Sent</span><b>{b.style.squads} squad{b.style.squads === 1 ? '' : 's'}</b><small>{mix || 'none'}{b.style.reserve ? ` · ${b.style.reserve} unsent` : ''}</small></div>
         <div><span>First move</span><b>{b.style.firstDeployTick === null ? '—' : fmt(b.style.firstDeployTick)}</b><small>{b.style.fronts.length ? `via ${b.style.fronts.join(', ')}` : ''}</small></div>
         <div><span>First dark</span><b>{b.firstDark ? fmt(b.firstDark.tick) : 'Nothing'}</b><small>{b.firstDark ? `${BATTLE_KIND_NAME[b.firstDark.kind]} ${b.firstDark.id}` : ''}</small></div>
-        <div><span>Best defense</span><b>{b.topDefense ? `${b.topDefense.kills} kills` : 'None'}</b><small>{b.topDefense ? `${BATTLE_KIND_NAME[b.topDefense.kind]} ${b.topDefense.id}` : ''}</small></div>
+        <div><span>Best defense</span><b>{b.topDefense ? `${b.topDefense.kills} kills` : 'None'}</b><small>{b.topDefense ? `${BATTLE_KIND_NAME[b.topDefense.kind]} ${b.topDefense.id}${b.topDefense.damage ? ` · ${fmtDamage(b.topDefense.damage)} dmg` : ''}` : ''}</small></div>
       </div>
       <ol className="timeline">
         {timeline.map((e, i) => (

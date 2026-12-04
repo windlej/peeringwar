@@ -1,26 +1,35 @@
-import { PREVIEW_PROFILES, type PayloadKind, type TargetProfile } from '@peeringwar/sim';
-import { BAL, PAYLOAD_NAME, PROFILE_NAME, game } from '../game';
+import { useEffect, useRef } from 'react';
+import type { PayloadKind } from '@peeringwar/sim';
+import { BAL, PAYLOAD_NAME, game } from '../game';
+import { PROFILE_COLOR } from '../renderer';
+import { PAYLOAD_PROFILE, PROFILE_SHORT, nodeName, previewTarget } from '../raidToasts';
+import { useModal } from './modal';
 import { ResultPanel } from './RaidResult';
-import { Stars, backLabel, fmt, raidTitle } from './raidShared';
+import { backLabel, fmt, raidTitle } from './raidShared';
 
-const TRACE_LABEL: Record<TargetProfile, string> = { any: 'Ping', firewall_then_any: 'SYN', spof_link: 'Amp' };
+const ALL_PAYLOADS: PayloadKind[] = ['ping', 'syn', 'amp'];
+const hex = (n: number) => '#' + n.toString(16).padStart(6, '0');
 
 export function RaidHud() {
   const r = game.raid!;
   const s = r.sim;
   const outage = s.outageBp / 100;
   const replay = !!r.replay;
-  const pays = (['ping', 'syn', 'amp'] as PayloadKind[]).filter((k) => (r.setup.army[k] ?? 0) > 0);
+  const ended = r.phase === 'ended';
+  const pays = ALL_PAYLOADS.filter((k) => (r.setup.army[k] ?? 0) > 0);
   const trace = game.features.traceroute && !replay;
   const hasFirewall = r.setup.layout.nodes.some((n) => n.kind === 'firewall');
+  const scoutTicks = r.scoutLeftMs / BAL.rules.tickMs;
   return (
     <div className="hud">
       <div className="hud-top">
         <div className="hud-title">
-          <span className="phase">{replay ? 'Replay' : r.phase === 'scout' ? `Scouting · ${Math.ceil(r.scoutLeftMs / 1000)}s` : r.phase === 'attack' ? 'Attack' : 'Over'}</span>
+          <span className="phase">{replay ? 'Replay' : r.phase === 'scout' ? 'Scouting' : r.phase === 'attack' ? (r.paused ? 'Paused' : 'Attack') : 'Over'}</span>
           <b>{raidTitle()}</b>
         </div>
-        <div className="timer" aria-label="Time left">{r.phase === 'scout' ? fmt(BAL.rules.raidTicks) : fmt(BAL.rules.raidTicks - s.tick)}</div>
+        {r.phase === 'scout'
+          ? <div className="timer scout-clock" aria-label="Attack starts automatically in">Auto-start in {fmt(scoutTicks)}</div>
+          : <div className="timer" aria-label="Time left">{fmt(BAL.rules.raidTicks - s.tick)}</div>}
         <div className="outage">
           <div className="outage-bar" aria-hidden="true">
             <div className="fill" style={{ width: `${outage}%` }} />
@@ -28,56 +37,94 @@ export function RaidHud() {
           </div>
           <span><b>{outage.toFixed(0)}%</b> dark</span>
         </div>
-        <Stars count={s.stars.count} />
-        <div className="sev" aria-label="Star conditions">
+        {/* Each pill is one star condition, lit when earned: no separate star row to disagree with it. */}
+        <div className="sev" role="group" aria-label={`Stars: ${s.stars.count} of 3 earned`}>
           <span className={s.stars.sev3 ? 'on' : ''}>★ half dark</span>
           <span className={s.stars.sev2 ? 'on' : ''}>★ NOC dark</span>
           <span className={s.stars.sev1 ? 'on' : ''}>★ all dark</span>
         </div>
       </div>
-      <div className="hud-bottom">
-        {!replay && (
-          <div className="payloads">
-            {pays.map((k) => (
-              <button key={k} className={`pay ${r.payload === k ? 'on' : ''}`} onClick={() => { r.payload = k; game.changed(); }} title={`Hotkey ${(['ping', 'syn', 'amp'] as PayloadKind[]).indexOf(k) + 1}`}>
-                <i className={`unit u-${k}`} aria-hidden="true" />{PAYLOAD_NAME[k]} <em>×{game.armyLeft(k)}</em>
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="controls">
-          {r.phase === 'scout' && <button className="btn primary sm" onClick={() => { game.beginAttack(); game.changed(); }}>Start now <kbd>⏎</kbd></button>}
-          {r.phase === 'attack' && (
-            <>
-              <button className="btn tool" onClick={() => { r.paused = !r.paused; game.changed(); }}>{r.paused ? 'Resume' : 'Pause'} <kbd>Space</kbd></button>
-              <button className="btn tool" onClick={() => { r.speed = r.speed === 1 ? 2 : r.speed === 2 ? 4 : 1; game.changed(); }}>{r.speed}× <kbd>F</kbd></button>
-            </>
+      {!ended && (
+        <div className="hud-bottom">
+          {r.phase === 'scout' && r.preview && <ScoutLegend />}
+          {!replay && (
+            <div className="payloads" role="radiogroup" aria-label="Payload to send">
+              {pays.map((k) => (
+                <button key={k} role="radio" aria-checked={r.payload === k} className={`pay ${r.payload === k ? 'on' : ''}`} onClick={() => { r.payload = k; game.changed(); }}>
+                  <i className={`unit u-${k}`} aria-hidden="true" />{PAYLOAD_NAME[k]} <em>×{game.armyLeft(k)}</em>
+                  <kbd aria-label={`hotkey ${ALL_PAYLOADS.indexOf(k) + 1}`}>{ALL_PAYLOADS.indexOf(k) + 1}</kbd>
+                </button>
+              ))}
+            </div>
           )}
-          {trace && r.phase !== 'ended' && (
-            <span className="trace">
-              <span className="seg" role="radiogroup" aria-label="Trace the path of">
-                {PREVIEW_PROFILES.filter((p) => p !== 'spof_link' || game.core.payloads.includes('amp')).filter((p) => p !== 'firewall_then_any' || game.core.payloads.includes('syn')).map((p) => (
-                  <button key={p} role="radio" aria-checked={r.traceroute.profile === p} className={r.traceroute.profile === p ? 'on' : ''} disabled={r.traceroute.used}
-                    title={PROFILE_NAME[p]} onClick={() => { r.traceroute.profile = p as TargetProfile; game.changed(); }}>{TRACE_LABEL[p]}</button>
-                ))}
-              </span>
-              <button className={`btn tool ${r.traceroute.armed ? 'on' : ''}`} disabled={r.traceroute.used}
-                onClick={() => { r.traceroute.armed = !r.traceroute.armed; game.changed(); }}>
-                {r.traceroute.used ? 'Traceroute used' : r.traceroute.armed ? 'Click a border…' : 'Traceroute (1×)'} <kbd>T</kbd>
+          <div className="controls">
+            {r.phase === 'scout' && <button className="btn primary sm" onClick={() => { game.beginAttack(); game.changed(); }}>Start now <kbd>⏎</kbd></button>}
+            {r.phase === 'attack' && (
+              <>
+                <button className="btn tool" onClick={() => { r.paused = !r.paused; game.changed(); }}>{r.paused ? 'Resume' : 'Pause'} <kbd>Space</kbd></button>
+                <button className="btn tool" onClick={() => { r.speed = r.speed === 1 ? 2 : r.speed === 2 ? 4 : 1; game.changed(); }}>{r.speed}× <kbd>F</kbd></button>
+              </>
+            )}
+            {trace && (
+              <button className={`btn tool ${r.traceroute.armed ? 'on' : ''}`} disabled={r.traceroute.used} onClick={() => game.toggleTraceroute()}
+                title={r.traceroute.used ? undefined : `Traces the ${PAYLOAD_NAME[r.payload]} path from the border you click`}>
+                {r.traceroute.used ? 'Traceroute used' : r.traceroute.armed ? 'Click a border…' : `Trace ${PROFILE_SHORT[PAYLOAD_PROFILE[r.payload]]} (1×)`} <kbd>T</kbd>
               </button>
+            )}
+            <span className="hud-exit">
+              {!replay && r.phase === 'attack' && <button className="btn tool danger" onClick={() => game.askConfirm('end')}>End raid</button>}
+              <button className="btn tool" onClick={() => game.exitRaid()}>{backLabel()}</button>
             </span>
-          )}
-          {!replay && r.phase === 'attack' && <button className="btn tool" onClick={() => game.surrender()}>End raid</button>}
-          <button className="btn tool" onClick={() => game.exitRaid()}>{backLabel()}</button>
+          </div>
+          <p className="hint">
+            {replay ? 'Replaying a recorded raid.' : r.phase === 'scout'
+              ? `Scouting: click a Border Router to see where each payload would go.${hasFirewall ? ' Firewall rules stay hidden; each gate shows how it fails.' : ''}`
+              : 'Click a Border Router to send a squad. Shift+click sends five.'}
+          </p>
         </div>
-        <p className="hint">
-          {replay ? 'Replaying a recorded raid.' : r.phase === 'scout'
-            ? `Scouting: click a Border Router to see where each payload would go.${hasFirewall ? ' Firewall rules stay hidden until something hits them.' : ''}`
-            : 'Click a Border Router to send a squad. Shift+click sends five.'}
-        </p>
-      </div>
+      )}
       {r.replay && <ReplayBar />}
-      {r.phase === 'ended' && r.result && <ResultPanel />}
+      {r.confirm && <AbandonConfirm />}
+      {ended && r.result && <ResultPanel />}
+    </div>
+  );
+}
+
+/** Route Preview legend for scouting, same shape as the editor's: "Ping → NOC". */
+function ScoutLegend() {
+  const r = game.raid!;
+  const p = r.preview!;
+  const layout = r.setup.layout;
+  return (
+    <div className="scout-legend" aria-label="Route preview">
+      <span className="from">From {nodeName(layout, p.border)}:</span>
+      {p.paths.map((path) => (
+        <span key={path.profile} className="legend">
+          <i style={{ background: hex(PROFILE_COLOR[path.profile]) }} aria-hidden="true" />
+          {PROFILE_SHORT[path.profile]} → <b>{previewTarget(layout, path)}</b>
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** "This counts as a loss": shown for Back during an attack and for End raid. */
+function AbandonConfirm() {
+  const r = game.raid!;
+  const why = r.confirm!.why;
+  const keep = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  useModal(box, () => game.cancelConfirm(), { initialFocus: keep });
+  return (
+    <div className="modal-bg" onPointerDown={(e) => { if (e.target === e.currentTarget) game.cancelConfirm(); }}>
+      <div ref={box} className="modal abandon-confirm" role="alertdialog" aria-modal="true" aria-labelledby="abandon-title" aria-describedby="abandon-body">
+        <h2 id="abandon-title">{why === 'back' ? 'Abandon this raid?' : 'End this raid now?'}</h2>
+        <p id="abandon-body" className="lede">It counts as a loss. The raid stops here and you’ll see the result with whatever you’ve already done.</p>
+        <div className="row">
+          <button ref={keep} className="btn primary" onClick={() => game.cancelConfirm()}>Keep raiding</button>
+          <button className="btn tool danger" onClick={() => game.surrender()}>{why === 'back' ? 'Abandon raid' : 'End raid'}</button>
+        </div>
+      </div>
     </div>
   );
 }
@@ -102,6 +149,8 @@ function ReplayBar() {
 }
 
 export function Toasts() {
+  // Once per page load: a live raid interrupted by a reload or closed tab is reported, not silently dropped.
+  useEffect(() => game.checkAbandonedRaid(), []);
   return (
     <div className="toasts" role="status" aria-live="polite">
       {game.toasts.map((t) => <div key={t.id} className={`toast ${t.tone}`}>{t.text}</div>)}

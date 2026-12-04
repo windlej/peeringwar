@@ -36,6 +36,7 @@ import {
   saveProfile, sellValue, storageCap, upgradeBlock, type CoreDef, type CoreLevel, type Profile,
 } from './progress';
 import { loadLayouts, saveLayouts, saveReplay, type ReplayFile } from './storage';
+import { JamTracker, PAYLOAD_PROFILE, RAID_MARKER, ToastGate, cableName, jamText, mergeToast, nodeName } from './raidToasts';
 
 export const BAL = m0Balance;
 export const TILE = 20; // pixels per tile at zoom 1
@@ -121,8 +122,13 @@ export interface RaidSession {
   payload: PayloadKind;
   prevPos: Map<number, [number, number]>;
   shots: { from: number; unit: number; until: number }[];
-  traceroute: { used: boolean; armed: boolean; profile: TargetProfile; revealed: Set<number>; path: PreviewPath | null };
+  traceroute: { used: boolean; armed: boolean; profile: TargetProfile; revealed: Set<number>; path: PreviewPath | null; border: number | null };
   preview: { border: number; paths: PreviewPath[] } | null;
+  /** Which "this counts as a loss" confirm is open, and whether the raid was paused before it. */
+  confirm: { why: 'back' | 'end'; wasPaused: boolean } | null;
+  /** Sustained cable saturation ("jam") detection, and per-key toast debounce. */
+  jam: JamTracker;
+  gate: ToastGate;
   result: RaidResult | null;
   replay: { file: ReplayFile; byTick: Map<number, Input[]>; totalTicks: number } | null;
   hash: string | null;
@@ -718,8 +724,11 @@ export class Game {
       payload: 'ping',
       prevPos: new Map(),
       shots: [],
-      traceroute: { used: false, armed: false, profile: 'any', revealed: new Set(), path: null },
+      traceroute: { used: false, armed: false, profile: 'any', revealed: new Set(), path: null, border: null },
       preview: null,
+      confirm: null,
+      jam: new JamTracker(),
+      gate: new ToastGate(),
       result: null,
       replay,
       hash: null,
@@ -728,11 +737,40 @@ export class Game {
     };
   }
   beginAttack() {
-    if (!this.raid || this.raid.phase !== 'scout') return;
-    this.raid.phase = 'attack';
+    const r = this.raid;
+    if (!r || r.phase !== 'scout') return;
+    r.phase = 'attack';
+    // Scout overlays describe the pre-attack network; drop them once squads can change it.
+    r.preview = null;
+    r.traceroute.armed = false;
+    if (!r.replay) this.markRaid(true);
     this.toast('Go: click a Border Router to send a squad', 'info');
   }
+  /** Persist (or clear) the "a live attack is running" marker, so a reload can say it was abandoned. */
+  private markRaid(on: boolean) {
+    if (this.sandbox) return;
+    try {
+      if (on) localStorage.setItem(RAID_MARKER, String(Date.now()));
+      else localStorage.removeItem(RAID_MARKER);
+    } catch { /* storage unavailable: nothing to report later */ }
+  }
+  /** After a reload: say once that the previous live raid was abandoned. */
+  checkAbandonedRaid() {
+    let was = false;
+    try {
+      was = localStorage.getItem(RAID_MARKER) !== null;
+      if (was) localStorage.removeItem(RAID_MARKER);
+    } catch { return; }
+    if (was && !this.raid) this.toast('Your last raid was abandoned when the page closed. It earned nothing.', 'bad');
+  }
+  /**
+   * Leave the raid screen. During a live attack this first asks "Abandon this raid?";
+   * confirming surrenders, and the result dialog then offers the single exit.
+   */
   exitRaid() {
+    const live = this.raid;
+    if (live && live.phase === 'attack' && !live.replay) return this.askConfirm('back');
+    if (live && live.phase === 'scout') this.markRaid(false);
     const ctx = this.raid?.ctx;
     this.raid = null;
     this.go(
@@ -779,22 +817,64 @@ export class Game {
   surrender() {
     const r = this.raid;
     if (!r || r.replay || r.phase !== 'attack') return;
+    if (r.inputs.some((i) => i.kind === 'surrender')) return;
     r.inputs.push({ tick: r.sim.tick, kind: 'surrender' });
+    // A paused raid would never reach the surrender tick.
+    r.paused = false;
+    r.confirm = null;
+    this.changed();
+  }
+  /** Open the "counts as a loss" confirm for Back / End raid, pausing while it is up. */
+  askConfirm(why: 'back' | 'end') {
+    const r = this.raid;
+    if (!r || r.replay || r.phase !== 'attack' || r.confirm) return;
+    r.confirm = { why, wasPaused: r.paused };
+    r.paused = true;
+    this.changed();
+  }
+  cancelConfirm() {
+    const r = this.raid;
+    if (!r?.confirm) return;
+    r.paused = r.confirm.wasPaused;
+    r.confirm = null;
+    this.changed();
+  }
+  /** Arm (or disarm) Traceroute; arming clears the previous border's scout preview. */
+  toggleTraceroute() {
+    const r = this.raid;
+    if (!r || r.replay || r.traceroute.used || r.phase === 'ended') return;
+    r.traceroute.armed = !r.traceroute.armed;
+    if (r.traceroute.armed) r.preview = null;
+    this.changed();
   }
   runTraceroute(border: number) {
     const r = this.raid!;
     if (r.traceroute.used) return;
+    // The trace follows the payload you have selected (one picker, not two).
+    r.traceroute.profile = PAYLOAD_PROFILE[r.payload];
     const path = previewProfile(r.sim, border, r.traceroute.profile);
     r.traceroute.used = true;
     r.traceroute.armed = false;
     r.traceroute.path = path;
-    for (const f of path.firewalls) r.traceroute.revealed.add(f);
-    for (const t of path.targetNodes) if (this.raid!.sim.world.kind[this.raid!.sim.world.idx.get(t)!] === 'firewall') r.traceroute.revealed.add(t);
-    this.toast(`Traceroute revealed ${path.firewalls.length} firewall(s) on the ${PROFILE_NAME[r.traceroute.profile]} path`, 'info');
+    r.traceroute.border = border;
+    r.preview = null;
+    const fws = new Set(path.firewalls);
+    for (const t of path.targetNodes) if (r.sim.world.kind[r.sim.world.idx.get(t)!] === 'firewall') fws.add(t);
+    for (const f of fws) r.traceroute.revealed.add(f);
+    this.toast(`Traceroute revealed ${fws.size} firewall${fws.size === 1 ? '' : 's'} on the ${PROFILE_NAME[r.traceroute.profile]} path`, 'info');
   }
   raidPreview(border: number) {
     const r = this.raid!;
-    r.preview = { border, paths: previewPaths(r.sim, border) };
+    // Only the payloads in this army; all three if it is somehow empty.
+    const have = (['ping', 'syn', 'amp'] as PayloadKind[]).filter((k) => (r.setup.army[k] ?? 0) > 0).map((k) => PAYLOAD_PROFILE[k]);
+    const paths = previewPaths(r.sim, border);
+    r.preview = { border, paths: have.length ? paths.filter((p) => have.includes(p.profile)) : paths };
+    this.changed();
+  }
+  /** Raid feedback toast: debounced per key, and an identical toast already showing is refreshed, not stacked. */
+  private raidToast(r: RaidSession, key: string, text: string, tone: Toast['tone'], now: number) {
+    if (!r.gate.allow(key, now)) return;
+    this.toasts = mergeToast(this.toasts, { id: this.toastId++, text, tone, at: now });
     this.changed();
   }
 
@@ -828,6 +908,10 @@ export class Game {
       r.phase = 'ended';
       r.result = raidResult(s);
       r.acc = 0;
+      r.confirm = null;
+      r.preview = null;
+      r.traceroute.armed = false;
+      if (!r.replay) this.markRaid(false);
       this.award(r);
       if (!r.replay && (r.ctx.kind === 'campaign' || r.ctx.kind === 'range')) {
         const net = r.ctx.kind === 'campaign' ? CAMPAIGN.find((c) => c.key === (r.ctx as { key: string }).key) : null;
@@ -840,32 +924,38 @@ export class Game {
     }
     this.changed();
   }
-  private nodeLabel(s: SimState, id: number) {
-    const i = s.world.idx.get(id)!;
-    return `${KIND_NAME[s.world.kind[i]]} ${id}`;
-  }
   private handleEvents(r: RaidSession, events: SimEvent[]) {
     const s = r.sim;
+    const layout = r.setup.layout;
     const now = performance.now();
     for (const e of events) {
       switch (e.t) {
         case 'shot':
           r.shots.push({ from: s.world.idx.get(e.from)!, unit: e.unit, until: now + 120 });
           break;
+        // A brief saturation is normal pacing (one ping squad fills copper): stay quiet.
+        // Only a sustained jam toasts, from `r.jam.due` below.
         case 'linkSaturated':
-          this.toast(`Cable ${e.link} flooded`, 'bad');
+          r.jam.saturated(e.link, s.tick);
+          break;
+        case 'linkCleared':
+          r.jam.cleared(e.link);
           break;
         case 'routingChanged':
-          this.toast(`Routing changed around ${e.links.length} cable${e.links.length > 1 ? 's' : ''}`, 'info');
+          this.raidToast(r, 'routing', e.links.length === 1
+            ? `Routing changed around the ${cableName(layout, e.links[0])}`
+            : `Routing changed around ${e.links.length} cables`, 'info', now);
+          // The traceroute line follows live routing instead of going stale.
+          if (r.traceroute.path && r.traceroute.border !== null) r.traceroute.path = previewProfile(s, r.traceroute.border, r.traceroute.profile);
           break;
         case 'breach':
-          this.toast(`${this.nodeLabel(s, e.node)} cut off: went dark`, 'bad');
+          this.raidToast(r, `breach${e.node}`, `${nodeName(layout, e.node)} cut off: went dark`, 'bad', now);
           break;
         case 'nodeDestroyed':
-          this.toast(`${this.nodeLabel(s, e.node)} destroyed`, 'bad');
+          this.raidToast(r, `destroyed${e.node}`, `${nodeName(layout, e.node)} destroyed`, 'bad', now);
           break;
         case 'fwOverload':
-          this.toast(`${this.nodeLabel(s, e.node)} swamped`, 'info');
+          this.raidToast(r, `fw${e.node}`, `${nodeName(layout, e.node)} swamped`, 'info', now);
           break;
         case 'fwReveal':
           r.traceroute.revealed.add(e.node);
@@ -878,6 +968,7 @@ export class Game {
           break;
       }
     }
+    for (const link of r.jam.due(s.tick)) this.raidToast(r, `jam${link}`, jamText(layout, link), 'bad', now);
     r.shots = r.shots.filter((x) => x.until > now);
   }
 

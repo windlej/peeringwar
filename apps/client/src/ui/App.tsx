@@ -196,7 +196,7 @@ function raidKey(e: KeyboardEvent) {
     e.preventDefault();
     if (r.phase === 'attack') r.paused = !r.paused;
   } else if (e.key === 'f' || e.key === 'F') r.speed = r.speed === 1 ? 2 : r.speed === 2 ? 4 : 1;
-  else if ((e.key === 't' || e.key === 'T') && game.features.traceroute && !r.traceroute.used && !r.replay) r.traceroute.armed = !r.traceroute.armed;
+  else if ((e.key === 't' || e.key === 'T') && game.features.traceroute) return game.toggleTraceroute();
   else if (e.key === 'Enter' && r.phase === 'scout') game.beginAttack();
   else if (e.key === 'Escape') {
     if (r.traceroute.armed) r.traceroute.armed = false;

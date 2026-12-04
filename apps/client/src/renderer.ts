@@ -349,7 +349,9 @@ export class Stage {
     }
 
     // preview (editor or raid)
-    const preview = raid ? raid.preview : game.ed.preview;
+    // Raid scout preview: hidden while Traceroute is armed (it is about to replace it) and
+    // never drawn once the attack starts (it describes the pre-attack network).
+    const preview = raid ? (raid.phase === 'scout' && !raid.traceroute.armed ? raid.preview : null) : game.ed.preview;
     if (preview) this.drawPreview(preview.paths, byId, links, preview.border);
     if (raid?.traceroute.path) this.drawPreview([raid.traceroute.path], byId, links, -1, 0xffffff);
 
@@ -392,8 +394,10 @@ export class Stage {
       if (n.kind === 'firewall' && game.screen !== 'home') {
         const cfg = raid ? raid.setup.layout.nodes.find((x) => x.id === n.id)?.firewall : game.ed.layout.nodes.find((x) => x.id === n.id)?.firewall;
         const shown = !raid || raid.traceroute.revealed.has(n.id) || (ns?.revealed ?? false);
-        const fail = game.features.failMode || raid ? ` · ${cfg?.failMode === 'open' ? 'OPEN' : 'CLOSED'}` : '';
-        const txt = !cfg ? '' : shown ? `${cfg.deny.length ? 'DENY ' + cfg.deny.map((c) => CLASS_SHORT[c]).join('+') : 'NO RULES'}${fail}` : 'RULES ?';
+        const failWord = cfg?.failMode === 'open' ? 'FAIL-OPEN' : 'FAIL-CLOSED';
+        const fail = game.features.failMode || raid ? ` · ${failWord}` : '';
+        // Unrevealed gates in a raid still show how they fail (the scouting lesson); the rules stay hidden.
+        const txt = !cfg ? '' : shown ? `${cfg.deny.length ? 'DENY ' + cfg.deny.map((c) => CLASS_SHORT[c]).join('+') : 'NO RULES'}${fail}` : failWord;
         this.labels.put(`fw${n.id}`, txt, n.cx, n.y - 9, { size: 10, color: shown ? LAMP : 0xb8c2d2, anchor: [0.5, 1] });
       }
     }

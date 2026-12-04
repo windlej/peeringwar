@@ -3,6 +3,7 @@ import {
   type Input, type Layout, type NodeKind, type PayloadKind, type RaidResult,
 } from '@peeringwar/sim';
 import { direction } from './overnight';
+import { fmtDamage } from './postmortem';
 import type { ReplayFile } from './storage';
 
 /**
@@ -21,6 +22,8 @@ export interface BattleRecord {
   opponent: string;
   title: string;
   stars: number;
+  /** Which star conditions were met (records before this field existed lack it; see battleStars). */
+  starSet?: { sev3: boolean; sev2: boolean; sev1: boolean };
   outageBp: number;
   endReason: RaidResult['endReason'];
   ticks: number;
@@ -28,7 +31,7 @@ export interface BattleRecord {
   tactic?: string; // scripted tactic name, for Ghost raids
   style: StyleRead;
   /** The defense with the most kills, and what went dark first. */
-  topDefense: { kind: NodeKind; id: number; kills: number } | null;
+  topDefense: { kind: NodeKind; id: number; kills: number; damage?: number } | null;
   firstDark: { kind: NodeKind; id: number; tick: number } | null;
   replay: ReplayFile;
 }
@@ -94,14 +97,29 @@ export function recordBattle(b: {
   const rec: BattleRecord = {
     ...b,
     stars: result.stars.count,
+    starSet: { sev3: result.stars.sev3, sev2: result.stars.sev2, sev1: result.stars.sev1 },
     outageBp: result.outageBp,
     endReason: result.endReason,
     ticks: result.ticks,
     style: readStyle(b.replay.setup.layout, b.replay.inputs, b.replay.setup.army),
-    topDefense: top && top.kills > 0 ? { kind: top.kind, id: top.node, kills: top.kills } : null,
+    topDefense: top && top.kills > 0 ? { kind: top.kind, id: top.node, kills: top.kills, damage: top.damageDealt } : null,
     firstDark: first ? { kind: kindOf(first.node), id: first.node, tick: first.tick } : null,
   };
   store([rec, ...loadBattles().filter((x) => x.id !== rec.id)].slice(0, MAX));
+}
+
+/**
+ * The star conditions a record met. Old records only kept a count: three or none is exact;
+ * otherwise "half dark" is inferred from the final outage and the rest is the NOC star.
+ */
+export function battleStars(rec: Pick<BattleRecord, 'stars' | 'starSet' | 'outageBp'>): { sev3: boolean; sev2: boolean; sev1: boolean } {
+  if (rec.starSet) return rec.starSet;
+  const n = rec.stars;
+  if (n >= 3) return { sev3: true, sev2: true, sev1: true };
+  if (n <= 0) return { sev3: false, sev2: false, sev1: false };
+  if (n === 2) return { sev3: true, sev2: true, sev1: false };
+  const half = rec.outageBp >= 5000;
+  return { sev3: half, sev2: !half, sev1: false };
 }
 
 /** Name the play style from the inputs alone: tempo, fronts, opener, mix, reserve. */
@@ -166,7 +184,7 @@ const KIND: Record<NodeKind, string> = {
 
 /** Rebuild what happened, in order. Deploys at the same border within 2 s are grouped into one line. */
 export function battleTimeline(rec: BattleRecord): TimelineEntry[] {
-  const { s, events } = rerun(rec.replay);
+  const { s, events, result } = rerun(rec.replay);
   const layout = rec.replay.setup.layout;
   const name = (id: number) => `${KIND[s.world.kind[s.world.idx.get(id)!]]} ${id}`;
   const out: TimelineEntry[] = [];
@@ -231,9 +249,11 @@ export function battleTimeline(rec: BattleRecord): TimelineEntry[] {
         break;
     }
   }
-  const killers = [...deaths.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const dmg = new Map(result.perDefense.map((d) => [d.node, d.damageDealt]));
+  const killers = [...deaths.entries()].sort((a, b) => b[1] - a[1] || (dmg.get(b[0]) ?? 0) - (dmg.get(a[0]) ?? 0)).slice(0, 3);
   if (killers.length) {
-    out.push({ tick: rec.ticks, tone: 'defense', text: `Top defenses: ${killers.map(([id, k]) => `${name(id)} (${k} kill${k > 1 ? 's' : ''})`).join(', ')}` });
+    const dealt = (id: number) => (dmg.get(id) ? `, ${fmtDamage(dmg.get(id)!)} dmg` : '');
+    out.push({ tick: rec.ticks, tone: 'defense', text: `Top defenses: ${killers.map(([id, k]) => `${name(id)} (${k} kill${k > 1 ? 's' : ''}${dealt(id)})`).join(', ')}` });
   }
   return out.sort((a, b) => a.tick - b.tick);
 }

@@ -2,11 +2,27 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import type { Input, Layout } from '@peeringwar/sim';
 
 let readStyle: typeof import('../src/battles')['readStyle'];
+let battleStars: typeof import('../src/battles')['battleStars'];
 
 beforeAll(async () => {
   // progress.ts reads location.search at module scope; battles pulls it in via overnight.ts.
   vi.stubGlobal('location', { search: '' });
-  ({ readStyle } = await import('../src/battles'));
+  ({ readStyle, battleStars } = await import('../src/battles'));
+});
+
+describe('battleStars', () => {
+  it('uses the recorded star conditions', () => {
+    expect(battleStars({ stars: 1, outageBp: 4810, starSet: { sev3: false, sev2: true, sev1: false } }))
+      .toEqual({ sev3: false, sev2: true, sev1: false });
+  });
+
+  it('infers conditions for old records that only kept a count', () => {
+    expect(battleStars({ stars: 1, outageBp: 4810 })).toEqual({ sev3: false, sev2: true, sev1: false });
+    expect(battleStars({ stars: 1, outageBp: 6000 })).toEqual({ sev3: true, sev2: false, sev1: false });
+    expect(battleStars({ stars: 2, outageBp: 7000 })).toEqual({ sev3: true, sev2: true, sev1: false });
+    expect(battleStars({ stars: 0, outageBp: 0 })).toEqual({ sev3: false, sev2: false, sev1: false });
+    expect(battleStars({ stars: 3, outageBp: 10000 })).toEqual({ sev3: true, sev2: true, sev1: true });
+  });
 });
 
 const layout: Layout = {
