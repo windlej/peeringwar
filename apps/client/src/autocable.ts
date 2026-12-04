@@ -1,4 +1,15 @@
-import { linkGeometry, type Balance, type Layout, type LinkTier, type NodeDef } from '@peeringwar/sim';
+import { linkGeometry, type Balance, type Layout, type LinkTier, type NodeDef, type ValidationIssue } from '@peeringwar/sim';
+
+/**
+ * The toast after Auto-Cable runs. When it adds nothing, say why, so the Core 1 unlock doesn't
+ * look broken on the starter network (which ships fully wired).
+ */
+export function autoCableMessage(added: number, issuesAfter: ValidationIssue[]): string {
+  if (added > 0) return `Auto-Cable added ${added} cable${added > 1 ? 's' : ''}`;
+  const stuck = issuesAfter.some((i) => i.severity === 'error' && (i.code === 'unlinked' || i.code === 'isolated'));
+  if (stuck) return 'Auto-Cable couldn’t reach everything: move buildings closer or free a port, then try again.';
+  return 'Already fully wired. Auto-Cable fills gaps when you add buildings.';
+}
 
 /**
  * Editor-only helper (M0 spec §9.5): ring the forwarding nodes, dual-attach the NOC, then hang

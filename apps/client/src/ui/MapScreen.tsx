@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { CAMPAIGN, type CampaignNetwork } from '@peeringwar/sim';
 import { game, type RaidCtx } from '../game';
 import { drawLayout } from '../nightArt';
-import { chapter, chapterStars, coreDef, starsToAdvance, type CoreLevel } from '../progress';
+import { REPEAT_STAR_PCT, chapter, chapterStars, coreDef, starsToAdvance, type CoreLevel } from '../progress';
 
 export function NetArt({ net, className }: { net: CampaignNetwork; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -17,6 +17,16 @@ export function NetArt({ net, className }: { net: CampaignNetwork; className?: s
   return <canvas ref={ref} className={className} aria-hidden="true" />;
 }
 
+/** " · Core 2 needs 5★ + ₵250 · 2 more stars", or what's left once the star gate is met (D4/C2). */
+function gateCopy(c: CoreLevel, have: number, need: number, current: CoreLevel): string {
+  if (!need) return '';
+  const next = coreDef((c + 1) as CoreLevel);
+  if (current > c) return ` · Core ${c + 1} unlocked`;
+  if (have >= need) return ` · ${need}★ reached: upgrade to Core ${c + 1} on Home for ₵${next.upgradeCost}`;
+  const left = need - have;
+  return ` · Core ${c + 1} needs ${need}★ + ₵${next.upgradeCost} · ${left} more star${left > 1 ? 's' : ''} to go`;
+}
+
 export function MapScreen({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
   const p = game.profile;
   return (
@@ -25,7 +35,10 @@ export function MapScreen({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
         <header className="map-head">
           <p className="eyebrow">Single player · {CAMPAIGN.length} networks</p>
           <h1>The Map</h1>
-          <p className="lede">Each network teaches one idea. Stars from your current chapter unlock the next Core.</p>
+          <p className="lede">
+            Each network teaches one idea. Stars from your current chapter unlock the next Core.
+            New stars pay in full; a repeat clear pays {REPEAT_STAR_PCT}%.
+          </p>
         </header>
         {([1, 2, 3, 4, 5] as CoreLevel[]).map((c) => {
           const def = coreDef(c);
@@ -38,7 +51,7 @@ export function MapScreen({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
                 <p className="eyebrow">Core {c}</p>
                 <h2 id={`ch-${c}`}>{def.title}</h2>
                 <p className="chapter-meta">
-                  {locked ? `Reach Core ${c} to open` : <><b>{have}</b> of 9 stars{need ? ` · ${need} unlock Core ${c + 1}` : ''}</>}
+                  {locked ? `Reach Core ${c} to open` : <><b>{have}</b> of 9 stars{gateCopy(c, have, need, p.core)}</>}
                 </p>
               </div>
               <div className="cards">
@@ -46,12 +59,13 @@ export function MapScreen({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
                   const best = p.best[n.key] ?? 0;
                   return (
                     <button key={n.key} className="net-card" disabled={locked} onClick={() => onAttack({ kind: 'campaign', key: n.key })}
-                      aria-label={`${n.num}. ${n.name}: ${n.idea} Best ${best} of 3 stars.${locked ? ' Locked.' : ''}`}>
+                      aria-label={`${n.num}. ${n.name}: ${n.idea} Best ${best} of 3 stars.${!locked && best >= 3 ? ` Repeat clear pays ${REPEAT_STAR_PCT}%.` : ''}${locked ? ' Locked.' : ''}`}>
                       <NetArt net={n} className="net-art" />
                       <div className="net-body">
                         <span className="num">{String(n.num).padStart(2, '0')}</span>
                         <b>{n.name}</b>
                         <span className="idea">{n.idea}</span>
+                        {!locked && best >= 3 && <span className="repeat">repeat clear · {REPEAT_STAR_PCT}% pay</span>}
                         <span className="stars" aria-hidden="true">{[0, 1, 2].map((i) => <i key={i} className={i < best ? 'on' : ''}>★</i>)}</span>
                       </div>
                     </button>

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { CAMPAIGN, type PayloadKind } from '@peeringwar/sim';
 import { BAL, PAYLOAD_NAME, game, housingOf, type RaidCtx } from '../game';
+import { useModal } from './modal';
 
 const PAYLOAD_DESC: Record<PayloadKind, string> = {
   ping: 'Swarm of five. Hits the nearest service. Too many at once jam a thin cable.',
@@ -21,6 +22,9 @@ export function ArmyBuilder({ ctx, onClose }: { ctx: RaidCtx; onClose: () => voi
     if (!saved || housingOf(a) > budget || housingOf(a) === 0) return { ping: Math.floor(budget / per('ping')), syn: 0, amp: 0 };
     return a;
   });
+  const box = useRef<HTMLDivElement>(null);
+  // Escape closes, focus moves to the first stepper, Tab is trapped, focus returns to the card.
+  useModal(box, onClose);
   const used = housingOf(army);
   const net = ctx.kind === 'campaign' ? CAMPAIGN.find((c) => c.key === ctx.key) : null;
   const best = net ? game.profile.best[net.key] ?? 0 : 0;
@@ -31,7 +35,7 @@ export function ArmyBuilder({ ctx, onClose }: { ctx: RaidCtx; onClose: () => voi
   };
   return (
     <div className="modal-bg" onClick={onClose}>
-      <div className="modal army" role="dialog" aria-modal="true" aria-labelledby="army-h" onClick={(e) => e.stopPropagation()}>
+      <div ref={box} className="modal army" role="dialog" aria-modal="true" aria-labelledby="army-h" onClick={(e) => e.stopPropagation()}>
         {net ? (
           <>
             <p className="eyebrow">Network {net.num} · Core {net.core}</p>

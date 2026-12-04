@@ -1,4 +1,4 @@
-import { SIM_VERSION, m0Balance, runToEnd, validateLayout, type Input, type Layout, type PayloadKind } from '@peeringwar/sim';
+import { SIM_VERSION, m0Balance, runToEnd, validateLayout, type Input, type Layout, type PayloadKind, type ValidationIssue } from '@peeringwar/sim';
 import { coreDef, type CoreLevel, type OvernightRaid } from './progress';
 import type { ReplayFile } from './storage';
 
@@ -79,16 +79,116 @@ function rng(seed: number) {
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
 }
 
-export function overnightRaid(layout: Layout, core: CoreLevel, seed: number, at: number): OvernightRaid | null {
+/** A raid's shape: which tactic, through which border(s). `key` identifies it for de-duplication. */
+export interface RaidPick { tactic: string; border: number; border2: number; key: string }
+
+/** Tactic keys a Core can use against a network with `borders` Border Routers. */
+export function tacticKeys(core: CoreLevel, borders: number): string[] {
+  return TACTICS.filter((t) => t.minCore <= core && (t.key !== 'pincer' || borders > 1)).map((t) => t.key);
+}
+
+/**
+ * Choose a tactic and border deterministically from `seed`, avoiding the shapes in `avoid`
+ * (earlier raids of the same night, and the last one you saw). It first looks for a raid that
+ * differs in both tactic and border from every avoided one, then one that differs at all, so
+ * two raids in one night are never clones when the network gives it any room.
+ */
+export function pickRaid(tactics: string[], borders: number[], seed: number, avoid: RaidPick[] = []): RaidPick {
+  const R = rng(seed);
+  const t0 = Math.floor(R() * tactics.length);
+  const b0 = Math.floor(R() * borders.length);
+  const all: RaidPick[] = [];
+  for (let dt = 0; dt < tactics.length; dt++) {
+    for (let db = 0; db < borders.length; db++) {
+      const tactic = tactics[(t0 + dt) % tactics.length];
+      const bi = (b0 + db + dt) % borders.length; // walk borders alongside tactics
+      const border = borders[bi];
+      const border2 = borders.length > 1 ? borders[(bi + 1) % borders.length] : border;
+      all.push({ tactic, border, border2, key: `${tactic}@${border}` });
+    }
+  }
+  return (
+    all.find((c) => avoid.every((a) => a.tactic !== c.tactic && a.border !== c.border)) ??
+    all.find((c) => avoid.every((a) => a.key !== c.key)) ??
+    all[0]
+  );
+}
+
+/**
+ * When each of `n` raids happened during an absence from `from` to `now`: spread evenly across
+ * the window (oldest first), nudged by up to a fifth of a slot from `seed` so nights don't look
+ * machine-ruled. Deterministic; never in the future, never before `from`.
+ */
+export function overnightStamps(from: number, now: number, n: number, seed = 1): number[] {
+  const span = Math.max(0, now - from);
+  const slot = span / (n + 1);
+  const R = rng(seed);
+  return Array.from({ length: n }, (_, i) => Math.round(from + slot * (i + 1) + (R() - 0.5) * 0.4 * slot));
+}
+
+/** The worst outage among `raids`, in whole percent (0 if none went dark). */
+export function worstOutagePct(raids: Pick<OvernightRaid, 'outageBp'>[]): number {
+  return Math.round(raids.reduce((m, r) => Math.max(m, r.outageBp), 0) / 100);
+}
+
+export interface FixTarget { type: 'node' | 'link'; id: number; message: string }
+
+/**
+ * "Fix my network": the one building or cable worth looking at first, or null when the editor
+ * would have nothing to show (e.g. before Core 3 weak cables are hidden, so pointing at one
+ * would promise a diagnosis the Checks panel can't back up).
+ *
+ * Errors come first. Then visible warnings, preferring the ones that touch what the raid
+ * actually broke (`breached` node ids) and, for weak cables, the ones feeding a Hub or the NOC.
+ */
+export function fixTarget(
+  layout: Layout,
+  issues: ValidationIssue[],
+  opts: { spofVisible: boolean; breached?: number[] },
+): FixTarget | null {
+  const breached = new Set(opts.breached ?? []);
+  const kindOf = (id: number) => layout.nodes.find((n) => n.id === id)?.kind;
+  const linkOf = (id: number) => layout.links.find((l) => l.id === id);
+  const error = issues.find((i) => i.severity === 'error' && (i.nodes?.length || i.links?.length));
+  if (error) {
+    return error.links?.length
+      ? { type: 'link', id: error.links[0], message: error.message }
+      : { type: 'node', id: error.nodes![0], message: error.message };
+  }
+  const visible = issues.filter((i) => i.severity === 'warning' && (opts.spofVisible || i.code !== 'spof'));
+  let best: { score: number; t: FixTarget } | null = null;
+  for (const i of visible) {
+    for (const id of i.links ?? []) {
+      const l = linkOf(id);
+      if (!l) continue;
+      const ends = [l.a, l.b];
+      const score =
+        (ends.some((e) => breached.has(e)) ? 4 : 0) +
+        (ends.some((e) => kindOf(e) === 'hub' || kindOf(e) === 'noc') ? 2 : 0);
+      const message = i.code === 'spof'
+        ? `Weak cable ${id}: nothing backs it up, so one Amplifier cuts everything behind it. Add a second path around it.`
+        : i.message;
+      if (!best || score > best.score) best = { score, t: { type: 'link', id, message } };
+    }
+    for (const id of i.nodes ?? []) {
+      const score = breached.has(id) ? 4 : 0;
+      if (!best || score > best.score) best = { score, t: { type: 'node', id, message: i.message } };
+    }
+  }
+  return best?.t ?? null;
+}
+
+export function overnightRaid(
+  layout: Layout, core: CoreLevel, seed: number, at: number, avoid: RaidPick[] = [],
+): OvernightRaid | null {
   if (validateLayout(layout, m0Balance).some((i) => i.severity === 'error')) return null;
   const borders = layout.nodes.filter((n) => n.kind === 'border').map((n) => n.id);
   if (!borders.length) return null;
-  const R = rng(seed);
-  const tactics = TACTICS.filter((t) => t.minCore <= core && (t.key !== 'pincer' || borders.length > 1));
-  const tactic = tactics[Math.floor(R() * tactics.length)];
-  const b = borders[Math.floor(R() * borders.length)];
-  const others = borders.filter((x) => x !== b);
-  const b2 = others.length ? others[Math.floor(R() * others.length)] : b;
+  const pick = pickRaid(tacticKeys(core, borders.length), borders, seed, avoid);
+  const tactic = TACTICS.find((t) => t.key === pick.tactic)!;
+  const b = pick.border;
+  const b2 = pick.border2;
+  const R = rng(seed ^ 0x9e3779b9);
   // Ghosts bring about 80% of your own Core's army: a fair fight, not a wipe.
   const budget = Math.floor((coreDef(core).armyMbps * 0.8) / 1000) * 1000;
   const { army, inputs } = tactic.plan(budget, b, b2);
@@ -117,6 +217,23 @@ export function overnightRaid(layout: Layout, core: CoreLevel, seed: number, at:
     seen: false,
     replay,
   };
+}
+
+/** Recover a stored raid's shape (tactic + borders) so the next one can avoid repeating it. */
+export function pickOf(raid: Pick<OvernightRaid, 'tactic' | 'replay'>): RaidPick | null {
+  const layout = raid.replay.setup.layout;
+  const first = raid.replay.inputs.find((i) => i.kind === 'deploy');
+  const b = first && 'border' in first ? first.border : undefined;
+  if (b == null || !layout.nodes.some((n) => n.id === b)) return null;
+  const borders = layout.nodes.filter((n) => n.kind === 'border').map((n) => n.id);
+  for (const t of TACTICS) {
+    for (const b2 of borders) {
+      if (t.describe(direction(layout, b), direction(layout, b2)) === raid.tactic) {
+        return { tactic: t.key, border: b, border2: b2, key: `${t.key}@${b}` };
+      }
+    }
+  }
+  return null;
 }
 
 /** How many ghosts visited since `last` (1 after 20 minutes away, 2 after 3 hours). */

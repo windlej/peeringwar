@@ -203,14 +203,100 @@ export function newProfile(): Profile {
   };
 }
 
-export function loadProfile(): Profile | null {
+const isObj = (x: unknown): x is Record<string, unknown> => typeof x === 'object' && x !== null && !Array.isArray(x);
+const fin = (x: unknown, fallback: number) => (typeof x === 'number' && Number.isFinite(x) ? x : fallback);
+const clampInt = (x: unknown, lo: number, hi: number, fallback: number) =>
+  Math.min(hi, Math.max(lo, Math.floor(fin(x, fallback))));
+
+/**
+ * Coerce a parsed save into a playable Profile: clamps every number to its legal range, replaces
+ * malformed parts with fresh defaults and drops unknown keys. Returns null when `raw` isn't a
+ * v1 profile object at all. Pure apart from `Date.now()` / `Math.random()` for missing fields.
+ */
+export function sanitizeProfile(raw: unknown): Profile | null {
+  if (!isObj(raw) || raw.v !== 1) return null;
+  const now = Date.now();
+  const best: Record<string, number> = {};
+  if (isObj(raw.best)) for (const [k, v] of Object.entries(raw.best)) best[k] = clampInt(v, 0, 3, 0);
+  const home = raw.home;
+  const homeOk = isObj(home) && Array.isArray(home.nodes) && Array.isArray(home.links);
+  const rv = isObj(raw.revenue) ? raw.revenue : {};
+  return {
+    v: 1,
+    core: clampInt(raw.core, 1, 5, 1) as CoreLevel,
+    credits: Math.max(0, fin(raw.credits, STARTING_CREDITS)),
+    asn: clampInt(raw.asn, 0, 4294967295, 64512 + Math.floor(Math.random() * 1000)),
+    best,
+    home: homeOk ? (home as unknown as Layout) : starterHome(),
+    overnight: Array.isArray(raw.overnight) ? (raw.overnight.filter(isObj) as unknown as OvernightRaid[]) : [],
+    lastOvernightAt: fin(raw.lastOvernightAt, now),
+    raidsPlayed: clampInt(raw.raidsPlayed, 0, Number.MAX_SAFE_INTEGER, 0),
+    revealed: clampInt(raw.revealed, 1, 5, 1),
+    revenue: { pending: Math.max(0, fin(rv.pending, 0)), at: fin(rv.at, now) }, // older saves had none
+  };
+}
+
+/** Set when loadProfile found an unreadable save and moved it aside; read once by the UI. */
+let unreadableSave = false;
+export const takeSaveNotice = () => {
+  const n = unreadableSave;
+  unreadableSave = false;
+  return n;
+};
+
+/**
+ * Copy the save at `key` to `<key>.corrupt-<timestamp>` (never overwriting an existing backup).
+ * Returns the backup key, or null if there was nothing to keep or storage refused.
+ */
+export function backupSave(key = KEY): string | null {
   try {
-    const p = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (!p || p.v !== 1) return null;
-    p.revenue ??= { pending: 0, at: Date.now() }; // profiles from before the economy
-    return p;
+    const raw = localStorage.getItem(key);
+    if (raw === null) return null;
+    let backup = `${key}.corrupt-${Date.now()}`;
+    for (let i = 1; localStorage.getItem(backup) !== null; i++) backup = `${key}.corrupt-${Date.now()}-${i}`;
+    localStorage.setItem(backup, raw);
+    return backup;
   } catch {
     return null;
+  }
+}
+
+export function loadProfile(): Profile | null {
+  let text: string | null;
+  try {
+    text = localStorage.getItem(KEY);
+  } catch {
+    return null;
+  }
+  if (text === null) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    parsed = undefined;
+  }
+  const p = sanitizeProfile(parsed);
+  if (p) return p;
+  // Unreadable: keep a copy before the game writes a fresh profile over it, then clear the key so
+  // later loads in this session don't back it up again.
+  if (backupSave(KEY)) {
+    try {
+      localStorage.removeItem(KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+  unreadableSave = true;
+  return null;
+}
+
+/** Back up the current save, then clear it (the error screen's "Reset save"). */
+export function resetSave() {
+  backupSave(KEY);
+  try {
+    localStorage.removeItem(KEY);
+  } catch {
+    /* ignore */
   }
 }
 export function saveProfile(p: Profile) {

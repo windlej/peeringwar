@@ -1,12 +1,19 @@
 import { useEffect, useState } from 'react';
 import { game, type RaidCtx } from '../game';
 import { globalFeed, raidsLastHour } from '../globalFeed';
-import { chapterStars, coreDef, nextNetwork, starsToAdvance, upgradeBlock, type CoreLevel } from '../progress';
+import { worstOutagePct } from '../overnight';
+import { REPEAT_STAR_PCT, chapterStars, coreDef, nextNetwork, starsToAdvance, upgradeBlock, type CoreLevel } from '../progress';
 import { Glyph } from './Glyph';
 
 const ago = (t: number) => {
   const m = Math.round((Date.now() - t) / 60000);
   return m < 60 ? `${Math.max(1, m)} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+};
+
+/** "4.7 h" / "35 min" until `room` credits of storage fill at `perHour`. */
+const fillHours = (room: number, perHour: number) => {
+  const h = room / perHour;
+  return h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : `${h < 10 ? h.toFixed(1) : Math.round(h)} h`;
 };
 
 export function Home({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
@@ -23,6 +30,16 @@ export function Home({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
   const weak = game.ed.spofLinks.size;
   const amp = core.payloads.includes('amp');
   const unseen = p.overnight.filter((r) => !r.seen).length;
+  // Overnight damage is repaired by morning: say so, with the real worst outage (B8).
+  const shown = p.overnight.slice(0, 3);
+  const worst = worstOutagePct(shown);
+  const worstRaid = shown.reduce<(typeof shown)[number] | null>((w, r) => (!w || r.outageBp > w.outageBp ? r : w), null);
+  const fix = game.fixTargetFor();
+  // Uncollected revenue tops out at storage; past that, income is lost (C6).
+  const pending = Math.floor(p.revenue.pending);
+  const cap = game.storage;
+  const storageFull = pending >= cap && game.incomeRate > 0;
+  const targetBest = p.best[target.key] ?? 0;
 
   return (
     <div className="home">
@@ -41,20 +58,25 @@ export function Home({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
             <div className="pips" role="img" aria-label={`${Math.min(have, need)} of ${need} stars`}>
               {Array.from({ length: need }, (_, i) => <i key={i} className={i < have ? 'on' : ''} />)}
             </div>
-            <p className="count">{Math.min(have, need)} of {need} stars from the {core.title} chapter</p>
+            <p className="count">
+              {Math.min(have, need)} of {need} stars from the {core.title} chapter
+              {have < need ? ` · ${need - have} to go` : ' · stars done'}
+            </p>
+            {/* The CTA sits above the unlock list so it stays on screen at 1280×720 (C14). */}
+            <button className="btn primary" disabled={!!block} onClick={() => game.upgradeCore()}>
+              Upgrade to Core {next.level} · {need}★ + ₵{next.upgradeCost}
+            </button>
+            <p className="lock-note">
+              {block?.kind === 'stars' && `Earn ${block.need} more star${block.need > 1 ? 's' : ''} on the Map, and have ₵${next.upgradeCost} (you have ₵${Math.floor(p.credits)}).`}
+              {block?.kind === 'credits' && `Stars done. You need ₵${block.need} more credits.`}
+              {!block && `Ready to climb: stars done and ₵${next.upgradeCost} in hand.`}
+            </p>
+            <p className="eyebrow unlocks-h">Core {next.level} adds</p>
             <ul className="unlocks">
               {next.unlocks.map((u) => (
                 <li key={u.name}><Glyph icon={u.icon} /><div><b>{u.name}</b><span>{u.what}</span></div></li>
               ))}
             </ul>
-            <button className="btn primary" disabled={!!block} onClick={() => game.upgradeCore()}>
-              Upgrade to Core {next.level}{!block ? ` · ₵${next.upgradeCost}` : ''}
-            </button>
-            <p className="lock-note">
-              {block?.kind === 'stars' && `Earn ${block.need} more star${block.need > 1 ? 's' : ''} on the Map to unlock.`}
-              {block?.kind === 'credits' && `Ready. You need ₵${block.need} more credits.`}
-              {!block && 'Ready to climb.'}
-            </p>
           </div>
         ) : (
           <div className="progress">
@@ -78,14 +100,28 @@ export function Home({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
           </>
         ) : (
           <>
-            <h2 id="on-h">{p.overnight.filter((r) => r.stars > 0).length === 0 ? 'Your network held' : 'Your network was hit'}</h2>
-            {p.overnight.slice(0, 3).map((r) => (
+            <h2 id="on-h">{shown.filter((r) => r.stars > 0).length === 0 ? 'Your network held' : 'Your network was hit'}</h2>
+            {worst > 0 && (
+              <p className="repaired">Back online by morning · {worst}% was dark at worst</p>
+            )}
+            {shown.map((r) => (
               <div key={r.id} className="raid-row">
                 <div className="who">{r.attacker}<small>{r.tactic} · {ago(r.at)}</small></div>
                 <span className={r.stars ? 'hit' : 'held'}>{r.stars ? `${'★'.repeat(r.stars)} ${(r.outageBp / 100).toFixed(0)}% dark` : `Held${r.credits ? ` · +₵${r.credits}` : ''}`}</span>
                 <button className="link" onClick={() => { game.markOvernightSeen(); game.openReplay(r.replay, { kind: 'overnight', id: r.id }); }}>Watch</button>
               </div>
             ))}
+            {worstRaid && worst > 0 && (
+              fix ? (
+                <button className="btn secondary small fix" title={fix.message} onClick={() => { game.markOvernightSeen(); game.fixMyNetwork(); }}>
+                  Fix my network
+                </button>
+              ) : (
+                <button className="btn secondary small fix" onClick={() => { game.markOvernightSeen(); game.openReplay(worstRaid.replay, { kind: 'overnight', id: worstRaid.id }); }}>
+                  Watch the replay
+                </button>
+              )
+            )}
           </>
         )}
         {p.raidsPlayed > 0 && (
@@ -108,7 +144,14 @@ export function Home({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
       </div>
 
       <div className="home-go">
-        <p className="next">Next on the Map: <b>{target.name}</b> · {target.idea}</p>
+        <p className={`next storage ${storageFull ? 'full' : ''}`}>
+          Revenue stored <b>₵{pending} of ₵{cap}</b>
+          {storageFull ? ' · full: income is being lost. Collect it up top.' : game.incomeRate > 0 ? ` · fills in ${fillHours(cap - pending, game.incomeRate)}` : ''}
+        </p>
+        <p className="next">
+          Next on the Map: <b>{target.name}</b> · {target.idea}
+          {targetBest >= 3 && <span className="repeat"> · repeat clear · {REPEAT_STAR_PCT}% pay</span>}
+        </p>
         <div className="row">
           <button className="btn secondary" onClick={() => game.go('editor')}>Edit network</button>
           <button className="btn secondary" onClick={() => game.go('log')}>Battle log</button>

@@ -27,9 +27,10 @@ import {
   type TargetProfile,
   type ValidationIssue,
 } from '@peeringwar/sim';
-import { autoCable } from './autocable';
-import { overnightCount, overnightRaid } from './overnight';
+import { autoCable, autoCableMessage } from './autocable';
+import { fixTarget, overnightCount, overnightRaid, overnightStamps, pickOf, type FixTarget, type RaidPick } from './overnight';
 import { recordBattle } from './battles';
+import { isOnlyNoc, makeRefusalGate, placementRefusal } from './placement';
 import {
   BUILD_COST, BUILDING_LEVEL_COST, REPEAT_STAR_PCT, SANDBOX, SANDBOX_CORE, coreDef, incomePerHour, loadProfile, newProfile,
   saveProfile, sellValue, storageCap, upgradeBlock, type CoreDef, type CoreLevel, type Profile,
@@ -261,10 +262,17 @@ export class Game {
     const p = this.profile;
     const now = Date.now();
     const n = force || (p.raidsPlayed > 0 ? overnightCount(p.lastOvernightAt, now) : 0);
+    // Raids land across the absence (the helper pretends a whole night passed), oldest first,
+    // and each avoids the tactic + border of the ones before it so a night isn't two clones.
+    const from = force ? now - 8 * 3_600_000 * force : p.lastOvernightAt;
+    const stamps = overnightStamps(from, now, n, now >>> 0);
     p.lastOvernightAt = now;
+    const avoid = [p.overnight[0] && pickOf(p.overnight[0])].filter((x): x is RaidPick => !!x);
     for (let i = 0; i < n; i++) {
-      const raid = overnightRaid(p.home, p.core, (now ^ (i * 2654435761)) >>> 0, now - (n - i) * 60_000);
+      const raid = overnightRaid(p.home, p.core, (now ^ (i * 2654435761)) >>> 0, stamps[i], avoid);
       if (!raid) break;
+      const shape = pickOf(raid);
+      if (shape) avoid.push(shape);
       p.credits += raid.credits;
       p.overnight = [raid, ...p.overnight].slice(0, 6);
       recordBattle({
@@ -318,6 +326,32 @@ export class Game {
     for (const r of this.profile.overnight) r.seen = true;
     this.persist();
   }
+  /**
+   * What "Fix my network" would point at in your network right now, or null when the editor
+   * has nothing honest to show (e.g. weak cables before Core 3). Pass a raid result to prefer
+   * the weaknesses next to what that raid destroyed. Use it to label the button.
+   */
+  fixTargetFor(result?: Pick<RaidResult, 'breaches'>): FixTarget | null {
+    return fixTarget(this.ed.layout, this.ed.issues, {
+      spofVisible: this.core.payloads.includes('amp'),
+      breached: result?.breaches.map((b) => b.node),
+    });
+  }
+  /**
+   * "Fix my network" (Home overnight panel, overnight raid result): leave any raid, open the
+   * editor with the weakest relevant building or cable selected, and toast why. Returns false
+   * and does nothing when there is no actionable issue; callers then offer the replay instead
+   * ("Watch the replay"). Check `fixTargetFor(result)` first to choose the button's label.
+   */
+  fixMyNetwork(result?: Pick<RaidResult, 'breaches'>): boolean {
+    const t = this.fixTargetFor(result);
+    if (!t) return false;
+    this.raid = null;
+    this.go('editor');
+    this.ed.selected = { type: t.type, id: t.id };
+    this.toast(t.message, 'info');
+    return true;
+  }
 
   // ------------------------------------------------------------ toasts
   toast(text: string, tone: Toast['tone'] = 'info') {
@@ -354,14 +388,21 @@ export class Game {
       return tx >= n.x && tx < n.x + s && ty >= n.y && ty < n.y + s;
     });
   }
+  /** Footprint only (lot edge and overlaps): used for moves, which don't cost or count. */
   canPlace(kind: NodeKind, x: number, y: number, ignoreId?: number): boolean {
-    const s = nodeSize(kind);
-    if (x < 0 || y < 0 || x + s > MAP || y + s > MAP) return false;
-    return !this.ed.layout.nodes.some((n) => {
-      if (n.id === ignoreId) return false;
-      const ns = nodeSize(n.kind);
-      return x < n.x + ns && n.x < x + s && y < n.y + ns && n.y < y + s;
+    return placementRefusal(this.ed.layout, kind, x, y, { mapTiles: MAP, size: nodeSize, name: (k) => KIND_NAME[k], ignoreId }) === null;
+  }
+  /** Why placing a new `kind` at (x, y) would be refused (cap, lot edge, overlap, credits), or null. */
+  placementRefusal(kind: NodeKind, x: number, y: number): string | null {
+    return placementRefusal(this.ed.layout, kind, x, y, {
+      mapTiles: MAP, size: nodeSize, name: (k) => KIND_NAME[k],
+      cap: this.caps(kind), cost: this.buildCost(kind), credits: this.profile.credits,
     });
+  }
+  private refusalGate = makeRefusalGate(1500);
+  /** Toast a refused placement, once per reason while the player keeps trying the same thing. */
+  private refuse(text: string) {
+    if (this.refusalGate(text, performance.now())) this.toast(text, 'bad');
   }
   /** Why a link a—b of `tier` can't be added (or null if it can). */
   linkProblem(a: number, b: number, tier: LinkTier): string | null {
@@ -460,14 +501,12 @@ export class Game {
     this.changed();
   }
   placeNode(kind: NodeKind, x: number, y: number): boolean {
-    if (this.count(kind) >= this.caps(kind)) {
-      this.toast(this.caps(kind) === 0 ? `${KIND_NAME[kind]} unlocks at a higher Core` : `${KIND_NAME[kind]} limit reached at this Core (${this.caps(kind)})`, 'bad');
-      return false;
-    }
-    if (!this.canPlace(kind, x, y)) return false;
+    const refusal = this.placementRefusal(kind, x, y);
     const cost = this.buildCost(kind);
-    if (cost > this.profile.credits) {
-      this.toast(`${KIND_NAME[kind]} costs ₵${cost}. Collect revenue or earn credits on the Map.`, 'bad');
+    if (refusal) {
+      this.refuse(refusal.startsWith('Needs ₵')
+        ? `${KIND_NAME[kind]} costs ₵${cost}. Collect revenue or earn credits on the Map.`
+        : refusal);
       return false;
     }
     const id = this.nextId(this.ed.layout.nodes, 0);
@@ -507,8 +546,20 @@ export class Game {
     if (!sel) return;
     this.remove(sel);
   }
-  /** Delete a cable, or sell a building (and its cables) for part of what it cost. */
-  remove(target: { type: 'node' | 'link'; id: number }) {
+  /** The only NOC, waiting on "Sell anyway?" before it goes (see EditorPanels' SellConfirm). */
+  pendingSell: number | null = null;
+  /**
+   * Delete a cable, or sell a building (and its cables) for part of what it cost. Selling the only
+   * NOC asks first (`confirmed` skips that); it can still be undone afterwards.
+   */
+  remove(target: { type: 'node' | 'link'; id: number }, confirmed = false) {
+    this.pendingSell = null;
+    if (target.type === 'node' && !confirmed && isOnlyNoc(this.ed.layout, target.id)) {
+      this.pendingSell = target.id;
+      this.ed.menu = null;
+      this.changed();
+      return;
+    }
     const refund = target.type === 'node' ? this.refundFor(target.id) : 0;
     const label = target.type === 'node' ? `${KIND_NAME[this.node(target.id)?.kind ?? 'router']} ${target.id}` : '';
     this.edit((l) => {
@@ -519,9 +570,15 @@ export class Game {
       }
     }, { spent: -refund });
     if (refund > 0) this.toast(`Sold ${label} · +₵${refund}`, 'good');
+    if (confirmed) this.toast('NOC removed. Undo (Ctrl+Z) or place a new one from the palette.', 'info');
     if (this.ed.selected?.type === target.type && this.ed.selected.id === target.id) this.ed.selected = null;
     this.ed.menu = null;
   }
+  cancelSell = () => {
+    if (this.pendingSell === null) return;
+    this.pendingSell = null;
+    this.changed();
+  };
   openMenu(x: number, y: number, target: ContextMenu['target']) {
     this.ed.selected = target;
     this.ed.tool = { t: 'select' };
@@ -582,10 +639,11 @@ export class Game {
     this.edit((l) => (l.ecmp = on));
   }
   runAutoCable() {
+    let added = 0;
     this.edit((l) => {
-      const added = autoCable(l, BAL, this.features.fiber);
-      this.toast(added > 0 ? `Auto-Cable added ${added} link(s)` : 'Auto-Cable: nothing to add', 'info');
+      added = autoCable(l, BAL, this.features.fiber);
     });
+    this.toast(autoCableMessage(added, this.ed.issues), added > 0 ? 'good' : 'info');
   }
   saveLayout(name: string) {
     this.saved[name] = cloneLayout(this.ed.layout);

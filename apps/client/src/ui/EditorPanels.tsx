@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ATTACK_CLASSES, CAMPAIGN, NODE_KINDS, PRESETS, type AttackClass, type Layout, type NodeKind } from '@peeringwar/sim';
 import { HoverCard, KindCard, econLine } from './BuildingInfo';
+import { useModal } from './modal';
 import { BAL, KIND_NAME, PROFILE_NAME, blankLayout, game } from '../game';
 import { CORES } from '../progress';
 import { PROFILE_COLOR } from '../renderer';
@@ -171,6 +172,7 @@ export function EditorRight({ onAttack }: { onAttack: () => void }) {
         <p className="muted small">{errors.length > 0 ? `Fix ${errors.length} problem${errors.length > 1 ? 's' : ''} first.` : 'Free. No stars, no credits: just see what breaks.'}</p>
       </section>
       <Inspector />
+      {game.pendingSell !== null && game.node(game.pendingSell) && <SellConfirm id={game.pendingSell} />}
       {ed.preview && (
         <section>
           <h3>Route Preview from border {ed.preview.border}</h3>
@@ -198,6 +200,28 @@ export function EditorRight({ onAttack }: { onAttack: () => void }) {
           ))}
         </ul>
       </section>
+    </div>
+  );
+}
+
+/** "Sell the only NOC?" An in-game confirm: Esc or Cancel keeps it, and a sale can still be undone. */
+function SellConfirm({ id }: { id: number }) {
+  const cancel = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  // The shared modal stack handles Esc, focus trap/restore and suspends editor keys (Del, Enter).
+  useModal(box, () => game.cancelSell(), { initialFocus: cancel });
+  return (
+    <div className="modal-bg" onPointerDown={(e) => { if (e.target === e.currentTarget) game.cancelSell(); }}>
+      <div ref={box} className="modal sell-confirm" role="alertdialog" aria-modal="true" aria-labelledby="sell-confirm-title" aria-describedby="sell-confirm-body">
+        <h2 id="sell-confirm-title">Remove your only NOC?</h2>
+        <p id="sell-confirm-body" className="lede">
+          Without a NOC your network has errors: it earns nothing and you can’t test-attack it until you place a new one. Undo (Ctrl+Z) brings it back.
+        </p>
+        <div className="row">
+          <button ref={cancel} className="btn primary" onClick={game.cancelSell}>Keep it</button>
+          <button className="btn tool danger" onClick={() => game.remove({ type: 'node', id }, true)}>Remove NOC</button>
+        </div>
+      </div>
     </div>
   );
 }

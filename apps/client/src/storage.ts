@@ -16,7 +16,8 @@ export interface ReplayFile {
 
 export function loadLayouts(): Record<string, Layout> {
   try {
-    return JSON.parse(localStorage.getItem(LAYOUTS) ?? '{}');
+    const v: unknown = JSON.parse(localStorage.getItem(LAYOUTS) ?? '{}');
+    return typeof v === 'object' && v !== null && !Array.isArray(v) ? (v as Record<string, Layout>) : {};
   } catch {
     return {};
   }
@@ -27,7 +28,8 @@ export function saveLayouts(all: Record<string, Layout>) {
 
 export function loadReplays(): ReplayFile[] {
   try {
-    return JSON.parse(localStorage.getItem(REPLAYS) ?? '[]');
+    const v: unknown = JSON.parse(localStorage.getItem(REPLAYS) ?? '[]');
+    return Array.isArray(v) ? (v.filter((r) => typeof r === 'object' && r !== null) as ReplayFile[]) : [];
   } catch {
     return [];
   }

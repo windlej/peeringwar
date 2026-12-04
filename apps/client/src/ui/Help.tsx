@@ -1,18 +1,16 @@
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { game } from '../game';
+import { useModal } from './modal';
 
 export function Help({ onClose }: { onClose: () => void }) {
   const f = game.features;
   const btn = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    btn.current?.focus();
-    const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
-    window.addEventListener('keydown', esc);
-    return () => window.removeEventListener('keydown', esc);
-  }, [onClose]);
+  const box = useRef<HTMLDivElement>(null);
+  // Escape, focus trap and focus restore live in the modal manager; onClose is read via a ref.
+  useModal(box, onClose, { initialFocus: btn });
   return (
     <div className="modal-bg" onClick={onClose}>
-      <div className="modal help" role="dialog" aria-modal="true" aria-labelledby="help-h" onClick={(e) => e.stopPropagation()}>
+      <div ref={box} className="modal help" role="dialog" aria-modal="true" aria-labelledby="help-h" onClick={(e) => e.stopPropagation()}>
         <p className="eyebrow">How it plays</p>
         <h2 id="help-h">Keep your lights on. Turn theirs off.</h2>
         <p><b>The one rule:</b> attack traffic follows the <em>defender’s</em> routing. It takes the cheapest path through their cables{f.costs ? ', and the number on each cable is its cost' : ''}.</p>

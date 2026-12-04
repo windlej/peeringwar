@@ -13,9 +13,15 @@ import { Reveal } from './Reveal';
 import { Help } from './Help';
 import { BattleLog } from './BattleLog';
 import { ContextMenu } from './ContextMenu';
+import { focusScreen, isModalOpen } from './modal';
 
 export function App() {
   useSyncExternalStore(game.subscribe, game.getVersion);
+  // On every screen change, move focus to the new screen's h1 (or main). Child effects
+  // (e.g. a dialog opening with the screen) run first, so focusScreen() sees open modals.
+  useEffect(() => {
+    if (!game.reveal) focusScreen();
+  }, [game.screen]);
   if (game.screen === 'landing') return <Landing />;
   return <GameShell />;
 }
@@ -41,6 +47,8 @@ function GameShell() {
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
       const mod = e.metaKey || e.ctrlKey;
       if (e.key === '?') return setHelp((h) => !h);
+      // A dialog is open: screen shortcuts are suspended. Escape/Tab are handled by the modal manager.
+      if (isModalOpen() || game.reveal) return;
       if (e.key === 'Home' || e.key === '0') return stage.current?.fit();
       if (game.screen === 'editor') editorKey(e, mod, () => setAttack({ kind: 'range' }));
       else if (game.screen === 'raid') raidKey(e);
@@ -54,7 +62,7 @@ function GameShell() {
   return (
     <div className={`app screen-${s}`}>
       <TopBar onHelp={() => setHelp(true)} />
-      <main>
+      <main tabIndex={-1}>
         {s === 'editor' && <EditorLeft />}
         <div className="stage" ref={host} />
         {s === 'editor' && <EditorRight onAttack={() => setAttack({ kind: 'range' })} />}

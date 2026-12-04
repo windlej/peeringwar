@@ -385,3 +385,47 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 13px; margin:
 .ctx-note { margin: 4px 10px; font-size: 12px; color: var(--ice); }
 .tick { width: 14px; height: 14px; border-radius: 4px; border: 1.5px solid var(--ink-3); }
 .tick.on { background: var(--amber); border-color: var(--amber); }
+
+/* ── 1B save ── */
+.crash { position: fixed; inset: 0; display: grid; place-items: center; padding: 16px; background: var(--ground); z-index: 1000; }
+.crash-card { max-width: 440px; width: 100%; background: var(--surface); border: 1px solid var(--hairline); border-radius: var(--r-surface); padding: 24px; }
+.crash-card h1 { margin: 0 0 8px; font-size: 22px; }
+.crash-card p { margin: 0 0 12px; color: var(--ink-2); }
+.crash-detail { font-family: ui-monospace, monospace; font-size: 12px; color: var(--coral) !important; overflow-wrap: anywhere; }
+.crash-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.save-notice {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 900;
+  display: flex; align-items: center; gap: 12px; max-width: calc(100vw - 32px);
+  padding: 10px 12px 10px 16px; border-radius: var(--r-surface);
+  background: var(--surface-2); border: 1px solid var(--amber); color: var(--ink); font-size: 14px;
+}
+
+/* ── 1D editor ── */
+.modal.sell-confirm { width: 440px; }
+.modal.sell-confirm h2 { font-size: 24px; }
+.modal.sell-confirm .row { margin-top: 18px; gap: 10px; }
+.btn.danger { color: var(--coral); border-color: rgba(255, 155, 140, .5); }
+
+/* ── 1A modal ── */
+/* Programmatic focus targets (screen heading, main, dialog fallback) need no ring. */
+main:focus, h1[tabindex="-1"]:focus, .modal[tabindex="-1"]:focus { outline: none; }
+
+/* ── 1C home ── */
+/* Upgrade CTA now sits above the unlock list; the list follows under its own label. */
+.progress .btn.primary { margin-top: 14px; }
+.progress .unlocks-h { margin-top: 20px; }
+.progress .unlocks-h + .unlocks { margin-top: 8px; }
+/* Short desktop viewports (1280×720): shrink the hero so the CTA never needs the inner scroll. */
+@media (max-height: 800px) {
+  .home-core { top: 92px; }
+  .home-core h1 { font-size: 64px; }
+  .home-core .tier { font-size: 19px; margin-top: 6px; }
+  .home-core .lede { margin-top: 10px; }
+  .progress { margin-top: 18px; }
+}
+.overnight .repaired { margin: -4px 0 8px; font-size: 13px; color: var(--ink-2); }
+.overnight .fix { margin-top: 10px; padding: 6px 14px; font-size: 14px; }
+.home-go .storage { font-size: 13px; color: var(--ink-3); }
+.home-go .storage.full { color: var(--coral); }
+.home-go .storage.full b { color: var(--coral); }
+.home-go .repeat, .net-body .repeat { color: var(--ink-3); font-size: 13px; }

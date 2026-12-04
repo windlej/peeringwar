@@ -192,21 +192,25 @@ export class Stage {
     const h = this.app.screen.height;
     const ins = this.insets();
     const editing = this.game.screen === 'editor';
-    // The editor shows the whole buildable map; other screens frame the network itself.
+    // Frame the network itself (the editor too, with room to build around it); an empty lot shows the whole map.
     let bx = 0, by = 0, bw = MAP * TILE, bh = MAP * TILE;
-    if (!editing) {
-      const { nodes } = this.model();
-      if (nodes.length) {
-        const pad = 4 * TILE;
-        bx = Math.min(...nodes.map((n) => n.x)) - pad;
-        by = Math.min(...nodes.map((n) => n.y)) - pad;
-        bw = Math.max(...nodes.map((n) => n.x + n.s)) + pad - bx;
-        bh = Math.max(...nodes.map((n) => n.y + n.s)) + pad - by;
+    const { nodes } = this.model();
+    if (nodes.length) {
+      const pad = (editing ? 5 : 4) * TILE;
+      bx = Math.min(...nodes.map((n) => n.x)) - pad;
+      by = Math.min(...nodes.map((n) => n.y)) - pad;
+      bw = Math.max(...nodes.map((n) => n.x + n.s)) + pad - bx;
+      bh = Math.max(...nodes.map((n) => n.y + n.s)) + pad - by;
+      if (editing) {
+        // Never zoom in so far that a tiny network leaves no room to place the next building.
+        const min = 24 * TILE;
+        if (bw < min) { bx -= (min - bw) / 2; bw = min; }
+        if (bh < min) { by -= (min - bh) / 2; bh = min; }
       }
     }
     const aw = Math.max(200, w - ins.l - ins.r);
     const ah = Math.max(200, h - ins.t - ins.b);
-    this.cam.scale = Math.min(aw / bw, ah / bh, editing ? 4 : this.game.screen === 'home' ? 2.4 : 1.8);
+    this.cam.scale = Math.min(aw / bw, ah / bh, editing ? 2.5 : this.game.screen === 'home' ? 2.4 : 1.8);
     this.cam.x = ins.l + (aw - bw * this.cam.scale) / 2 - bx * this.cam.scale;
     this.cam.y = ins.t + (ah - bh * this.cam.scale) / 2 - by * this.cam.scale;
     this.applyCam();
@@ -273,12 +277,8 @@ export class Stage {
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const showCosts = game.features.costs;
 
-    // ground: in the editor, a quiet dot grid and the buildable edge
-    if (editing) {
-      const size = MAP * TILE;
-      g.roundRect(0, 0, size, size, 18).fill({ color: 0x0a1830 }).stroke({ width: 1, color: HAIR });
-      for (let x = 2; x < MAP; x += 2) for (let y = 2; y < MAP; y += 2) g.rect(x * TILE - 0.75, y * TILE - 0.75, 1.5, 1.5).fill({ color: INK, alpha: x % 8 === 0 && y % 8 === 0 ? 0.16 : 0.06 });
-    }
+    // ground: in the editor, the buildable lot with a tile grid you can actually see at default zoom
+    this.drawGrid(editing);
 
     // node state helpers
     const offline = (n: RNode) => {
@@ -548,6 +548,39 @@ export class Stage {
     if (b) g.circle(b.cx, b.cy, b.s * 0.8).stroke({ width: 1.5, color: 0xffffff, alpha: 0.7 });
   }
 
+  /** The editor's lot and tile grid, on its own layer and only redrawn when the zoom changes a lot. */
+  private gridG: Graphics | null = null;
+  private gridScale = 0;
+  private drawGrid(editing: boolean) {
+    if (!this.gridG) {
+      this.gridG = new Graphics();
+      this.world.addChildAt(this.gridG, this.world.getChildIndex(this.g)); // same depth the ground always had
+    }
+    const gg = this.gridG;
+    gg.visible = editing;
+    if (!editing) return;
+    const scale = this.cam.scale;
+    if (this.gridScale && Math.abs(scale / this.gridScale - 1) < 0.15) return;
+    this.gridScale = scale;
+    gg.clear();
+    const size = MAP * TILE;
+    const px = 1 / scale; // one screen pixel, in world units
+    gg.roundRect(0, 0, size, size, 18).fill({ color: 0x0a1830 }).stroke({ width: 1.5 * px, color: DARK_LINE, alpha: 0.9 });
+    // Faint lines every 4 tiles, a dot on every tile, brighter dots every 2.
+    for (let i = 4; i < MAP; i += 4) {
+      gg.moveTo(i * TILE, 0).lineTo(i * TILE, size);
+      gg.moveTo(0, i * TILE).lineTo(size, i * TILE);
+    }
+    gg.stroke({ width: px, color: INK, alpha: 0.08 });
+    const d = Math.max(1.5, 1.8 * px);
+    for (const major of [false, true]) {
+      for (let x = 1; x < MAP; x++) for (let y = 1; y < MAP; y++) {
+        if ((x % 2 === 0 && y % 2 === 0) === major) gg.rect(x * TILE - d / 2, y * TILE - d / 2, d, d);
+      }
+      gg.fill({ color: INK, alpha: major ? 0.28 : 0.11 });
+    }
+  }
+
   private drawEditorGhost(byId: Map<number, RNode>) {
     const ed = this.game.ed;
     const g = this.fx;
@@ -555,8 +588,27 @@ export class Stage {
     if (ed.tool.t === 'place') {
       const s = nodeSize(ed.tool.kind);
       const [tx, ty] = this.ghostTile(ed.tool.kind);
-      const ok = this.game.canPlace(ed.tool.kind, tx, ty);
-      g.roundRect(tx * TILE, ty * TILE, s * TILE, s * TILE, 6).fill({ color: ok ? AMBER : CORAL, alpha: 0.18 }).stroke({ width: 1.5, color: ok ? AMBER : CORAL, alpha: 0.8 });
+      const refusal = this.game.placementRefusal(ed.tool.kind, tx, ty);
+      const ok = refusal === null;
+      const px = 1 / this.cam.scale;
+      const [x0, y0, w] = [tx * TILE, ty * TILE, s * TILE];
+      const color = ok ? AMBER : CORAL;
+      // Footprint: an outline with its tile cells marked, not a filled block.
+      if (ok) g.roundRect(x0, y0, w, w, 6).fill({ color: AMBER, alpha: 0.08 });
+      for (let i = 1; i < s; i++) {
+        g.moveTo(x0 + i * TILE, y0 + 3).lineTo(x0 + i * TILE, y0 + w - 3);
+        g.moveTo(x0 + 3, y0 + i * TILE).lineTo(x0 + w - 3, y0 + i * TILE);
+      }
+      if (s > 1) g.stroke({ width: px, color, alpha: 0.35 });
+      if (ok) g.roundRect(x0, y0, w, w, 6).stroke({ width: 2 * px, color: AMBER, alpha: 0.95 });
+      else this.dashedRect(g, x0, y0, w, w, 2 * px, CORAL, 0.95, 5 * px);
+      if (!ok) {
+        // A cross in the footprint, and the reason beside the cursor.
+        const m = Math.min(TILE * 0.6, w * 0.3);
+        g.moveTo(x0 + m, y0 + m).lineTo(x0 + w - m, y0 + w - m).moveTo(x0 + w - m, y0 + m).lineTo(x0 + m, y0 + w - m)
+          .stroke({ width: 2 * px, color: CORAL, alpha: 0.8 });
+        this.labels.put('ghostRefusal', refusal, x0 + w / 2, y0 - 6 * px, { size: 12, color: CORAL, anchor: [0.5, 1] });
+      }
       if (ed.tool.kind === 'ids' || ed.tool.kind === 'ratelimiter') {
         const range = (BAL.nodes[ed.tool.kind].range / 1000) * TILE;
         g.circle((tx + s / 2) * TILE, (ty + s / 2) * TILE, range).stroke({ width: 1, color: AMBER, alpha: 0.4 });
@@ -572,6 +624,13 @@ export class Stage {
       g.moveTo(a.cx, a.cy).lineTo(bx, by).stroke({ width: ed.tier === 'fiber' ? 3 : 1.6, color: problem ? CORAL : AMBER, alpha: 0.85 });
       if (hover && problem) this.labels.put('linkProblem', problem, this.mouse.wx, this.mouse.wy - 14, { size: 12, color: CORAL });
     }
+  }
+
+  private dashedRect(g: Graphics, x: number, y: number, w: number, h: number, width: number, color: number, alpha: number, dash: number) {
+    this.dashed(g, x, y, x + w, y, width, color, alpha, dash);
+    this.dashed(g, x + w, y, x + w, y + h, width, color, alpha, dash);
+    this.dashed(g, x + w, y + h, x, y + h, width, color, alpha, dash);
+    this.dashed(g, x, y + h, x, y, width, color, alpha, dash);
   }
 
   private dashed(g: Graphics, x1: number, y1: number, x2: number, y2: number, width: number, color: number, alpha: number, dash: number) {

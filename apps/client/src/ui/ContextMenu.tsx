@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ATTACK_CLASSES, type AttackClass } from '@peeringwar/sim';
 import { BAL, KIND_NAME, game } from '../game';
 import { buildingIncome } from '../progress';
+import { isOnlyNoc } from '../placement';
 
 const CLASS_LABEL: Record<AttackClass, string> = { volumetric: 'Volumetric', protocol: 'Protocol', application: 'Application', intrusion: 'Intrusion' };
 
@@ -107,7 +108,7 @@ function NodeItems({ id, act }: { id: number; act: Act }) {
       )}
       <div className="ctx-sep" />
       <button role="menuitem" className="danger" onClick={act(() => game.remove({ type: 'node', id }))}>
-        {refund > 0 ? <>Sell <em>+₵{refund}</em></> : 'Delete'} <kbd>Del</kbd>
+        {refund > 0 ? <>Sell <em>+₵{refund}</em></> : isOnlyNoc(game.ed.layout, id) ? 'Delete…' : 'Delete'} <kbd>Del</kbd>
       </button>
     </>
   );
