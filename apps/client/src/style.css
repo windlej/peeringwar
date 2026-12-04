@@ -542,3 +542,14 @@ main:focus, h1[tabindex="-1"]:focus, .modal[tabindex="-1"]:focus { outline: none
 }
 /* Overnight with several raids shrinks (and scrolls) rather than spilling over the Attack group at 720 px tall. */
 .home-side .overnight { flex: 0 1 auto; min-height: 0; overflow: auto; }
+
+/* ── W4 fixes ── */
+/* B10: a one-row HUD needs ~740 px plus room for the topbar's brand (left, ~28–150 px) and "?"
+   button (right, 40 px + 28 px inset). Below 1100 px the raid HUD spans the width and keeps its
+   content clear of both, wrapping into rows the same way in scout and attack instead of sliding
+   under the chrome (seen at 720×450 = 200% zoom, and at 960×600). */
+@media (max-width: 1100px) {
+  .hud-top { width: auto; padding: 8px 76px 8px 164px; top: 8px; flex-wrap: wrap; justify-content: center; white-space: normal; gap: 8px 16px; }
+  .hud-title { text-align: center; }
+  .screen-raid .toasts { top: 108px; }
+}

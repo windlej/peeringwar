@@ -1,0 +1,212 @@
+{
+  "D10 reduce": {
+    "home": {
+      "label": "home",
+      "diffsVsFirst": [
+        {
+          "changedPx": 0,
+          "pct": 0,
+          "bbox": null
+        },
+        {
+          "changedPx": 204,
+          "pct": 0.016,
+          "bbox": [
+            1161,
+            414,
+            1208,
+            645
+          ]
+        },
+        {
+          "changedPx": 204,
+          "pct": 0.016,
+          "bbox": [
+            1161,
+            414,
+            1208,
+            645
+          ]
+        },
+        {
+          "changedPx": 225,
+          "pct": 0.017,
+          "bbox": [
+            1161,
+            414,
+            1208,
+            644
+          ]
+        }
+      ]
+    },
+    "scoutPaused": {
+      "label": "scout paused",
+      "diffsVsFirst": [
+        {
+          "changedPx": 63,
+          "pct": 0.005,
+          "bbox": [
+            562,
+            35,
+            570,
+            46
+          ]
+        },
+        {
+          "changedPx": 80,
+          "pct": 0.006,
+          "bbox": [
+            562,
+            34,
+            570,
+            46
+          ]
+        },
+        {
+          "changedPx": 67,
+          "pct": 0.005,
+          "bbox": [
+            562,
+            35,
+            570,
+            46
+          ]
+        },
+        {
+          "changedPx": 67,
+          "pct": 0.005,
+          "bbox": [
+            562,
+            34,
+            570,
+            46
+          ]
+        }
+      ]
+    }
+  },
+  "D10 no-preference": {
+    "home": {
+      "label": "home",
+      "diffsVsFirst": [
+        {
+          "changedPx": 0,
+          "pct": 0,
+          "bbox": null
+        },
+        {
+          "changedPx": 411,
+          "pct": 0.032,
+          "bbox": [
+            1150,
+            414,
+            1257,
+            645
+          ]
+        },
+        {
+          "changedPx": 411,
+          "pct": 0.032,
+          "bbox": [
+            1150,
+            414,
+            1257,
+            645
+          ]
+        },
+        {
+          "changedPx": 422,
+          "pct": 0.033,
+          "bbox": [
+            1150,
+            414,
+            1257,
+            645
+          ]
+        }
+      ]
+    },
+    "scoutPaused": {
+      "label": "scout paused",
+      "diffsVsFirst": [
+        {
+          "changedPx": 63,
+          "pct": 0.005,
+          "bbox": [
+            562,
+            35,
+            570,
+            46
+          ]
+        },
+        {
+          "changedPx": 80,
+          "pct": 0.006,
+          "bbox": [
+            562,
+            34,
+            570,
+            46
+          ]
+        },
+        {
+          "changedPx": 67,
+          "pct": 0.005,
+          "bbox": [
+            562,
+            35,
+            570,
+            46
+          ]
+        },
+        {
+          "changedPx": 67,
+          "pct": 0.005,
+          "bbox": [
+            562,
+            34,
+            570,
+            46
+          ]
+        }
+      ]
+    }
+  },
+  "C8 refusal toasts": {
+    "info": {
+      "cam": {
+        "x": -17.200000000000003,
+        "y": 22.599999999999966,
+        "scale": 1.03
+      },
+      "lot": null,
+      "canvas": [
+        272,
+        72,
+        872,
+        828
+      ]
+    },
+    "edgePoint": {
+      "x": 963.36,
+      "y": 640.5999999999999
+    },
+    "overlapToasts": [
+      "Overlaps the NOC"
+    ],
+    "after5s": [],
+    "outOfLotToasts": [],
+    "nodes": 7
+  },
+  "C8 sell only NOC": {
+    "menu": {
+      "text": null,
+      "items": []
+    },
+    "native": [],
+    "step1": null,
+    "step2": null
+  },
+  "ERRORS": []
+}

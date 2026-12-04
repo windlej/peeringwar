@@ -1,0 +1,339 @@
+{
+  "B2 Help over attack: Space/f suspended, Escape closes": {
+    "helpOpenAfterOpen": true,
+    "focusOnOpen": {
+      "tag": "BUTTON",
+      "text": "Got it"
+    },
+    "pausedBefore": false,
+    "speedBefore": 1,
+    "helpStillOpen": true,
+    "pausedAfterSpace": false,
+    "speedAfterF": 1,
+    "helpAfterEscape": false,
+    "screenAfterEscape": "raid",
+    "phase": "attack",
+    "tick0": 10,
+    "tickNow": 21
+  },
+  "B9/C9 core0": {
+    "load": {
+      "body": "Peering War ₵ 500 credits ★ 0 stars +₵32/h of 150 ? YOUR NETWORK · AS64680 Core 1 Home Lab 48 homes on 1 hub expect the lights to stay on. NEXT: CORE 2 · SOHO 0 of 5 stars from the Home Lab chapter · ",
+      "rootChildren": 1,
+      "crash": false,
+      "notice": null,
+      "keys": [
+        "pw.profile.v1"
+      ],
+      "profile": {
+        "core": 1,
+        "best": {},
+        "credits": 500
+      },
+      "game": {
+        "screen": "home",
+        "core": 1,
+        "best": {},
+        "credits": 500
+      }
+    },
+    "army": {
+      "dialog": 1,
+      "text": "NETWORK 1 · CORE 1 Porch Light Click a border to send traffic in. Tip: Wait for the entry cable to clear before the next squad. Known opening: 4 Ping Floods int"
+    },
+    "after": {
+      "body": "Peering War The Map ₵ 500 credits ★ 0 stars ? SINGLE PLAYER · 15 NETWORKS The Map Each network teaches one idea. Stars from your current chapter unlock the next Core. New stars pay in full; a repeat c",
+      "rootChildren": 1,
+      "crash": false,
+      "notice": null,
+      "keys": [
+        "pw.profile.v1"
+      ],
+      "profile": {
+        "core": 1,
+        "best": {},
+        "credits": 500
+      },
+      "game": {
+        "screen": "map",
+        "core": 1,
+        "best": {},
+        "credits": 500
+      }
+    },
+    "afterReload": {
+      "body": "Peering War ₵ 500 credits ★ 0 stars +₵32/h of 150 ? YOUR NETWORK · AS64680 Core 1 Home Lab 48 homes on 1 hub expect the lights to stay on. NEXT: CORE 2 · SOHO 0 of 5 stars from the Home Lab chapter · ",
+      "rootChildren": 1,
+      "crash": false,
+      "notice": null,
+      "keys": [
+        "pw.profile.v1"
+      ],
+      "profile": {
+        "core": 1,
+        "best": {},
+        "credits": 500
+      },
+      "game": {
+        "screen": "home",
+        "core": 1,
+        "best": {},
+        "credits": 500
+      }
+    },
+    "errors": []
+  },
+  "B9/C9 best1e9": {
+    "load": {
+      "body": "Peering War ₵ 0 credits ★ 3 stars +₵32/h of 150 ? YOUR NETWORK · AS64620 Core 1 Home Lab 48 homes on 1 hub expect the lights to stay on. NEXT: CORE 2 · SOHO 3 of 5 stars from the Home Lab chapter · 2 ",
+      "rootChildren": 1,
+      "crash": false,
+      "notice": null,
+      "keys": [
+        "pw.profile.v1"
+      ],
+      "profile": {
+        "core": 1,
+        "best": {
+          "porch": 3
+        },
+        "credits": 0
+      },
+      "game": {
+        "screen": "home",
+        "core": 1,
+        "best": {
+          "porch": 3
+        },
+        "credits": 0
+      }
+    },
+    "army": {
+      "dialog": 1,
+      "text": "NETWORK 1 · CORE 1 Porch Light Click a border to send traffic in. Tip: Wait for the entry cable to clear before the next squad. · Your best: ★★★ Known opening: "
+    },
+    "after": {
+      "body": "Peering War The Map ₵ 0 credits ★ 3 stars ? SINGLE PLAYER · 15 NETWORKS The Map Each network teaches one idea. Stars from your current chapter unlock the next Core. New stars pay in full; a repeat cle",
+      "rootChildren": 1,
+      "crash": false,
+      "notice": null,
+      "keys": [
+        "pw.profile.v1"
+      ],
+      "profile": {
+        "core": 1,
+        "best": {
+          "porch": 3
+        },
+        "credits": 0
+      },
+      "game": {
+        "screen": "map",
+        "core": 1,
+        "best": {
+          "porch": 3
+        },
+        "credits": 0
+      }
+    },
+    "afterReload": {
+      "body": "Peering War ₵ 0 credits ★ 3 stars +₵32/h of 150 ? YOUR NETWORK · AS64620 Core 1 Home Lab 48 homes on 1 hub expect the lights to stay on. NEXT: CORE 2 · SOHO 3 of 5 stars from the Home Lab chapter · 2 ",
+      "rootChildren": 1,
+      "crash": false,
+      "notice": null,
+      "keys": [
+        "pw.profile.v1"
+      ],
+      "profile": {
+        "core": 1,
+        "best": {
+          "porch": 3
+        },
+        "credits": 0
+      },
+      "game": {
+        "screen": "home",
+        "core": 1,
+        "best": {
+          "porch": 3
+        },
+        "credits": 0
+      }
+    },
+    "errors": []
+  },
+  "B9/C9 badjson": {
+    "load": {
+      "body": "Peering War Browser strategy · early prototype How it plays The five Cores Dev log Source Play now Keep the lights on. Build an ISP from a home lab to a backbone. Attack traffic follows your own routi",
+      "rootChildren": 2,
+      "crash": false,
+      "notice": "Your save couldn't be read. A backup was kept. Dismiss",
+      "keys": [
+        "pw.profile.v1.corrupt-1796363754328"
+      ],
+      "profile": null,
+      "game": null
+    },
+    "army": {
+      "dialog": 1,
+      "text": "NETWORK 1 · CORE 1 Porch Light Click a border to send traffic in. Tip: Wait for the entry cable to clear before the next squad. Known opening: 4 Ping Floods int"
+    },
+    "after": {
+      "body": "Peering War The Map ₵ 150 credits ★ 0 stars ? SINGLE PLAYER · 15 NETWORKS The Map Each network teaches one idea. Stars from your current chapter unlock the next Core. New stars pay in full; a repeat c",
+      "rootChildren": 2,
+      "crash": false,
+      "notice": "Your save couldn't be read. A backup was kept. Dismiss",
+      "keys": [
+        "pw.profile.v1",
+        "pw.profile.v1.corrupt-1796363754328"
+      ],
+      "profile": {
+        "core": 1,
+        "best": {},
+        "credits": 150
+      },
+      "game": {
+        "screen": "map",
+        "core": 1,
+        "best": {},
+        "credits": 150
+      }
+    },
+    "afterReload": {
+      "body": "Peering War ₵ 150 credits ★ 0 stars +₵32/h of 150 ? YOUR NETWORK · AS64556 Core 1 Home Lab 48 homes on 1 hub expect the lights to stay on. NEXT: CORE 2 · SOHO 0 of 5 stars from the Home Lab chapter · ",
+      "rootChildren": 1,
+      "crash": false,
+      "notice": null,
+      "keys": [
+        "pw.profile.v1",
+        "pw.profile.v1.corrupt-1796363754328"
+      ],
+      "profile": {
+        "core": 1,
+        "best": {},
+        "credits": 150
+      },
+      "game": {
+        "screen": "home",
+        "core": 1,
+        "best": {},
+        "credits": 150
+      }
+    },
+    "errors": []
+  },
+  "C8 overlap / out-of-bounds": {
+    "nodes": 7,
+    "afterOverlap": 7,
+    "overlapToasts": [
+      "Overlaps the NOC"
+    ],
+    "afterOob": 7,
+    "oobToasts": [
+      "Overlaps the NOC"
+    ],
+    "domToasts": [
+      ""
+    ]
+  },
+  "ERROR C8": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('menuitem').filter({ hasText: /Sell|Delete/ }).first()\u001b[22m\n\n    at /Users/jeremiahwindle/Documents/web/peeringwar/playtest/runs/verify-break/02-saves-editor-zoom-motion.mjs:108:16",
+  "B10 720x450 scout HUD": {
+    "vw": 720,
+    "vh": 450,
+    "scrollW": 720,
+    "hudTop": {
+      "x": 8,
+      "y": 8,
+      "w": 704,
+      "h": 85,
+      "right": 712,
+      "bottom": 93
+    },
+    "hudBottom": {
+      "x": 134,
+      "y": 308,
+      "w": 451,
+      "h": 135,
+      "right": 586,
+      "bottom": 442
+    },
+    "clippedLeaves": [],
+    "leafCount": 7,
+    "sampleLeaves": [
+      "SCOUTING",
+      "1. Porch Light",
+      "Auto-start in 0:30",
+      "0%",
+      "★ half dark",
+      "★ NOC dark",
+      "★ all dark"
+    ]
+  },
+  "B10 720x450 attack HUD": {
+    "vw": 720,
+    "vh": 450,
+    "scrollW": 720,
+    "hudTop": {
+      "x": 45,
+      "y": 8,
+      "w": 631,
+      "h": 51,
+      "right": 675,
+      "bottom": 59
+    },
+    "hudBottom": {
+      "x": 58,
+      "y": 312,
+      "w": 604,
+      "h": 131,
+      "right": 662,
+      "bottom": 442
+    },
+    "clippedLeaves": [],
+    "leafCount": 7,
+    "sampleLeaves": [
+      "ATTACK",
+      "1. Porch Light",
+      "Time left",
+      "0%",
+      "★ half dark",
+      "★ NOC dark",
+      "★ all dark"
+    ]
+  },
+  "D10 reduce": {
+    "flag": {
+      "stage": true,
+      "mq": true
+    },
+    "homeByteDiffs": [
+      0,
+      105410,
+      0
+    ],
+    "raidPausedByteDiffs": [
+      0,
+      126562,
+      126603
+    ],
+    "cssAnim": []
+  },
+  "D10 no-preference": {
+    "flag": {
+      "stage": false,
+      "mq": false
+    },
+    "homeByteDiffs": [
+      0,
+      143856,
+      0
+    ],
+    "raidPausedByteDiffs": [
+      0,
+      126562,
+      126603
+    ],
+    "cssAnim": []
+  },
+  "ERRORS": []
+}

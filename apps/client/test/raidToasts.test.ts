@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import type { Layout, PreviewPath } from '@peeringwar/sim';
+import { CAMPAIGN, createRaid, m0Balance, step, type Input, type Layout, type PreviewPath } from '@peeringwar/sim';
 import {
-  JAM_TICKS, JamTracker, ToastGate, cableName, isEntryCable, jamText, mergeToast, nodeName, previewLine, previewTarget,
+  OverlapDetector, ToastGate, cableName, clumpTicks, isEntryCable, jamText, mergeToast, nodeName, previewLine, previewTarget,
+  squadPassTicks,
 } from '../src/raidToasts';
 
 const layout: Layout = {
@@ -73,25 +74,61 @@ describe('toast dedupe and debounce', () => {
   });
 });
 
-describe('sustained jam detection', () => {
-  it('stays silent for a brief saturation (one squad on copper)', () => {
-    const j = new JamTracker();
-    j.saturated(100, 10);
-    expect(j.due(10 + JAM_TICKS - 1)).toEqual([]);
-    j.cleared(100);
-    expect(j.due(100)).toEqual([]);
+/** Play a raid tick by tick, feeding a live OverlapDetector exactly as game.ts does; return the jam toasts. */
+function liveJams(layout: Layout, army: Record<string, number>, inputs: Input[], ticks = 300): { tick: number; text: string }[] {
+  const s = createRaid({ simVersion: 't', balanceVersion: m0Balance.version, layout, army, seed: 1 }, m0Balance);
+  const d = new OverlapDetector(layout, m0Balance);
+  const out: { tick: number; text: string }[] = [];
+  for (let t = 0; t < ticks && !s.ended; t++) {
+    step(s, inputs.filter((i) => i.tick === s.tick));
+    for (const e of s.events) {
+      const hit = d.push(s.tick, e);
+      if (hit) out.push({ tick: s.tick, text: jamText(layout, hit.link) });
+    }
+  }
+  return out;
+}
+
+describe('entry-cable jam detection (B5, decision 2)', () => {
+  const porch = CAMPAIGN.find((c) => c.key === 'porch')!.layout;
+  const border = porch.nodes.find((n) => n.kind === 'border')!.id;
+  const ping = (tick: number): Input => ({ tick, kind: 'deploy', payload: 'ping', border });
+
+  it('measures one squad’s pass over the Porch Light entry cable with the sim', () => {
+    const pass = squadPassTicks(porch, border);
+    // One squad keeps copper saturated about this long (the playtest saw ticks 7–28).
+    expect(pass).toBeGreaterThanOrEqual(18);
+    expect(pass).toBeLessThanOrEqual(24);
+    expect(pass).toBeGreaterThan(15); // why the old fixed 15-tick threshold fired on correct play
+    expect(clumpTicks(pass)).toBeLessThan(10); // a Ping a second is never a clump
   });
-  it('reports a saturation lasting 15 ticks once per episode', () => {
-    const j = new JamTracker();
-    j.saturated(100, 10);
-    j.saturated(100, 12); // repeated event does not restart the clock
-    expect(j.due(25)).toEqual([100]);
-    expect(j.due(40)).toEqual([]);
-    j.cleared(100);
-    j.saturated(100, 50);
-    expect(j.due(64)).toEqual([]);
-    expect(j.due(65)).toEqual([100]);
+
+  it('one correctly paced squad on Porch Light produces no jam toast', () => {
+    expect(liveJams(porch, { ping: 4 }, [ping(10)])).toEqual([]);
   });
+
+  it('a Ping a second (the opening) produces no jam toast, even with click jitter', () => {
+    expect(liveJams(porch, { ping: 4 }, [ping(10), ping(20), ping(30), ping(40)])).toEqual([]);
+    expect(liveJams(porch, { ping: 4 }, [ping(12), ping(19), ping(31), ping(38)])).toEqual([]);
+  });
+
+  it('a rush toasts "Entry cable jammed" once', () => {
+    const same = liveJams(porch, { ping: 4 }, [ping(10), ping(10), ping(10), ping(10)]);
+    expect(same).toEqual([{ tick: expect.any(Number), text: 'Entry cable jammed: wait for it to clear.' }]);
+    expect(same[0].tick).toBeLessThan(15);
+    const fastClicks = liveJams(porch, { ping: 4 }, [ping(10), ping(13), ping(16), ping(19)]);
+    expect(fastClicks.map((j) => j.text)).toEqual(['Entry cable jammed: wait for it to clear.']);
+  });
+
+  it('needs the cable to actually saturate before it reports', () => {
+    const d = new OverlapDetector(layout);
+    const sq = (tick: number, first: number) =>
+      Array.from({ length: 5 }, (_, i) => d.push(tick, { t: 'spawn', unit: first + i, kind: 'ping', border: 2 }));
+    expect([...sq(0, 1), ...sq(0, 6)].filter(Boolean)).toEqual([]);
+    expect(d.push(1, { t: 'linkSaturated', link: 100 })).toEqual({ link: 100, border: 2, tick: 0 });
+    expect(d.push(2, { t: 'linkSaturated', link: 100 })).toBeNull(); // once per episode
+  });
+
   it('words the entry cable jam per the design decision', () => {
     expect(jamText(layout, 100)).toBe('Entry cable jammed: wait for it to clear.');
     expect(jamText(layout, 101)).toBe('NOC–Router 3 cable jammed: wait for it to clear.');

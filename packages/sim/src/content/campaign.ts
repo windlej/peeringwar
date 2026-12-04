@@ -169,8 +169,9 @@ export interface CampaignNetwork {
   hint: string;
   layout: Layout;
   /**
-   * A known opening (pure data): the army and timing of the plan campaign.test.ts pins for this
-   * network. The client offers it as "Use suggested army" plus a one-line "Known opening".
+   * A known opening (pure data): the army of the plan campaign.test.ts pins for this network, and a
+   * timing a human can follow in real time (openings.test.ts replays the text with click jitter).
+   * The client offers it as "Use suggested army" plus a one-line "Known opening".
    */
   opening?: { army: Partial<Record<PayloadKind, number>>; text: string };
 }
@@ -189,11 +190,11 @@ export const CAMPAIGN: CampaignNetwork[] = [
   { key: 'hidden', num: 6, core: 2, name: 'Hidden Rules', idea: 'Rules are hidden until you trace them.', hint: 'Use your Traceroute (T) before you commit.', layout: hiddenRules,
     opening: { army: { ping: 7 }, text: '7 Ping Floods, alternating the west and east borders, one squad every 4 seconds.' } },
   { key: 'star', num: 7, core: 3, name: 'Star', idea: 'A cable with no backup is a weak point.', hint: 'Pings only chip at the NOC. Amplifiers cut the cables with no backup.', layout: preset('star'),
-    opening: { army: { ping: 6, syn: 3, amp: 2 }, text: 'Send the 3 SYN Floods and 2 Amplifiers into the west Border Router 2 at once. After 6 seconds, send the 6 Pings into the north Border Router 4, one a second.' } },
+    opening: { army: { ping: 6, syn: 3, amp: 2 }, text: 'Send the 3 SYN Floods and 2 Amplifiers into the west Border Router 2 at once. Once the Amplifiers are out, wait 5 seconds, then send the 6 Pings into the north Border Router 4, one a second.' } },
   { key: 'ring', num: 8, core: 3, name: 'Ring', idea: 'Redundancy shrugs off a cut cable.', hint: 'Cutting won’t work here. Pick the border with the clearest path.', layout: preset('ring'),
     opening: { army: { ping: 8, syn: 3 }, text: 'Send the 3 SYN Floods into the east Border Router 3 at once, and the 8 Pings into the north Border Router 4, one a second.' } },
   { key: 'maze', num: 9, core: 3, name: 'Maze', idea: 'Link costs drag your traffic past the sensors.', hint: 'Compare the preview from every border.', layout: preset('maze'),
-    opening: { army: { ping: 6, amp: 4 }, text: 'Send the 4 Amplifiers into the east Border Router 3 at once, and the 6 Pings into the north Border Router 4, one a second.' } },
+    opening: { army: { ping: 6, amp: 4 }, text: 'Pings first: send the 6 Pings alternating the west Border Router 2 and the north Border Router 4, one every 2 seconds. Once the last one is out, send the 4 Amplifiers into the west Border Router 2 at once.' } },
   { key: 'bump', num: 10, core: 4, name: 'Speed Bump', idea: 'A Rate Limiter slows and grinds whatever passes it.', hint: 'Go around the aura, or go big through it.', layout: speedBump,
     opening: { army: { ping: 12 }, text: '12 Ping Floods, alternating the north and east borders, one squad a second.' } },
   { key: 'ecmp', num: 11, core: 4, name: 'ECMP Split', idea: 'Equal-cost paths split a swarm in two.', hint: 'Half your swarm goes each way. Plan for both halves.', layout: preset('ecmp'),

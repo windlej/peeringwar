@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { KIND_NAME, PAYLOAD_NAME, game, type RaidReward } from '../game';
-import { fmtDamage, postmortem, raidEvents } from '../postmortem';
+import { ampCutLinks, attackerEffect, fmtDamage, postmortem, raidEvents } from '../postmortem';
 import { REPEAT_STAR_PCT } from '../progress';
 import { useModal } from './modal';
 import { END, Stars, backLabel, fmt, raidTitle } from './raidShared';
@@ -36,6 +36,11 @@ export function ResultPanel() {
     () => postmortem(raidEvents(r.setup, r.replay ? r.replay.file.inputs : r.inputs), r.setup.layout, {
       voice: yours ? 'defender' : 'attacker', defenses: res.perDefense, stars: res.stars, outageBp: res.outageBp,
     }),
+    [res], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  // Amplifiers deal no damage; they cut cables. Count those so the table doesn't read "0 dmg".
+  const ampCuts = useMemo(
+    () => (res.perPayload.some((p) => p.kind === 'amp' && p.deployed > 0) ? ampCutLinks(r.setup, r.replay ? r.replay.file.inputs : r.inputs).length : 0),
     [res], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const fix = useMemo(() => (yours ? game.fixTargetFor(res) : null), [res]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -76,7 +81,7 @@ export function ResultPanel() {
               {res.perPayload.filter((p) => p.deployed > 0).map((p) => (
                 <tr key={p.kind}>
                   <td>{PAYLOAD_NAME[p.kind]}</td><td className="num">{p.deployed} sent</td><td className="num">{p.lost} lost</td>
-                  <td className="num" title="Damage dealt">{fmtDamage(p.damageDealt)} dmg</td>
+                  <td className="num" title={p.kind === 'amp' ? 'Cables flooded and cut' : 'Damage dealt'}>{attackerEffect(p.kind, p.damageDealt, ampCuts)}</td>
                 </tr>
               ))}
             </tbody></table>

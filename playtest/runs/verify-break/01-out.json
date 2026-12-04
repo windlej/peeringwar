@@ -1,0 +1,286 @@
+{
+  "C13 focus after Home->Map": {
+    "tag": "H1",
+    "cls": "",
+    "text": "The Map",
+    "inDialog": false,
+    "dialog": null
+  },
+  "D8 map h1": [
+    "The Map"
+  ],
+  "D8 map ariaSnapshot h1": "- heading \"The Map\" [level=1]",
+  "B1 army open focus + 25 Tabs stay in dialog": {
+    "armyFocus": {
+      "tag": "BUTTON",
+      "cls": "btn secondary small",
+      "text": "Use suggested army",
+      "inDialog": true,
+      "dialog": "army-h"
+    },
+    "allInDialog": true,
+    "outside": 0
+  },
+  "B1 Escape over ArmyBuilder": {
+    "screen": "map",
+    "armyDialogs": 0,
+    "focus": {
+      "tag": "BUTTON",
+      "cls": "net-card",
+      "text": "01 Porch Light Click a border to send traffic in. repeat cle",
+      "inDialog": false,
+      "dialog": null
+    }
+  },
+  "C13 Help trap + restore": {
+    "allInDialog": true,
+    "helpOpenAfterEsc": false,
+    "screen": "map",
+    "focusAfter": {
+      "tag": "BUTTON",
+      "cls": "round",
+      "text": "?",
+      "inDialog": false,
+      "dialog": null
+    }
+  },
+  "C13 focus at raid start": {
+    "tag": "H1",
+    "cls": "sr-only",
+    "text": "Raid: 1. Porch Light",
+    "inDialog": false,
+    "dialog": null
+  },
+  "D8 raid main": {
+    "mainLabel": null,
+    "mainLabelledby": null,
+    "heading": {
+      "tag": "H1",
+      "text": "Raid: 1. Porch Light",
+      "cls": "sr-only"
+    },
+    "labelledDivs": [
+      {
+        "label": "Stars: 0 of 3 earned",
+        "role": "group"
+      },
+      {
+        "label": "Payload to send",
+        "role": "radiogroup"
+      },
+      {
+        "label": "Preview from a Border Router",
+        "role": "group"
+      }
+    ]
+  },
+  "B2 Space with Help open over raid": {
+    "helpOpen": false,
+    "pausedBefore": false,
+    "pausedAfter": false
+  },
+  "B2 Escape closes Help over raid": {
+    "helpOpen": false,
+    "screen": "raid",
+    "phase": "attack",
+    "focus": {
+      "tag": "H1",
+      "cls": "sr-only",
+      "text": "Raid: 1. Porch Light",
+      "inDialog": false,
+      "dialog": null
+    }
+  },
+  "B1 result dialog initial focus": {
+    "phase": "ended",
+    "resultOpen": true,
+    "focus": {
+      "tag": "H2",
+      "cls": "",
+      "text": "The lights stayed on",
+      "inDialog": true,
+      "dialog": "result-h"
+    }
+  },
+  "B2 Escape with Help over result": {
+    "helpOpenBefore": true,
+    "helpOpenAfter": false,
+    "screenAfter": "raid",
+    "resultOpenAfter": true
+  },
+  "B11 home canvas": {
+    "role": "img",
+    "label": "Your network: 7 buildings (1 NOC, 2 Border Routers, 2 Routers, 1 Customer Hub, 1 DNS Server), 6 cables. 2 weak cables have no backup path.",
+    "tabIndex": -1
+  },
+  "C13 focus entering editor": {
+    "tag": "MAIN",
+    "cls": "",
+    "text": "BUILD Select Cable Copper Fiber NOC 0 left Border Router 1 l",
+    "inDialog": false,
+    "dialog": null
+  },
+  "A1 Tab in editor moves focus": [
+    "Select",
+    "Cable",
+    "Copper",
+    "Fiber",
+    "NOC 0 left",
+    "Border Router 1 left · ₵80"
+  ],
+  "B11 editor canvas": {
+    "role": "img",
+    "label": "Network being edited: 7 buildings (1 NOC, 2 Border Routers, 2 Routers, 1 Customer Hub, 1 DNS Server), 6 cables. 2 weak cables have no backup path."
+  },
+  "A1 T toggles cable tier": {
+    "tierBefore": "copper",
+    "tierAfter": "fiber",
+    "toasts": [],
+    "edKeys": [
+      "layout",
+      "name",
+      "tool",
+      "selected",
+      "linkFrom",
+      "tier",
+      "undo",
+      "redo",
+      "issues",
+      "spofLinks",
+      "problemNodes",
+      "problemLinks",
+      "previewOn",
+      "preview",
+      "hoverTile",
+      "menu"
+    ]
+  },
+  "A1 keyboard-only campaign raid": {
+    "toMap": {
+      "ok": true,
+      "steps": 4,
+      "f": {
+        "tag": "BUTTON",
+        "cls": "btn secondary",
+        "text": "The Map",
+        "inDialog": false,
+        "dialog": null
+      }
+    },
+    "toPorch": {
+      "ok": true,
+      "steps": 1,
+      "f": {
+        "tag": "BUTTON",
+        "cls": "net-card",
+        "text": "01 Porch Light Click a border to send traffic in. ★★★",
+        "inDialog": false,
+        "dialog": null
+      }
+    },
+    "toStart": {
+      "ok": true,
+      "steps": 2,
+      "f": {
+        "tag": "BUTTON",
+        "cls": "btn primary",
+        "text": "Start raid",
+        "inDialog": true,
+        "dialog": "army-h"
+      }
+    },
+    "raidCanvas": {
+      "role": "img",
+      "label": "Defending network: 6 buildings (1 NOC, 1 Border Router, 1 Router, 2 Customer Hubs, 1 DNS Server), 5 cables. 0 of 6 dark, 0% of the network dark. 5 weak cables have no backup path."
+    },
+    "borderGroup": {
+      "label": "Preview from a Border Router",
+      "buttons": [
+        "Border Router 2 · left"
+      ]
+    },
+    "toBorderScout": {
+      "ok": true,
+      "steps": 2,
+      "f": {
+        "tag": "BUTTON",
+        "cls": "btn tool sm border-btn ",
+        "text": "Border Router 2 · left",
+        "inDialog": false,
+        "dialog": null
+      }
+    },
+    "previewAfterEnter": 2,
+    "toStartNow": {
+      "ok": true,
+      "steps": 1,
+      "f": {
+        "tag": "BUTTON",
+        "cls": "btn primary sm",
+        "text": "Start now ⏎",
+        "inDialog": false,
+        "dialog": null
+      }
+    },
+    "groupInAttack": "Send to a Border Router",
+    "toBorderAttack": {
+      "ok": true,
+      "steps": 9,
+      "f": {
+        "tag": "BUTTON",
+        "cls": "btn tool sm border-btn ",
+        "text": "Border Router 2 · left",
+        "inDialog": false,
+        "dialog": null
+      }
+    },
+    "enterDeploys": {
+      "army0": {
+        "ping": 4,
+        "syn": 0,
+        "amp": 0
+      },
+      "army1": {
+        "ping": 3,
+        "syn": 0,
+        "amp": 0
+      }
+    },
+    "result": {
+      "phase": "ended",
+      "result": {
+        "stars": 3,
+        "outagePct": 100,
+        "endReason": "total",
+        "ticks": 240
+      },
+      "resultOpen": true,
+      "focus": {
+        "tag": "H2",
+        "cls": "",
+        "text": "Total blackout",
+        "inDialog": true,
+        "dialog": "result-h"
+      },
+      "elapsedMs": 22092
+    },
+    "toContinue": {
+      "ok": true,
+      "steps": 3,
+      "f": {
+        "tag": "BUTTON",
+        "cls": "btn primary",
+        "text": "Back to the Map",
+        "inDialog": true,
+        "dialog": "result-h"
+      }
+    },
+    "after": {
+      "screen": "map",
+      "best": {
+        "porch": 3
+      }
+    }
+  },
+  "ERRORS": []
+}

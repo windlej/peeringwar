@@ -1,9 +1,10 @@
 /**
  * Pure helpers for raid feedback: player-facing names for buildings and cables, the
- * Route Preview legend, toast dedupe/debounce, and sustained-jam detection.
+ * Route Preview legend, toast dedupe/debounce, and entry-cable overlap (jam) detection.
  * No game state here, so it is unit-tested directly (apps/client/test/raidToasts.test.ts).
  */
-import type { Layout, NodeKind, PayloadKind, PreviewPath, TargetProfile } from '@peeringwar/sim';
+import { createRaid, m0Balance, step } from '@peeringwar/sim';
+import type { Balance, Layout, NodeKind, PayloadKind, PreviewPath, SimEvent, TargetProfile } from '@peeringwar/sim';
 
 const KIND: Record<NodeKind, string> = {
   noc: 'NOC', border: 'Border Router', router: 'Router', firewall: 'Firewall', ids: 'IDS Sensor',
@@ -77,38 +78,122 @@ export class ToastGate {
   }
 }
 
-/** Ticks a cable must stay saturated before it counts as jammed (1.5 s at 100 ms ticks). */
-export const JAM_TICKS = 15;
+/**
+ * How many ticks one Ping squad, sent alone, spends on a border's entry cable: measured by running
+ * the real sim on this layout (one squad, nothing else), so cable length, tier, rate-limiter slow
+ * and forwarding delay all count. Porch Light's copper entry measures 21 ticks: one squad keeps that
+ * cable saturated for about that long, which is normal pacing, not a jam. Memoized per layout.
+ */
+const passMemo = new WeakMap<Layout, Map<number, number>>();
+export function squadPassTicks(layout: Layout, border: number, bal: Balance = m0Balance): number {
+  let byBorder = passMemo.get(layout);
+  if (!byBorder) passMemo.set(layout, (byBorder = new Map()));
+  const hit = byBorder.get(border);
+  if (hit !== undefined) return hit;
+  const entry = new Set(layout.links.filter((l) => l.a === border || l.b === border).map((l) => l.id));
+  // Fallback (layout the sim refuses): a full-length copper cable at Ping speed.
+  let pass = Math.ceil(bal.linkTiers.copper.maxLength / bal.payloads.ping.speed);
+  try {
+    const s = createRaid({ simVersion: 'pass', balanceVersion: bal.version, layout, army: { ping: 1 }, seed: 1 }, bal);
+    const linkId = s.world.links.map((l) => l.id);
+    let first = -1;
+    let last = -1;
+    for (let t = 0; t < 200 && !s.ended; t++) {
+      step(s, t === 0 ? [{ tick: 0, kind: 'deploy', payload: 'ping', border }] : []);
+      const on = s.units.some((u) => u.hp > 0 && u.pos.at === 'link' && entry.has(linkId[u.pos.link]));
+      if (on) {
+        if (first < 0) first = t;
+        last = t;
+      } else if (first >= 0) break;
+    }
+    if (first >= 0) pass = last - first + 1;
+  } catch {
+    /* keep the fallback */
+  }
+  byBorder.set(border, pass);
+  return pass;
+}
 
 /**
- * Sustained-saturation detector. A single squad briefly saturating copper is normal pacing
- * and stays silent; a cable saturated for `JAM_TICKS` straight ticks is reported once per episode.
+ * Squads sent to one border closer together than this ride its entry cable as one clump: the
+ * next squad arrives while the previous one still has most (3/4) of its own pass ahead of it.
+ * That is a rush. Anything wider (a Ping a second, about 10 ticks, on a ~21-tick pass) is pacing,
+ * even though the cable stays saturated between squads. Derived from the measured pass, so a
+ * longer or slower entry cable allows proportionally slower clicks before it counts.
  */
-export class JamTracker {
-  private since = new Map<number, number>();
-  private reported = new Set<number>();
-  constructor(private ticks = JAM_TICKS) {}
-  saturated(link: number, tick: number) {
-    if (!this.since.has(link)) this.since.set(link, tick);
+export function clumpTicks(pass: number): number {
+  return Math.max(1, Math.floor(pass / 4));
+}
+
+/** Squads that clumped on an entry cable that then jammed. */
+export interface Overlap {
+  link: number;
+  border: number;
+  /** When the clumped squad was sent. */
+  tick: number;
+}
+
+/**
+ * The one rule for "your squads overlapped and jammed the entry cable", shared by the live toast
+ * (game.ts) and the result postmortem (postmortem.ts) so the two never disagree. Feed it sim events
+ * in order. A Ping squad sent to a border within `clumpTicks` of the previous squad there (or two
+ * on one tick) is a clump; it is reported once that border's entry cable is saturated. One squad
+ * alone, or squads paced a second apart, never report however long the cable stays saturated.
+ */
+export class OverlapDetector {
+  private squadUnits: number;
+  private units = new Map<number, { tick: number; n: number }>(); // border -> ping units spawned this tick
+  private lastSquad = new Map<number, number>(); // border -> tick of the previous squad
+  private pending = new Map<number, number>(); // border -> tick of a clumped squad not yet reported
+  private saturated = new Map<number, number>(); // saturated entry link -> its border
+  private reported = new Set<number>(); // borders already reported this saturation episode
+  constructor(private layout: Layout, private bal: Balance = m0Balance) {
+    this.squadUnits = bal.payloads.ping.squad;
   }
-  cleared(link: number) {
-    this.since.delete(link);
-    this.reported.delete(link);
+  private borderOf(link: number): number | null {
+    const l = this.layout.links.find((x) => x.id === link);
+    if (!l) return null;
+    const isBorder = (id: number) => this.layout.nodes.some((n) => n.id === id && n.kind === 'border');
+    return isBorder(l.a) ? l.a : isBorder(l.b) ? l.b : null;
   }
-  /** Links that have just crossed the jam threshold at `tick` (each reported once per episode). */
-  due(tick: number): number[] {
-    const out: number[] = [];
-    for (const [link, from] of this.since) {
-      if (!this.reported.has(link) && tick - from >= this.ticks) {
-        this.reported.add(link);
-        out.push(link);
-      }
+  private fire(border: number, link: number, now: number): Overlap | null {
+    const tick = this.pending.get(border);
+    if (tick === undefined || this.reported.has(border)) return null;
+    this.pending.delete(border);
+    // A clump whose squads already passed without jamming anything is old news.
+    if (now - tick > squadPassTicks(this.layout, border, this.bal)) return null;
+    this.reported.add(border);
+    return { link, border, tick };
+  }
+  /** Returns an Overlap the moment one is confirmed (once per border per saturation episode). */
+  push(tick: number, e: SimEvent): Overlap | null {
+    if (e.t === 'spawn' && e.kind === 'ping') {
+      const b = e.border;
+      const cur = this.units.get(b);
+      const n = cur && cur.tick === tick ? cur.n + 1 : 1;
+      this.units.set(b, { tick, n });
+      if ((n - 1) % this.squadUnits !== 0) return null; // not the first unit of a new squad
+      const prev = this.lastSquad.get(b);
+      this.lastSquad.set(b, tick);
+      const pass = squadPassTicks(this.layout, b, this.bal);
+      const pend = this.pending.get(b);
+      if (prev !== undefined && tick - prev < clumpTicks(pass) && (pend === undefined || tick - pend > pass)) this.pending.set(b, tick);
+      for (const [link, lb] of this.saturated) if (lb === b) return this.fire(b, link, tick);
+    } else if (e.t === 'linkSaturated') {
+      const b = this.borderOf(e.link);
+      if (b === null) return null;
+      this.saturated.set(e.link, b);
+      return this.fire(b, e.link, tick);
+    } else if (e.t === 'linkCleared') {
+      const b = this.saturated.get(e.link);
+      this.saturated.delete(e.link);
+      if (b !== undefined && ![...this.saturated.values()].includes(b)) this.reported.delete(b);
     }
-    return out;
+    return null;
   }
 }
 
-/** The toast text for a jammed cable. */
+/** The toast text for a jammed cable (an `OverlapDetector` hit). */
 export function jamText(layout: Layout, link: number): string {
   return isEntryCable(layout, link) ? 'Entry cable jammed: wait for it to clear.' : `${cableName(layout, link)} jammed: wait for it to clear.`;
 }

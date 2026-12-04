@@ -36,7 +36,7 @@ import {
   saveProfile, sellValue, storageCap, upgradeBlock, type CoreDef, type CoreLevel, type Profile,
 } from './progress';
 import { loadLayouts, saveLayouts, saveReplay, type ReplayFile } from './storage';
-import { JamTracker, PAYLOAD_PROFILE, RAID_MARKER, ToastGate, cableName, jamText, mergeToast, nodeName } from './raidToasts';
+import { OverlapDetector, PAYLOAD_PROFILE, RAID_MARKER, ToastGate, cableName, jamText, mergeToast, nodeName } from './raidToasts';
 
 export const BAL = m0Balance;
 export const TILE = 20; // pixels per tile at zoom 1
@@ -126,8 +126,8 @@ export interface RaidSession {
   preview: { border: number; paths: PreviewPath[] } | null;
   /** Which "this counts as a loss" confirm is open, and whether the raid was paused before it. */
   confirm: { why: 'back' | 'end'; wasPaused: boolean } | null;
-  /** Sustained cable saturation ("jam") detection, and per-key toast debounce. */
-  jam: JamTracker;
+  /** Entry-cable overlap ("jam") detection: the same rule the postmortem uses. */
+  jam: OverlapDetector;
   gate: ToastGate;
   result: RaidResult | null;
   replay: { file: ReplayFile; byTick: Map<number, Input[]>; totalTicks: number } | null;
@@ -727,7 +727,7 @@ export class Game {
       traceroute: { used: false, armed: false, profile: 'any', revealed: new Set(), path: null, border: null },
       preview: null,
       confirm: null,
-      jam: new JamTracker(),
+      jam: new OverlapDetector(setup.layout, BAL),
       gate: new ToastGate(),
       result: null,
       replay,
@@ -929,17 +929,13 @@ export class Game {
     const layout = r.setup.layout;
     const now = performance.now();
     for (const e of events) {
+      // One squad saturating copper, or squads a second apart, is normal pacing: stay quiet.
+      // Only squads clumped onto one entry cable that then saturates toast (OverlapDetector).
+      const jam = r.jam.push(s.tick, e);
+      if (jam) this.raidToast(r, `jam${jam.link}`, jamText(layout, jam.link), 'bad', now);
       switch (e.t) {
         case 'shot':
           r.shots.push({ from: s.world.idx.get(e.from)!, unit: e.unit, until: now + 120 });
-          break;
-        // A brief saturation is normal pacing (one ping squad fills copper): stay quiet.
-        // Only a sustained jam toasts, from `r.jam.due` below.
-        case 'linkSaturated':
-          r.jam.saturated(e.link, s.tick);
-          break;
-        case 'linkCleared':
-          r.jam.cleared(e.link);
           break;
         case 'routingChanged':
           this.raidToast(r, 'routing', e.links.length === 1
@@ -968,7 +964,6 @@ export class Game {
           break;
       }
     }
-    for (const link of r.jam.due(s.tick)) this.raidToast(r, `jam${link}`, jamText(layout, link), 'bad', now);
     r.shots = r.shots.filter((x) => x.until > now);
   }
 

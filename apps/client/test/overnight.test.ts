@@ -53,6 +53,27 @@ describe('raid variety (C3)', () => {
   });
 });
 
+describe('overnight postmortem pacing (F-vf-02)', () => {
+  it('a "Paced Pings" raid is not described as overlapping squads; a "Ping swarm" is', async () => {
+    const { entryOverlap, raidEvents } = await import('../src/postmortem');
+    const home = starter();
+    const overlap = (r: NonNullable<ReturnType<Mod['overnightRaid']>>) => entryOverlap(raidEvents(r.replay.setup, r.replay.inputs), r.replay.setup.layout);
+    const seen = new Set<string>();
+    for (let seed = 1; seed < 40; seed++) {
+      const first = o.overnightRaid(home, 1, seed, 1000)!;
+      const second = o.overnightRaid(home, 1, seed + 1000, 2000, [o.pickOf(first)!])!;
+      for (const r of [first, second]) {
+        const kind = r.tactic.split(',')[0];
+        seen.add(kind);
+        if (kind === 'Paced Pings') expect(overlap(r), r.tactic).toBeNull();
+        if (kind === 'Ping swarm') expect(overlap(r), r.tactic).not.toBeNull();
+      }
+    }
+    expect(seen).toContain('Paced Pings');
+    expect(seen).toContain('Ping swarm');
+  });
+});
+
 describe('worstOutagePct (B8)', () => {
   it('uses the real worst outage', () => {
     expect(o.worstOutagePct([{ outageBp: 3000 }, { outageBp: 6512 }])).toBe(65);
@@ -73,6 +94,8 @@ describe('fixTarget (B8)', () => {
     const t = o.fixTarget(home, issues, { spofVisible: true })!;
     expect(t.type).toBe('link');
     expect(t.message).toMatch(/Weak cable/);
+    expect(t.message).not.toMatch(/\d{3}/); // named by its endpoints, not the internal id (F-verify-combat-04)
+    expect(t.message).toMatch(/the .+–.+ cable has no backup/);
     // Link 105 feeds DNS 60; if the DNS fell, point there.
     const spofs = issues.find((i) => i.code === 'spof')!.links!;
     const dnsLink = home.links.find((l) => (l.a === 60 || l.b === 60) && spofs.includes(l.id));

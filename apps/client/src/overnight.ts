@@ -1,5 +1,6 @@
 import { SIM_VERSION, m0Balance, runToEnd, validateLayout, type Input, type Layout, type PayloadKind, type ValidationIssue } from '@peeringwar/sim';
 import { coreDef, type CoreLevel, type OvernightRaid } from './progress';
+import { cableName } from './raidToasts';
 import type { ReplayFile } from './storage';
 
 /**
@@ -166,7 +167,7 @@ export function fixTarget(
         (ends.some((e) => breached.has(e)) ? 4 : 0) +
         (ends.some((e) => kindOf(e) === 'hub' || kindOf(e) === 'noc') ? 2 : 0);
       const message = i.code === 'spof'
-        ? `Weak cable ${id}: nothing backs it up, so one Amplifier cuts everything behind it. Add a second path around it.`
+        ? `Weak cable: the ${cableName(layout, id)} has no backup, so one Amplifier cuts everything behind it. Add a second path around it.`
         : i.message;
       if (!best || score > best.score) best = { score, t: { type: 'link', id, message } };
     }

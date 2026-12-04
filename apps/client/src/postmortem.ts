@@ -11,6 +11,7 @@ import {
   type RaidSetup,
   type SimEvent,
 } from '@peeringwar/sim';
+import { OverlapDetector, type Overlap } from './raidToasts';
 
 /** A sim event, stamped with the tick it happened on. */
 export interface RaidEvent {
@@ -43,6 +44,30 @@ export function raidEvents(setup: RaidSetup, inputs: Input[]): RaidEvent[] {
     for (const e of s.events) out.push({ tick: s.tick, e });
   }
   return out;
+}
+
+/**
+ * The cables Amplifiers cut: links an Amplifier parked on while that link was saturated (down).
+ * Amplifiers deal no damage, so the result table shows this instead of a misleading "0 dmg".
+ */
+export function ampCutLinks(setup: RaidSetup, inputs: Input[]): number[] {
+  const s = createRaid(setup, m0Balance);
+  const byTick = indexInputs(inputs);
+  const cut = new Set<number>();
+  while (!s.ended) {
+    step(s, byTick.get(s.tick) ?? []);
+    for (const u of s.units) {
+      if (u.kind !== 'amp' || u.hp <= 0 || u.mode !== 'parked' || u.pos.at !== 'link') continue;
+      if (s.links[u.pos.link].saturated) cut.add(s.world.links[u.pos.link].id);
+    }
+  }
+  return [...cut];
+}
+
+/** The Attackers-table cell for a payload: its damage, or for Amplifiers what they cut. */
+export function attackerEffect(kind: PayloadKind, damageDealt: number, ampCuts: number): string {
+  if (kind === 'amp' && damageDealt === 0) return ampCuts === 0 ? 'cut no cables' : `cut ${ampCuts} cable${ampCuts === 1 ? '' : 's'}`;
+  return `${fmtDamage(damageDealt)} dmg`;
 }
 
 // ------------------------------------------------------------ stars
@@ -90,12 +115,8 @@ export interface Postmortem {
   tryNext: string | null;
 }
 
-/** An entry cable that a second squad was sent onto while it was still jammed. */
-export interface Overlap {
-  link: number;
-  border: number;
-  tick: number;
-}
+/** Squads that clumped on an entry cable that then jammed (same rule as the live toast). */
+export type { Overlap };
 
 const fmtTicks = (ticks: number) => {
   const s = Math.max(0, Math.ceil(ticks / 10));
@@ -118,31 +139,15 @@ function isEntry(layout: Layout, linkId: number): number | null {
 
 /**
  * Did ping squads overlap on an entry cable? One squad saturating a copper entry cable is
- * intended; the mistake is sending another squad in at that border before the cable cleared,
- * or several squads on the same tick. Read from events alone (spawns and saturation changes).
+ * intended, and so is a Ping a second; the mistake is sending squads in at one border so close
+ * together that they ride the cable as one clump (see `OverlapDetector` in raidToasts.ts, which the
+ * live "Entry cable jammed" toast uses too). Read from events alone (spawns and saturation changes).
  */
 export function entryOverlap(events: RaidEvent[], layout: Layout): Overlap | null {
-  const squad = m0Balance.payloads.ping.squad;
-  const jammed = new Map<number, number>(); // saturated entry link -> its border
-  const burst = new Map<number, { tick: number; n: number }>(); // border -> latest tick's ping spawns
+  const d = new OverlapDetector(layout, m0Balance);
   for (const { tick, e } of events) {
-    if (e.t === 'linkSaturated') {
-      const b = isEntry(layout, e.link);
-      if (b === null) continue;
-      // Several squads sent on one tick that then jam their entry cable (units reach the cable
-      // a tick or two after they spawn).
-      const last = burst.get(b);
-      if (last && last.n > squad && tick - last.tick <= 5) return { link: e.link, border: b, tick: last.tick };
-      jammed.set(e.link, b);
-    } else if (e.t === 'linkCleared') {
-      jammed.delete(e.link);
-    } else if (e.t === 'spawn' && e.kind === 'ping') {
-      const last = burst.get(e.border);
-      burst.set(e.border, last && last.tick === tick ? { tick, n: last.n + 1 } : { tick, n: 1 });
-      // Spawns precede this tick's load update, so `jammed` is still last tick's state:
-      // a squad sent into a cable that has not cleared yet.
-      for (const [link, b] of jammed) if (b === e.border) return { link, border: b, tick };
-    }
+    const hit = d.push(tick, e);
+    if (hit) return hit;
   }
   return null;
 }
