@@ -68,3 +68,4 @@ None blocking. Questions that M0 playtests must answer (they're not for the owne
 1. Run the M0 playtest protocol (spec §10) and record the results here. Deploy `apps/client/dist` to Cloudflare Pages for remote testers.
 2. Before playtests: editor-action logging export (rest of task 21). Optional: postmortem v0 (task 22), a scout-timer toggle for sandbox play.
 3. If M0 passes: write the M1 spec (PlayerDO / RaidHostDO / MatchPoolDO APIs, economy sim, Core 1–5 content).
+4. Editor keyboard placement (A1 remainder): a keyboard cursor or DOM equivalent to place, select, move, link and delete buildings in the editor. Tab now moves focus and raids have a keyboard Border Router list, but building a network still needs a pointer.

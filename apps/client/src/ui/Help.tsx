@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { game } from '../game';
+import { BASE_STORAGE, REPEAT_STAR_PCT } from '../progress';
 import { useModal } from './modal';
 
 export function Help({ onClose }: { onClose: () => void }) {
@@ -20,17 +21,49 @@ export function Help({ onClose }: { onClose: () => void }) {
           <li><b>Ping Flood</b> swarms the nearest service.{game.core.payloads.includes('syn') && <> <b>SYN Flood</b> breaks firewalls.</>}{game.core.payloads.includes('amp') && <> <b>Amplifier</b> floods cables that have no backup.</>}</li>
           <li>Each Core you climb adds a new idea. The Map teaches each one with a network built around it.</li>
         </ul>
-        <div className="cols">
+        <h3 className="help-h">Your network between raids</h3>
+        <ul>
+          <li><b>Credits</b> come from first-time stars on the Map, from holding off overnight raids, and from uptime revenue. A repeat clear pays {REPEAT_STAR_PCT}%.</li>
+          <li><b>Revenue</b> builds every hour your network runs without errors. It stops at your storage (₵{BASE_STORAGE} to start; yours holds ₵{game.storage}), so collect it from the top bar on Home.</li>
+          <li><b>Overnight</b>, Ghost ASNs raid your saved network while you’re away. Damage is repaired by morning; the report shows what went dark.</li>
+          <li><b>Replays:</b> every raid is saved. Watch one from Overnight or the Battle log to see exactly where traffic went.</li>
+          <li><b>Weak cables</b> have no backup path: cut one and everything beyond it goes dark.{game.core.payloads.includes('amp') ? ' Amplifiers target them.' : ' Amplifiers, a later attack, target them.'} Give important routers a second cable.</li>
+        </ul>
+        <div className="cols keys">
           <div>
             <h4>Raid</h4>
-            <p className="small">Click a Border Router to send a squad, <kbd>Shift</kbd>+click for five · <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> payload{f.traceroute && <> · <kbd>T</kbd> Traceroute</>} · <kbd>Space</kbd> pause · <kbd>F</kbd> speed · <kbd>Enter</kbd> start early</p>
+            <dl className="keys-list">
+              <div><dt>Click a Border Router</dt><dd>Send a squad</dd></div>
+              <div><dt><kbd>Shift</kbd> + click</dt><dd>Send five</dd></div>
+              <div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Pick payload</dd></div>
+              {f.traceroute && <div><dt><kbd>T</kbd></dt><dd>Traceroute</dd></div>}
+              <div><dt><kbd>Space</kbd></dt><dd>Pause</dd></div>
+              <div><dt><kbd>F</kbd></dt><dd>Speed</dd></div>
+              <div><dt><kbd>Enter</kbd></dt><dd>Start early</dd></div>
+            </dl>
           </div>
           <div>
             <h4>Editor</h4>
-            <p className="small"><kbd>1</kbd>–<kbd>9</kbd> buildings · <kbd>L</kbd> cables{f.fiber && <> · <kbd>Tab</kbd> copper/fiber</>}{f.costs && <> · <kbd>[</kbd> <kbd>]</kbd> cost</>}{f.preview && <> · <kbd>R</kbd> Route Preview</>} · <kbd>Del</kbd> delete · <kbd>⌘Z</kbd> undo · <kbd>Esc</kbd> back</p>
+            <dl className="keys-list">
+              <div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Buildings</dd></div>
+              <div><dt><kbd>L</kbd></dt><dd>Cables</dd></div>
+              {f.fiber && <div><dt><kbd>T</kbd></dt><dd>Copper / fiber</dd></div>}
+              {f.costs && <div><dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>Cable cost</dd></div>}
+              {f.preview && <div><dt><kbd>R</kbd></dt><dd>Route Preview</dd></div>}
+              <div><dt><kbd>Del</kbd></dt><dd>Delete</dd></div>
+              <div><dt><kbd>⌘</kbd> <kbd>Z</kbd></dt><dd>Undo</dd></div>
+              <div><dt><kbd>Esc</kbd></dt><dd>Back</dd></div>
+            </dl>
+          </div>
+          <div>
+            <h4>Camera</h4>
+            <dl className="keys-list">
+              <div><dt>Right-drag</dt><dd>Pan</dd></div>
+              <div><dt>Scroll</dt><dd>Zoom</dd></div>
+              <div><dt><kbd>0</kbd></dt><dd>Re-frame</dd></div>
+            </dl>
           </div>
         </div>
-        <p className="small muted">Right-drag to pan, scroll to zoom, <kbd>0</kbd> to re-frame.</p>
         <div className="row end"><button ref={btn} className="btn primary" onClick={onClose}>Got it</button></div>
       </div>
     </div>

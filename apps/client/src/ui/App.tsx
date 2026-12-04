@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { type PayloadKind } from '@peeringwar/sim';
-import { game, type RaidCtx } from '../game';
+import { type Layout, type PayloadKind, type ValidationIssue, validateLayout } from '@peeringwar/sim';
+import { BAL, game, type RaidCtx } from '../game';
 import { totalStars } from '../progress';
 import { Stage } from '../renderer';
 import { ArmyBuilder } from './ArmyBuilder';
@@ -14,6 +14,7 @@ import { Help } from './Help';
 import { BattleLog } from './BattleLog';
 import { ContextMenu } from './ContextMenu';
 import { focusScreen, isModalOpen } from './modal';
+import { boardSummary } from './BoardA11y';
 
 export function App() {
   useSyncExternalStore(game.subscribe, game.getVersion);
@@ -35,7 +36,13 @@ function GameShell() {
   useEffect(() => {
     const st = new Stage(game);
     stage.current = st;
-    st.mount(host.current!);
+    // The board is an image with a text summary (B11); its label is kept current below.
+    void st.mount(host.current!).then(() => {
+      const c = host.current?.querySelector('canvas');
+      if (!c) return;
+      c.setAttribute('role', 'img');
+      c.setAttribute('aria-label', currentBoardLabel());
+    });
     // Dev-only handle for debugging and scripted smoke tests.
     if (import.meta.env.DEV) (window as unknown as { __pw: unknown }).__pw = { game, stage: st };
     return () => st.destroy();
@@ -45,6 +52,8 @@ function GameShell() {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement).tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+      // Now that Tab reaches controls (A1): Enter/Space activate the focused control, not a screen shortcut.
+      if ((tag === 'BUTTON' || tag === 'A') && (e.key === 'Enter' || e.key === ' ')) return;
       const mod = e.metaKey || e.ctrlKey;
       if (e.key === '?') return setHelp((h) => !h);
       // A dialog is open: screen shortcuts are suspended. Escape/Tab are handled by the modal manager.
@@ -57,6 +66,14 @@ function GameShell() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // Runs on each game.changed() render (not per frame); setAttribute only when the text changes.
+  useEffect(() => {
+    const c = host.current?.querySelector('canvas');
+    if (!c) return;
+    const label = currentBoardLabel();
+    if (c.getAttribute('aria-label') !== label) c.setAttribute('aria-label', label);
+  });
 
   const s = game.screen;
   return (
@@ -78,6 +95,19 @@ function GameShell() {
       {help && <Help onClose={() => { localStorage.setItem('pw.helpSeen', '1'); setHelp(false); }} />}
     </div>
   );
+}
+
+// A raid's layout is fixed for the raid, so its validation (weak cables) is computed once.
+let raidIssues: { layout: Layout; issues: ValidationIssue[] } | null = null;
+
+/** The board canvas's accessible name for the current screen. */
+function currentBoardLabel(): string {
+  const r = game.mode === 'raid' ? game.raid : null;
+  if (!r) return boardSummary(game.ed.layout, game.ed.issues, null, game.screen === 'editor' ? 'Network being edited' : 'Your network');
+  const layout = r.setup.layout;
+  if (raidIssues?.layout !== layout) raidIssues = { layout, issues: validateLayout(layout, BAL) };
+  const dark = r.sim.nodes.filter((n) => !n.alive || n.breached).length;
+  return boardSummary(layout, raidIssues.issues, { dark, pct: r.sim.outageBp / 100 }, r.replay ? 'Replay of the defending network' : 'Defending network');
 }
 
 function TopBar({ onHelp }: { onHelp: () => void }) {
@@ -153,8 +183,9 @@ function editorKey(e: KeyboardEvent, mod: boolean, openArmy: () => void) {
     case 'V':
       ed.tool = { t: 'select' };
       break;
-    case 'Tab':
-      e.preventDefault();
+    // Tab is left alone so it moves focus (playtest A1); the cable tier toggle is T.
+    case 't':
+    case 'T':
       if (!f.fiber) return;
       ed.tier = ed.tier === 'copper' ? 'fiber' : 'copper';
       break;

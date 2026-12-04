@@ -29,7 +29,7 @@
 .brandrow .note { font-size: 14px; color: #d7d7d6; }
 .hero nav { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; padding: 12px 0; border-top: 1px solid rgba(251, 249, 250, .14); border-bottom: 1px solid rgba(251, 249, 250, .14); }
 .hero nav ul { list-style: none; display: flex; gap: 36px; margin: 0; padding: 0; }
-.hero nav a { color: #e6e6e5; text-decoration: none; font-weight: 500; }
+.hero nav a { color: #e6e6e5; text-decoration: none; font-weight: 500; font-size: 14px; letter-spacing: .02em; }
 .hero nav a:hover { color: #fbf9fa; text-decoration: underline; text-decoration-color: #ffc56b; }
 .hero .copy { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; padding-bottom: 72px; }
 .hero h1 { margin: 0; font-size: 102px; line-height: .95; font-weight: 500; letter-spacing: -.04em; }
@@ -38,8 +38,9 @@
 .hero .btn.secondary { color: #fbf9fa; border-color: rgba(251, 249, 250, .28); }
 .hero .btn.primary { background: #fff4e2; color: #040404; }
 .hero .caption { color: #d7d7d6; }
-.numbers { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-top: 64px; padding-top: 24px; border-top: 1px solid rgba(251, 249, 250, .14); }
-.numbers dl { display: flex; gap: 56px; margin: 0; }
+/* The stat row sits 40 px above the legend's baseline so the two don't compete on one line (D3). */
+.numbers { display: flex; justify-content: space-between; align-items: end; gap: 24px; margin-top: 48px; padding-top: 24px; border-top: 1px solid rgba(251, 249, 250, .14); }
+.numbers dl { display: flex; gap: 56px; margin: 0 0 40px; }
 .numbers dl > div { display: flex; flex-direction: column-reverse; }
 .numbers dt { font-size: 14px; color: #d7d7d6; }
 .numbers dd { margin: 0; font-size: 40px; font-weight: 500; letter-spacing: -.03em; line-height: 1.1; font-variant-numeric: tabular-nums; }
@@ -148,7 +149,7 @@
   .hero .lede { font-size: 18px; margin: 22px 0 28px; }
   .hero .actions { flex-direction: column; align-items: stretch; }
   .numbers { flex-direction: column; align-items: stretch; gap: 28px; margin-top: 48px; }
-  .numbers dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .numbers dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0; }
   .numbers dd { font-size: 34px; }
   .legend { flex-wrap: wrap; gap: 10px 20px; }
   .band { padding: 85px 0 64px; }

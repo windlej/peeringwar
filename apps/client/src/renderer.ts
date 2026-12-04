@@ -114,6 +114,12 @@ export class Stage {
   private destroyed = false;
   private observer: ResizeObserver | null = null;
   private fitKey = '';
+  /** True under prefers-reduced-motion: reduce. The ambient pulse is then a constant. */
+  reducedMotion = false;
+  private motionQuery: MediaQueryList | null = null;
+  private onMotionChange = (e: MediaQueryListEvent) => {
+    this.reducedMotion = e.matches;
+  };
 
   constructor(private game: Game) {}
 
@@ -142,6 +148,10 @@ export class Stage {
     });
     this.observer.observe(el);
     this.bindInput(this.app.canvas);
+    // prefers-reduced-motion (playtest D10): pulses and flickers hold still; followed live.
+    this.motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
+    this.reducedMotion = this.motionQuery?.matches ?? false;
+    this.motionQuery?.addEventListener('change', this.onMotionChange);
     this.app.ticker.add(() => {
       const now = performance.now();
       const dt = Math.min(250, now - this.last);
@@ -153,6 +163,7 @@ export class Stage {
   destroy() {
     this.destroyed = true;
     this.observer?.disconnect();
+    this.motionQuery?.removeEventListener('change', this.onMotionChange);
     try {
       this.app.destroy(true);
     } catch {
@@ -273,7 +284,9 @@ export class Stage {
     const raid = game.mode === 'raid' ? game.raid : null;
     const sim = raid?.sim;
     const { nodes, links } = this.model();
-    const pulse = 0.5 + 0.5 * Math.sin(now / 160);
+    // Ambient pulse/flicker/glow breathing. Reduced motion: held at full, so the board is static
+    // apart from the squads themselves (game state, not decoration).
+    const pulse = this.reducedMotion ? 1 : 0.5 + 0.5 * Math.sin(now / 160);
     const byId = new Map(nodes.map((n) => [n.id, n]));
     const showCosts = game.features.costs;
 

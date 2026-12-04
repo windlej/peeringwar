@@ -4,6 +4,7 @@ import { BAL, PAYLOAD_NAME, game } from '../game';
 import { PROFILE_COLOR } from '../renderer';
 import { PAYLOAD_PROFILE, PROFILE_SHORT, nodeName, previewTarget } from '../raidToasts';
 import { useModal } from './modal';
+import { BorderList } from './BoardA11y';
 import { ResultPanel } from './RaidResult';
 import { backLabel, fmt, raidTitle } from './raidShared';
 
@@ -22,14 +23,15 @@ export function RaidHud() {
   const scoutTicks = r.scoutLeftMs / BAL.rules.tickMs;
   return (
     <div className="hud">
+      <h1 className="sr-only">{replay ? 'Replay' : 'Raid'}: {raidTitle()}</h1>
       <div className="hud-top">
         <div className="hud-title">
           <span className="phase">{replay ? 'Replay' : r.phase === 'scout' ? 'Scouting' : r.phase === 'attack' ? (r.paused ? 'Paused' : 'Attack') : 'Over'}</span>
           <b>{raidTitle()}</b>
         </div>
         {r.phase === 'scout'
-          ? <div className="timer scout-clock" aria-label="Attack starts automatically in">Auto-start in {fmt(scoutTicks)}</div>
-          : <div className="timer" aria-label="Time left">{fmt(BAL.rules.raidTicks - s.tick)}</div>}
+          ? <div className="timer scout-clock" role="timer">Auto-start in {fmt(scoutTicks)}</div>
+          : <div className="timer" role="timer"><span className="sr-only">Time left </span>{fmt(BAL.rules.raidTicks - s.tick)}</div>}
         <div className="outage">
           <div className="outage-bar" aria-hidden="true">
             <div className="fill" style={{ width: `${outage}%` }} />
@@ -57,6 +59,7 @@ export function RaidHud() {
               ))}
             </div>
           )}
+          <BorderList game={game} />
           <div className="controls">
             {r.phase === 'scout' && <button className="btn primary sm" onClick={() => { game.beginAttack(); game.changed(); }}>Start now <kbd>⏎</kbd></button>}
             {r.phase === 'attack' && (

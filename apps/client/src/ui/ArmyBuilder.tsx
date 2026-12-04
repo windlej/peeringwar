@@ -14,6 +14,18 @@ export function ArmyBuilder({ ctx, onClose }: { ctx: RaidCtx; onClose: () => voi
   const budget = game.core.armyMbps;
   const pays = game.core.payloads;
   const per = (k: PayloadKind) => BAL.payloads[k].housing * BAL.payloads[k].squad;
+  const net = ctx.kind === 'campaign' ? CAMPAIGN.find((c) => c.key === ctx.key) : null;
+  const best = net ? game.profile.best[net.key] ?? 0 : 0;
+  // B7: the network's known opening, if this Core can field it (payloads unlocked, fits the budget).
+  const suggested = (() => {
+    if (!net?.opening) return null;
+    const a: Record<PayloadKind, number> = { ping: 0, syn: 0, amp: 0 };
+    for (const [k, n] of Object.entries(net.opening.army) as [PayloadKind, number][]) {
+      if (n > 0 && !pays.includes(k)) return null;
+      a[k] = n;
+    }
+    return housingOf(a) <= budget ? a : null;
+  })();
   const [army, setArmy] = useState<Record<PayloadKind, number>>(() => {
     // Last army you used, trimmed to what this Core allows; otherwise all Pings.
     const saved = (() => { try { return JSON.parse(localStorage.getItem(ARMY_KEY) ?? 'null'); } catch { return null; } })();
@@ -26,8 +38,7 @@ export function ArmyBuilder({ ctx, onClose }: { ctx: RaidCtx; onClose: () => voi
   // Escape closes, focus moves to the first stepper, Tab is trapped, focus returns to the card.
   useModal(box, onClose);
   const used = housingOf(army);
-  const net = ctx.kind === 'campaign' ? CAMPAIGN.find((c) => c.key === ctx.key) : null;
-  const best = net ? game.profile.best[net.key] ?? 0 : 0;
+  const isSuggested = !!suggested && (Object.keys(army) as PayloadKind[]).every((k) => army[k] === suggested[k]);
   const start = () => {
     localStorage.setItem(ARMY_KEY, JSON.stringify(army));
     game.startRaid(army, ctx);
@@ -42,6 +53,14 @@ export function ArmyBuilder({ ctx, onClose }: { ctx: RaidCtx; onClose: () => voi
             <h2 id="army-h">{net.name}</h2>
             <p className="lede">{net.idea}</p>
             <p className="muted small">Tip: {net.hint}{best > 0 && <> · Your best: {'★'.repeat(best)}</>}</p>
+            {suggested && net.opening && (
+              <div className="opening">
+                <p className="small"><b>Known opening:</b> {net.opening.text}</p>
+                <button className="btn secondary small" disabled={isSuggested} onClick={() => setArmy({ ...suggested })}>
+                  {isSuggested ? 'Suggested army selected' : 'Use suggested army'}
+                </button>
+              </div>
+            )}
           </>
         ) : (
           <>

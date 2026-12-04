@@ -1,4 +1,4 @@
-import type { AttackClass, Layout, LinkTier, NodeDef, NodeKind } from '../types';
+import type { AttackClass, Layout, LinkTier, NodeDef, NodeKind, PayloadKind } from '../types';
 import { PRESETS } from './presets';
 
 // The Map: 15 NPC networks, 3 per Core. Each teaches one idea.
@@ -168,22 +168,42 @@ export interface CampaignNetwork {
   idea: string;
   hint: string;
   layout: Layout;
+  /**
+   * A known opening (pure data): the army and timing of the plan campaign.test.ts pins for this
+   * network. The client offers it as "Use suggested army" plus a one-line "Known opening".
+   */
+  opening?: { army: Partial<Record<PayloadKind, number>>; text: string };
 }
 
 export const CAMPAIGN: CampaignNetwork[] = [
-  { key: 'porch', num: 1, core: 1, name: 'Porch Light', idea: 'Click a border to send traffic in.', hint: 'Send squads one at a time. Too many at once jam the cable.', layout: porchLight },
-  { key: 'doors', num: 2, core: 1, name: 'Two Doors', idea: 'Where you enter decides where you go.', hint: 'The left door reaches the NOC. The right one only reaches a sensor-guarded side site: a few squads there can earn the last star.', layout: twoDoors },
-  { key: 'watch', num: 3, core: 1, name: 'Night Watch', idea: 'An IDS sensor can only shoot one thing at a time.', hint: 'Come in from two sides so it can’t cover both.', layout: nightWatch },
-  { key: 'closed', num: 4, core: 2, name: 'Closed Door', idea: 'Break the only gate and everything behind it goes dark.', hint: 'Blocked traffic attacks the firewall. SYN Floods break it five times faster.', layout: closedDoor },
-  { key: 'knock', num: 5, core: 2, name: 'Knock First', idea: 'Open the gate, then send the crowd.', hint: 'SYN first, wait a few seconds, then the Pings.', layout: knockFirst },
-  { key: 'hidden', num: 6, core: 2, name: 'Hidden Rules', idea: 'Rules are hidden until you trace them.', hint: 'Use your Traceroute (T) before you commit.', layout: hiddenRules },
-  { key: 'star', num: 7, core: 3, name: 'Star', idea: 'A cable with no backup is a weak point.', hint: 'Amplifiers find single points of failure on their own.', layout: preset('star') },
-  { key: 'ring', num: 8, core: 3, name: 'Ring', idea: 'Redundancy shrugs off a cut cable.', hint: 'Cutting won’t work here. Pick the border with the clearest path.', layout: preset('ring') },
-  { key: 'maze', num: 9, core: 3, name: 'Maze', idea: 'Link costs drag your traffic past the sensors.', hint: 'Compare the preview from every border.', layout: preset('maze') },
-  { key: 'bump', num: 10, core: 4, name: 'Speed Bump', idea: 'A Rate Limiter slows and grinds whatever passes it.', hint: 'Go around the aura, or go big through it.', layout: speedBump },
-  { key: 'ecmp', num: 11, core: 4, name: 'ECMP Split', idea: 'Equal-cost paths split a swarm in two.', hint: 'Half your swarm goes each way. Plan for both halves.', layout: preset('ecmp') },
-  { key: 'fronts', num: 12, core: 4, name: 'Two Fronts', idea: 'Split your army so no defense sees all of it.', hint: 'Send half through each border at the same time.', layout: twoFronts },
-  { key: 'fortress', num: 13, core: 5, name: 'Fortress', idea: 'Fail-closed gates cut off what’s behind them.', hint: 'Breaking a gate can do the work for you.', layout: preset('fortress') },
-  { key: 'failopen', num: 14, core: 5, name: 'Fail Open', idea: 'Overload a fail-open gate and walk through.', hint: 'One gate lets the swarm through when swamped.', layout: failOpen },
-  { key: 'backbone', num: 15, core: 5, name: 'Backbone', idea: 'Everything at once.', hint: 'Scout every border. Spend your Traceroute well.', layout: backbone },
+  { key: 'porch', num: 1, core: 1, name: 'Porch Light', idea: 'Click a border to send traffic in.', hint: 'Wait for the entry cable to clear before the next squad.', layout: porchLight,
+    opening: { army: { ping: 4 }, text: '4 Ping Floods into Border Router 2, one squad a second.' } },
+  { key: 'doors', num: 2, core: 1, name: 'Two Doors', idea: 'Where you enter decides where you go.', hint: 'The left door reaches the NOC. The right one only reaches a sensor-guarded side site: a few squads there can earn the last star.', layout: twoDoors,
+    opening: { army: { ping: 4 }, text: '4 Ping Floods, two through each door: left, right, left, right, 3 seconds apart.' } },
+  { key: 'watch', num: 3, core: 1, name: 'Night Watch', idea: 'An IDS sensor can only shoot one thing at a time.', hint: 'Come in from two sides so it can’t cover both.', layout: nightWatch,
+    opening: { army: { ping: 4 }, text: '4 Ping Floods, alternating the west and north borders, one squad every 2 seconds.' } },
+  { key: 'closed', num: 4, core: 2, name: 'Closed Door', idea: 'Break the only gate and everything behind it goes dark.', hint: 'Blocked traffic attacks the firewall. SYN Floods break it five times faster.', layout: closedDoor,
+    opening: { army: { ping: 7 }, text: '7 Ping Floods into Border Router 2, one squad a second.' } },
+  { key: 'knock', num: 5, core: 2, name: 'Knock First', idea: 'Open the gate, then send the crowd.', hint: 'SYN first, wait a few seconds, then the Pings.', layout: knockFirst,
+    opening: { army: { ping: 7 }, text: '7 Ping Floods, alternating the west and north borders, one squad every 2 seconds.' } },
+  { key: 'hidden', num: 6, core: 2, name: 'Hidden Rules', idea: 'Rules are hidden until you trace them.', hint: 'Use your Traceroute (T) before you commit.', layout: hiddenRules,
+    opening: { army: { ping: 7 }, text: '7 Ping Floods, alternating the west and east borders, one squad every 4 seconds.' } },
+  { key: 'star', num: 7, core: 3, name: 'Star', idea: 'A cable with no backup is a weak point.', hint: 'Pings only chip at the NOC. Amplifiers cut the cables with no backup.', layout: preset('star'),
+    opening: { army: { ping: 6, syn: 3, amp: 2 }, text: 'Send the 3 SYN Floods and 2 Amplifiers into the west Border Router 2 at once. After 6 seconds, send the 6 Pings into the north Border Router 4, one a second.' } },
+  { key: 'ring', num: 8, core: 3, name: 'Ring', idea: 'Redundancy shrugs off a cut cable.', hint: 'Cutting won’t work here. Pick the border with the clearest path.', layout: preset('ring'),
+    opening: { army: { ping: 8, syn: 3 }, text: 'Send the 3 SYN Floods into the east Border Router 3 at once, and the 8 Pings into the north Border Router 4, one a second.' } },
+  { key: 'maze', num: 9, core: 3, name: 'Maze', idea: 'Link costs drag your traffic past the sensors.', hint: 'Compare the preview from every border.', layout: preset('maze'),
+    opening: { army: { ping: 6, amp: 4 }, text: 'Send the 4 Amplifiers into the east Border Router 3 at once, and the 6 Pings into the north Border Router 4, one a second.' } },
+  { key: 'bump', num: 10, core: 4, name: 'Speed Bump', idea: 'A Rate Limiter slows and grinds whatever passes it.', hint: 'Go around the aura, or go big through it.', layout: speedBump,
+    opening: { army: { ping: 12 }, text: '12 Ping Floods, alternating the north and east borders, one squad a second.' } },
+  { key: 'ecmp', num: 11, core: 4, name: 'ECMP Split', idea: 'Equal-cost paths split a swarm in two.', hint: 'Half your swarm goes each way. Plan for both halves.', layout: preset('ecmp'),
+    opening: { army: { ping: 10, syn: 3 }, text: 'Send the 3 SYN Floods into the west Border Router 2 at once, and the 10 Pings into the north Border Router 4, one a second.' } },
+  { key: 'fronts', num: 12, core: 4, name: 'Two Fronts', idea: 'Split your army so no defense sees all of it.', hint: 'Send half through each border at the same time.', layout: twoFronts,
+    opening: { army: { ping: 12 }, text: '12 Ping Floods, alternating the west and east borders, one squad a second.' } },
+  { key: 'fortress', num: 13, core: 5, name: 'Fortress', idea: 'Fail-closed gates cut off what’s behind them.', hint: 'Breaking a gate can do the work for you.', layout: preset('fortress'),
+    opening: { army: { ping: 12, syn: 3 }, text: 'Send the 3 SYN Floods into the east Border Router 3 at once, then the 12 Pings alternating west and east, one every 2 seconds.' } },
+  { key: 'failopen', num: 14, core: 5, name: 'Fail Open', idea: 'Overload a fail-open gate and walk through.', hint: 'One gate lets the swarm through when swamped.', layout: failOpen,
+    opening: { army: { ping: 14 }, text: '14 Ping Floods, alternating the north and east borders, one squad a second.' } },
+  { key: 'backbone', num: 15, core: 5, name: 'Backbone', idea: 'Everything at once.', hint: 'Scout every border. Spend your Traceroute well.', layout: backbone,
+    opening: { army: { ping: 10, amp: 4 }, text: 'Send the 4 Amplifiers into the west Border Router 2 at once, then the 10 Pings alternating west and east, one a second.' } },
 ];

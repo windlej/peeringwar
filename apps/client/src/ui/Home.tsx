@@ -133,17 +133,16 @@ export function Home({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
       <GlobalFeed />
       </div>
 
-      <div className="home-status" aria-label="Network status">
-        {errors > 0 ? (
-          <div className="stat warn"><b>{errors}</b><span>{errors > 1 ? 'Problems' : 'Problem'} to fix: raids skip your network until then</span></div>
-        ) : (
-          <div className="stat"><b>100%</b><span>Lights on</span></div>
-        )}
-        <div className="stat"><b>{homes}</b><span>Homes served</span></div>
-        {amp && <div className="stat"><b>{weak}</b><span>{weak === 1 ? 'Weak cable' : 'Weak cables'}</span></div>}
-      </div>
-
       <div className="home-go">
+        <div className="home-status" role="group" aria-label="Network status">
+          {errors > 0 ? (
+            <div className="stat warn"><b>{errors}</b><span>{errors > 1 ? 'Problems' : 'Problem'} to fix: raids skip your network until then</span></div>
+          ) : (
+            <div className="stat"><b>100%</b><span>Lights on</span></div>
+          )}
+          <div className="stat"><b>{homes}</b><span>Homes served</span></div>
+          {amp && <div className="stat"><b>{weak}</b><span>{weak === 1 ? 'Weak cable' : 'Weak cables'}</span></div>}
+        </div>
         <p className={`next storage ${storageFull ? 'full' : ''}`}>
           Revenue stored <b>₵{pending} of ₵{cap}</b>
           {storageFull ? ' · full: income is being lost. Collect it up top.' : game.incomeRate > 0 ? ` · fills in ${fillHours(cap - pending, game.incomeRate)}` : ''}

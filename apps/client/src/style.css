@@ -11,6 +11,7 @@
   --amber: #ffc56b;
   --ice: #a8dcff;
   --coral: #ff9b8c;
+  --empty-mark: #7486a3; /* outlines for unearned stars/pips: 4.7:1 on --surface, 5.0:1 on --ground */
   --action: #fff4e2;
   --action-ink: #040404;
   --r-surface: 16px;
@@ -112,8 +113,8 @@ main { position: absolute; inset: 0; display: flex; }
 .home-core .lede { color: var(--ink-2); margin: 16px 0 0; max-width: 32ch; font-size: 16px; }
 .progress { margin-top: 30px; }
 .pips { display: flex; gap: 6px; margin: 12px 0 8px; }
-.pips i { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-2); }
-.pips i.on { background: var(--amber); box-shadow: 0 0 10px rgba(255, 197, 107, .6); }
+.pips i { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--empty-mark); }
+.pips i.on { background: var(--amber); box-shadow: inset 0 0 0 1px var(--amber), 0 0 10px rgba(255, 197, 107, .6); }
 .progress .count { font-size: 15px; color: var(--ink-2); margin: 0; }
 .unlocks { list-style: none; padding: 0; margin: 18px 0 22px; }
 .unlocks li { display: grid; grid-template-columns: 28px 1fr; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--hairline); }
@@ -138,18 +139,20 @@ main { position: absolute; inset: 0; display: flex; }
 .raid-row .held { color: var(--ink-2); }
 .raid-row .hit { color: var(--ice); }
 .overnight .quiet { margin-top: 10px; }
-.home-status { position: absolute; left: 440px; bottom: 44px; display: flex; gap: 40px; }
+/* Status sits in .home-go, bottom-aligned just left of the Attack row (C15). */
+.home-status { grid-column: 1; grid-row: 1 / span 3; align-self: end; display: flex; gap: 28px; padding-right: 32px; border-right: 1px solid var(--hairline); }
 .stat b { display: block; font-size: 28px; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; }
 .stat span { font-size: 13px; color: var(--ink-3); }
 .stat.warn { max-width: 230px; }
 .stat.warn b { color: var(--coral); }
-.home-go { position: absolute; right: 40px; bottom: 40px; display: flex; flex-direction: column; align-items: flex-end; gap: 14px; }
+.home-go { position: absolute; right: 40px; bottom: 40px; display: grid; grid-template-columns: auto auto; column-gap: 32px; row-gap: 12px; align-items: end; justify-items: end; }
+.home-go > p, .home-go > .row { grid-column: 2; }
 .home-go .next { margin: 0; font-size: 15px; color: var(--ink-2); text-align: right; max-width: 460px; }
 .home-go .next b { color: var(--ink); }
 .home-go .row { margin: 0; gap: 10px; }
 @media (max-width: 1199px) {
   .overnight { display: none; }
-  .home-status { left: 40px; bottom: auto; top: auto; display: none; }
+  .home-status { display: none; }
 }
 
 /* ------------------------------------------------------------ map */
@@ -162,18 +165,22 @@ main { position: absolute; inset: 0; display: flex; }
 .chapter h2 { font-size: 28px; font-weight: 500; letter-spacing: -.02em; margin-top: 6px; }
 .chapter-meta { color: var(--ink-3); font-size: 14px; margin: 8px 0 0; }
 .chapter-meta b { color: var(--ink); font-weight: 600; }
-.chapter.current .chapter-head h2::after { content: 'You are here'; margin-left: 12px; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 4px 10px; border-radius: var(--r-pill); background: var(--action); color: var(--action-ink); vertical-align: 5px; }
+.chapter-head .here { display: inline-block; margin: 10px 0 0; font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; padding: 4px 10px; border-radius: var(--r-pill); background: var(--action); color: var(--action-ink); }
 .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .net-card { text-align: left; padding: 0; border-radius: var(--r-surface); background: var(--surface); border: 1px solid var(--hairline); overflow: hidden; display: flex; flex-direction: column; transition: border-color .15s ease, box-shadow .2s ease; }
 .net-card:hover:not(:disabled) { border-color: rgba(255, 197, 107, .55); box-shadow: 0 0 40px -8px rgba(255, 197, 107, .35); }
-.net-card:disabled { opacity: .45; }
+.net-card:disabled { background: var(--ground); border-style: dashed; border-color: #2a3a52; }
+.net-card:disabled .net-art { opacity: .3; }
+.net-card:disabled .net-body b, .net-card:disabled .net-body .idea { color: var(--ink-3); }
+.net-body .lock { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.net-body .lock svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .net-art { width: 100%; height: 170px; display: block; }
 .net-body { padding: 14px 18px 18px; display: grid; gap: 4px; }
 .net-body .num { font-size: 12px; font-weight: 600; letter-spacing: .1em; color: var(--ink-3); }
 .net-body b { font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
 .net-body .idea { color: var(--ink-2); font-size: 14px; min-height: 42px; }
-.stars i { font-style: normal; font-size: 18px; color: #2c3a52; margin-right: 2px; }
-.stars i.on { color: var(--amber); text-shadow: 0 0 10px rgba(255, 197, 107, .6); }
+.stars i { font-style: normal; font-size: 18px; color: transparent; -webkit-text-stroke: 1px var(--empty-mark); margin-right: 2px; }
+.stars i.on { color: var(--amber); -webkit-text-stroke: 0; text-shadow: 0 0 10px rgba(255, 197, 107, .6); }
 .map-foot { padding-top: 24px; }
 @media (max-width: 900px) {
   .chapter { grid-template-columns: 1fr; gap: 16px; }
@@ -271,7 +278,16 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 13px; margin:
 .modal { width: 540px; max-width: 92vw; max-height: 90vh; overflow: auto; background: var(--surface); border: 1px solid var(--hairline); border-radius: 20px; padding: 26px 28px; }
 .modal h2 { font-size: 30px; font-weight: 500; letter-spacing: -.02em; margin: 8px 0 6px; line-height: 1.1; }
 .modal .lede { color: var(--ink-2); font-size: 16px; margin: 0 0 6px; }
-.modal.help { width: 680px; }
+.modal.help { width: 760px; }
+.modal.help ul { margin: 8px 0 14px; font-size: 14px; line-height: 1.5; }
+.modal.help ul li + li { margin-top: 4px; }
+.modal .help-h { font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin: 18px 0 0; }
+.cols.keys { grid-template-columns: 1.25fr 1fr .8fr; gap: 24px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--hairline); }
+.keys-list { margin: 0; display: grid; gap: 6px; font-size: 13px; }
+.keys-list > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.keys-list dt { color: var(--ink-2); white-space: nowrap; }
+.keys-list dd { margin: 0; color: var(--ink-3); text-align: right; }
+.keys-list kbd { display: inline-block; min-width: 22px; text-align: center; padding: 2px 6px; border-bottom-width: 2px; color: var(--ink); }
 .modal ul { padding-left: 18px; line-height: 1.6; color: var(--ink-2); }
 .modal h4 { font-size: 13px; color: var(--ink-3); margin: 6px 0; }
 .capacity { display: flex; justify-content: space-between; margin-top: 18px; font-size: 14px; color: var(--ink-2); }
@@ -497,3 +513,32 @@ main:focus, h1[tabindex="-1"]:focus, .modal[tabindex="-1"]:focus { outline: none
 .battle.open .chev { transform: rotate(90deg); }
 .b-res .stars i { font-size: 15px; margin-right: 0; }
 @media (max-width: 900px) { .battle-sum { grid-template-columns: 1fr auto 18px; } }
+
+/* ── 3B a11y ── */
+/* Keyboard Border Router targets in a raid: one compact row under the payload picker. */
+.border-list { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; font-size: 12px; }
+.border-list-label { color: var(--ink-3); font-weight: 600; }
+.border-btn { padding: 4px 10px; font-size: 12px; }
+.border-btn small { color: var(--ink-3); font-weight: 500; }
+.border-btn.on { border-color: var(--ice); box-shadow: 0 0 0 1px var(--ice) inset; }
+.border-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+/* ── 3A teaching ── */
+.army .opening { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 4px 0 12px; padding: 8px 12px; border-left: 3px solid var(--amber); background: rgba(255, 197, 107, .07); border-radius: 0 8px 8px 0; }
+.army .opening p { margin: 0; flex: 1 1 28ch; color: var(--ink-2); }
+.army .opening .btn { padding: 6px 12px; font-size: 13px; }
+.result .next-net, .result .pacing-tip { margin: 6px auto 4px; max-width: 46ch; color: var(--ink-2); font-size: 13px; }
+.result .next-net b { color: var(--amber); }
+
+/* ── 3C polish ── */
+/* Home (C15): Core is context, not the headline; the network in the middle is the hero.
+   Comes after 1C's short-viewport rule on purpose so this size wins at 1280×720 too. */
+.home-core h1 { font-size: 44px; line-height: 1; letter-spacing: -.025em; }
+.home-core .tier { font-size: 19px; margin-top: 6px; }
+@media (min-width: 1200px) {
+  /* A low pool of light where the renderer frames the network (renderer insets: l 440, r 400, t 96, b 150). */
+  .home::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: radial-gradient(ellipse min(34%, 420px) 38% at calc(440px + (100% - 840px) / 2) calc(96px + (100% - 246px) / 2), rgba(255, 197, 107, .07), rgba(255, 197, 107, 0) 70%); }
+}
+/* Overnight with several raids shrinks (and scrolls) rather than spilling over the Attack group at 720 px tall. */
+.home-side .overnight { flex: 0 1 auto; min-height: 0; overflow: auto; }

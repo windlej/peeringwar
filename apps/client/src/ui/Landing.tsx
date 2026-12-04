@@ -93,11 +93,14 @@ export function Landing() {
     let raf = 0;
     const update = () => {
       raf = 0;
-      // The fade runs while the Play section crosses the screen: night above it, morning below.
-      const a = fadeFrom.current!.offsetTop - el.clientHeight * 0.6;
-      const b = fadeTo.current!.offsetTop - el.clientHeight * 0.4;
-      const t = Math.max(0, Math.min(1, (el.scrollTop - a) / Math.max(1, b - a)));
-      applyRegister(el, t);
+      // Dawn breaks on the Play → Dev log boundary, over a short stretch of scroll, so every section
+      // sits fully in night or morning instead of parking in mid-grey (D3). Smoothstep keeps the
+      // in-between brief. `fadeFrom` stays the night side of the boundary.
+      const edge = fadeTo.current!.offsetTop;
+      const a = Math.max(fadeFrom.current!.offsetTop, edge - el.clientHeight * 0.65);
+      const b = edge - el.clientHeight * 0.35;
+      const x = Math.max(0, Math.min(1, (el.scrollTop - a) / Math.max(1, b - a)));
+      applyRegister(el, x * x * (3 - 2 * x));
     };
     const onScroll = () => { if (!raf) raf = requestAnimationFrame(update); };
     update();
@@ -142,14 +145,15 @@ export function Landing() {
               <li><a href="#log" onClick={(e) => { e.preventDefault(); jump('log'); }}>Dev log</a></li>
               <li><a href={SOURCE}>Source</a></li>
             </ul>
-            <button className="btn primary sm" onClick={play}>Play now</button>
+            {/* Quiet: the hero's button is the one filled Play action in this viewport (D3). */}
+            <button className="btn secondary sm" onClick={play}>Play now</button>
           </nav>
         </div>
         <div className="wrap copy">
           <h1 id="hero-h">Keep the<br />lights on.</h1>
           <p className="lede">Build an ISP from a home lab to a backbone. Attack traffic follows your own routing table, so every cable you lay is part of the maze.</p>
           <div className="actions">
-            <button className="btn primary" onClick={play}>Play in your browser</button>
+            <button className="btn primary" onClick={play}>Play now</button>
             <button className="btn secondary" onClick={() => jump('how')}>How routing works</button>
           </div>
           <p className="caption">Free. No account. Your network saves to this browser.</p>
@@ -226,7 +230,7 @@ export function Landing() {
           <div className="play-main">
             <p className="eyebrow">Play</p>
             <h2 id="play-h">It runs in your browser.</h2>
-            <button className="btn primary big" onClick={play}>Play now</button>
+            <button className="btn secondary big" onClick={play}>Play now</button>
             <p className="caption">Or run it yourself:</p>
             <pre className="cmd" aria-label="Command to run locally"><code>npm install && npm run dev</code></pre>
           </div>

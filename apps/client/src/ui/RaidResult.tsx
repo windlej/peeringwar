@@ -12,6 +12,16 @@ export function rewardNote(rw: RaidReward): string {
   return `repeat clear · ${REPEAT_STAR_PCT}% pay`;
 }
 
+/**
+ * C7: pacing for 3★ on the Core 1 split-door networks, from the deterministic sweep in
+ * packages/sim/test/pacing-sweep.test.ts (Two Doors: left-door spacing 0–3.6 s; Night Watch:
+ * 2.1–4.2 s between the two squads at each door). Shown below 3★.
+ */
+const PACING_TIP: Record<string, string> = {
+  doors: 'For 3★: two squads through each door, and send the left door’s second squad within 3.5 seconds of its first.',
+  watch: 'For 3★: two squads through each door, about 3 seconds apart at each door (2.5–4 s is safe). The gap between the doors doesn’t matter.',
+};
+
 export function ResultPanel() {
   const r = game.raid!;
   const res = r.result!;
@@ -30,6 +40,7 @@ export function ResultPanel() {
   );
   const fix = useMemo(() => (yours ? game.fixTargetFor(res) : null), [res]); // eslint-disable-line react-hooks/exhaustive-deps
   const won = res.stars.count > 0;
+  const campaignKey = r.ctx.kind === 'campaign' ? r.ctx.key : null;
   const title = yours
     ? !won ? 'Your network held' : res.stars.sev1 ? 'Your network went fully dark' : 'Your network was hit'
     : res.stars.sev1 ? 'Total blackout' : res.stars.count === 2 ? 'Major outage' : won ? 'Outage caused' : 'The lights stayed on';
@@ -55,6 +66,8 @@ export function ResultPanel() {
         <p className="result-line"><b>{(res.outageBp / 100).toFixed(1)}%</b> dark · {END[res.endReason] ?? res.endReason} at {fmt(res.ticks)}</p>
         {pm.cause.length > 0 && <p className="result-line">{pm.cause.join(' ')}</p>}
         {pm.tryNext && <p className="try-next">{pm.tryNext}</p>}
+        {campaignKey && PACING_TIP[campaignKey] && res.stars.count < 3 && <p className="pacing-tip">{PACING_TIP[campaignKey]}</p>}
+        {campaignKey === 'porch' && <p className="next-net"><b>Next: Two Doors</b>, where the door you pick changes the path.</p>}
         {r.ctx.kind === 'overnight' && <p className="muted small">This happened overnight. The damage was repaired by morning.</p>}
         <div className="cols">
           <div>

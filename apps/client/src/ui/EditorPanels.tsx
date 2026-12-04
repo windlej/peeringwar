@@ -34,7 +34,7 @@ export function EditorLeft() {
         </div>
         {f.fiber ? (
           <div className="seg">
-            <button className={ed.tier === 'copper' ? 'on' : ''} onClick={() => { ed.tier = 'copper'; game.changed(); }} title="Tab toggles">Copper</button>
+            <button className={ed.tier === 'copper' ? 'on' : ''} onClick={() => { ed.tier = 'copper'; game.changed(); }} title="T toggles">Copper</button>
             <button className={ed.tier === 'fiber' ? 'on' : ''} onClick={() => { ed.tier = 'fiber'; game.changed(); }}>Fiber</button>
           </div>
         ) : (
