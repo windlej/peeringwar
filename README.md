@@ -9,6 +9,7 @@ The look is **"Lights on"**: your network is amber light on a night ground, atta
 - Design: [`docs/design/GDD.md`](docs/design/GDD.md) · status and decisions: [`docs/design/STATUS.md`](docs/design/STATUS.md)
 - M0 spec: [`docs/specs/M0-prototype.md`](docs/specs/M0-prototype.md)
 - Progression (Cores, the Map, Overnight) and the visual direction: [`docs/design/PROGRESSION.md`](docs/design/PROGRESSION.md) · design brief: [`design-prompt.md`](design-prompt.md)
+- Free Cloudflare hosting (Pages, Workers, Durable Objects): [`docs/DEPLOY_CLOUDFLARE.md`](docs/DEPLOY_CLOUDFLARE.md)
 
 ## Run it
 ```bash
