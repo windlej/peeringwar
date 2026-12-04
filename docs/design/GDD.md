@@ -33,7 +33,7 @@ Two audiences, one game:
 | Session | Length | What happens |
 |---|---|---|
 | Check-in | 1–3 min | Collect, queue upgrades (Engineers), request donations, read the defense postmortem |
-| Raid session | 5–15 min | 2–4 raids (30 s scout + 180 s attack each) |
+| Raid session | 5–15 min | 2–4 raids (30 s scout + 90 s attack each) |
 | War turn | 10–20 min | 1–2 deliberate war attacks with scouting and spectating IXP-mates |
 | Base engineering | 10–30 min (optional) | Redesign topology, tune OSPF costs and ACLs, test against replays |
 | Long arc | months | Core 1 → 10 in ~6–8 months for an engaged player at launch |
@@ -61,7 +61,7 @@ Two audiences, one game:
  └───────┬─────────┘                   ▼
          ▼                      ┌──── RAID ────┐
    ┌─ DEFEND ─┐                 │ scout 30 s   │
-   │ async AI │                 │ attack 180 s │
+   │ async AI │                 │ attack 90 s  │
    │ runs your│                 │ loot + Rep   │
    │ config   │                 └──────┬───────┘
    └────┬─────┘                        ▼
@@ -336,7 +336,7 @@ Each new knob comes with a 60-second interactive **Lab Track** mission (§7.11) 
 ## 6. Combat & Defense
 
 ### 6.1 Simulation model
-- **Server-authoritative and deterministic:** 10 ticks/s, 1,800 ticks per 180 s raid. Integer fixed-point math only, a seeded PRNG, and stable iteration order (by entity id).
+- **Server-authoritative and deterministic:** 10 ticks/s, 900 ticks per 90 s raid. Integer fixed-point math only, a seeded PRNG, and stable iteration order (by entity id).
 - Units exist **on the graph**: either at a node or at a fractional position along a link. Movement speed is in tiles/s along link length. Passing through a transit node takes 0.2 s (forwarding delay).
 - **Defense range** is a radius in tiles from the node center. It covers any unit on a link segment or node inside that radius.
 - The routing table is recomputed (Dijkstra, ≤ 150 nodes) only on topology change. Units do **destination-based next-hop lookups**, which is how real forwarding works.
@@ -442,7 +442,7 @@ They defend at home and can join attacks. They're upgraded with Zero-Days and ne
 ### 7.1 Raid structure
 1. **Search:** costs 50 × Core² ₵. Shows a scouting snapshot. Skip as many times as you like (each skip costs a search fee).
 2. **Scout (30 s, timer starts on entry):** topology, building types and levels, OSPF costs, MAINT tags. Includes Route Preview and **one free Traceroute** per raid, which reveals every hidden trap and ACL on one ingress→target path. That gives attackers agency from Core 1.
-3. **Attack (180 s):** deploy payloads at live Border Routers, cast Ops, trigger hero abilities. It ends at the time limit, at 100% outage, or when every unit is dead and nothing is left to deploy.
+3. **Attack (90 s):** deploy payloads at live Border Routers, cast Ops, trigger hero abilities. It ends at the time limit, at 100% outage, or when every unit is dead and nothing is left to deploy.
 4. **Result:** SEV rating, outage %, loot, Rep, replay link.
 
 ### 7.2 Payload roster (launch: 8 standard + 3 Zero-Day)
@@ -647,7 +647,7 @@ Tier: **C** = core (Core 1–4), **A** = advanced (5–7), **L** = late (8–10)
 ### 10.3 Raid flow
 1. Client → Worker `POST /raid/search` → `MatchPoolDO` picks a defender → defender `PlayerDO.tryLock(raidId, ttl=240s)`.
 2. The Worker builds a **defender snapshot** (layout + configVersion) and assigns a `RaidHostDO`. The client gets a **redacted** snapshot (no ACLs, traps, TE or communities) and opens a WebSocket to the RaidHost.
-3. **Scout 30 s → attack 180 s.** The client sends inputs `{tick, action}`. The server schedules each input at `max(requestedTick, currentTick + 2)` (a 200 ms input lead). The server streams delta-compressed entity state at 10 Hz (≤ 300 entities ≈ 2–3 KB/tick before compression) and reveal events.
+3. **Scout 30 s → attack 90 s.** The client sends inputs `{tick, action}`. The server schedules each input at `max(requestedTick, currentTick + 2)` (a 200 ms input lead). The server streams delta-compressed entity state at 10 Hz (≤ 300 entities ≈ 2–3 KB/tick before compression) and reveal events.
 4. On disconnect the raid continues server-side (already-deployed units play out), and the client can reconnect within the window.
 5. At the end, the RaidHost commits results **idempotently by raidId** to the attacker `PlayerDO` (loot, Rep) and the defender `PlayerDO` (losses, shield, unlock). It writes the replay to R2 and enqueues postmortem and analytics work.
 

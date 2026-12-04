@@ -1,8 +1,8 @@
 {
-  "version": "m0.2",
+  "version": "m0.3",
   "rules": {
     "tickMs": 100,
-    "raidTicks": 1800,
+    "raidTicks": 900,
     "scoutTicks": 300,
     "convergenceTicks": 20,
     "breachTicks": 100,

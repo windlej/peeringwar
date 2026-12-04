@@ -1,16 +1,25 @@
-import { Application, Container, Graphics, Text, TextStyle } from 'pixi.js';
+import { Application, BlurFilter, Container, Graphics, Text, TextStyle } from 'pixi.js';
 import { unitXY, type NodeKind, type PreviewPath, type TargetProfile } from '@peeringwar/sim';
 import { BAL, KIND_LABEL, MAP, TILE, game, nodeSize, type Game } from './game';
 
-const KIND_COLOR: Record<NodeKind, number> = {
-  noc: 0xf5c542, border: 0x4fc3f7, router: 0x90a4ae, firewall: 0xef5350, ids: 0xab47bc,
-  ratelimiter: 0x7e57c2, hub: 0x66bb6a, vault: 0xffa726, dns: 0x26c6da,
-};
-const TIER_COLOR = { copper: 0xb87333, fiber: 0x4dd0e1 } as const;
-const CLASS_COLOR = { volumetric: 0xff9800, protocol: 0xffeb3b, application: 0x00e5ff, intrusion: 0xe040fb } as const;
-export const PROFILE_COLOR: Record<TargetProfile, number> = { any: 0xff9800, firewall_then_any: 0xffeb3b, spof_link: 0xff4081 };
-const UNIT_RADIUS = { ping: 3, syn: 4, amp: 6.5 } as const;
+// "Lights on": your network is amber light on a night ground; attackers are cold light;
+// anything offline goes dark. See docs/design/PROGRESSION.md §6.
+const GROUND = 0x081426;
+const SURFACE = 0x0e1a2d;
+const HAIR = 0x1d2b3e;
+const AMBER = 0xffc56b;
+const WARM = 0xffe9c4;
+const LAMP = 0xfff4e2;
+const ICE = 0xa8dcff;
+const CORAL = 0xff8a7a; // editor errors only
+const DARK_FILL = 0x16233a;
+const DARK_LINE = 0x3a4a66;
+const INK = 0xe6e6e5;
+
+/** Hostile path colours for Route Preview / Traceroute, one per targeting profile. */
+export const PROFILE_COLOR: Record<TargetProfile, number> = { any: ICE, firewall_then_any: 0xf2f7ff, spof_link: 0x6f9dff };
 const CLASS_SHORT = { volumetric: 'VOL', protocol: 'PRO', application: 'APP', intrusion: 'INT' } as const;
+const FONT = '"Host Grotesk Variable", "Host Grotesk", system-ui, sans-serif';
 
 interface RNode {
   id: number;
@@ -39,17 +48,18 @@ interface RLink {
 class LabelPool {
   private pool = new Map<string, Text>();
   private used = new Set<string>();
-  constructor(private parent: Container) {}
+  constructor(private parent: Container, private scale: () => number) {}
   begin() {
     this.used.clear();
   }
-  put(key: string, text: string, x: number, y: number, opts: { size?: number; color?: number; anchor?: number; alpha?: number } = {}) {
+  put(key: string, text: string, x: number, y: number, opts: { size?: number; color?: number; anchor?: [number, number]; alpha?: number; weight?: '500' | '600' } = {}) {
     let t = this.pool.get(key);
-    const size = opts.size ?? 10;
+    // Sizes are in screen pixels: divide by the camera scale so labels stay readable at any zoom.
+    const size = (opts.size ?? 10) / this.scale();
     if (!t) {
       t = new Text({
         text,
-        style: new TextStyle({ fontFamily: 'ui-monospace, Menlo, Consolas, monospace', fontSize: size, fill: opts.color ?? 0xffffff, fontWeight: '600' }),
+        style: new TextStyle({ fontFamily: FONT, fontSize: size, fill: opts.color ?? INK, fontWeight: opts.weight ?? '600', letterSpacing: 0.6 }),
         resolution: 3,
       });
       this.parent.addChild(t);
@@ -58,7 +68,8 @@ class LabelPool {
     if (t.text !== text) t.text = text;
     if (opts.color !== undefined && t.style.fill !== opts.color) t.style.fill = opts.color;
     if (t.style.fontSize !== size) t.style.fontSize = size;
-    t.anchor.set(opts.anchor ?? 0.5);
+    const [ax, ay] = opts.anchor ?? [0.5, 0.5];
+    t.anchor.set(ax, ay);
     t.position.set(x, y);
     t.alpha = opts.alpha ?? 1;
     t.visible = true;
@@ -69,35 +80,60 @@ class LabelPool {
   }
 }
 
+/** Deterministic house-lights around a hub: its subscribers. Positions in tile units, relative to the hub centre. */
+const homesCache = new Map<string, { dx: number; dy: number; s: number; a: number; warm: boolean }[]>();
+function homesFor(id: number, level: number) {
+  const key = `${id}:${level}`;
+  let h = homesCache.get(key);
+  if (h) return h;
+  let seed = (id * 2654435761) >>> 0 || 1;
+  const R = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
+  h = [];
+  const count = 34 + 14 * level;
+  for (let i = 0; i < count; i++) {
+    const ang = R() * Math.PI * 2;
+    const r = 1.2 + Math.sqrt(-2 * Math.log(R() + 1e-6)) * 1.25;
+    h.push({ dx: Math.cos(ang) * r * 1.25, dy: Math.sin(ang) * r, s: 1 + R() * 1.4, a: 0.35 + R() * 0.6, warm: R() > 0.8 });
+  }
+  homesCache.set(key, h);
+  return h;
+}
+
 export class Stage {
   app = new Application();
   world = new Container();
+  glow = new Graphics();
   g = new Graphics();
   fx = new Graphics();
   labels!: LabelPool;
   cam = { x: 0, y: 0, scale: 1 };
   mouse = { sx: 0, sy: 0, wx: 0, wy: 0, inside: false };
-  private pan: { sx: number; sy: number; cx: number; cy: number } | null = null;
+  private pan: { sx: number; sy: number; cx: number; cy: number; right: boolean } | null = null;
   private drag: { id: number; dx: number; dy: number; moved: boolean } | null = null;
   private last = performance.now();
   private destroyed = false;
   private observer: ResizeObserver | null = null;
+  private fitKey = '';
 
   constructor(private game: Game) {}
 
   async mount(el: HTMLElement) {
-    await this.app.init({ resizeTo: el, background: 0x070b16, antialias: true, autoDensity: true, resolution: window.devicePixelRatio || 1 });
+    await this.app.init({ resizeTo: el, background: GROUND, antialias: true, autoDensity: true, resolution: window.devicePixelRatio || 1 });
     if (this.destroyed) {
       this.app.destroy(true);
       return;
     }
     el.appendChild(this.app.canvas);
     this.app.stage.addChild(this.world);
+    // One light: everything lit also draws into a blurred layer underneath.
+    this.glow.filters = [new BlurFilter({ strength: 10, quality: 3 })];
+    this.glow.blendMode = 'add';
+    this.world.addChild(this.glow);
     this.world.addChild(this.g);
     this.world.addChild(this.fx);
     const labelLayer = new Container();
     this.world.addChild(labelLayer);
-    this.labels = new LabelPool(labelLayer);
+    this.labels = new LabelPool(labelLayer, () => this.cam.scale);
     this.fit();
     // Pixi's resizeTo only reacts to window resizes; panels appearing/disappearing resize the host.
     this.observer = new ResizeObserver(() => {
@@ -124,14 +160,41 @@ export class Stage {
     }
   }
 
+  /** Screen-space margins the HTML overlays need on each screen. */
+  private insets() {
+    const w = this.app.screen.width;
+    switch (this.game.screen) {
+      case 'home':
+        return w >= 1200 ? { l: 440, r: 400, t: 96, b: 150 } : { l: 380, r: 40, t: 96, b: 150 };
+      case 'raid':
+        return { l: 40, r: 40, t: 110, b: 170 };
+      default:
+        return { l: 24, r: 24, t: 24, b: 24 };
+    }
+  }
+
   fit() {
     const w = this.app.screen.width;
     const h = this.app.screen.height;
-    const size = MAP * TILE;
-    const padY = this.game.mode === 'raid' ? 110 : 20; // leave room for the raid HUD bars
-    this.cam.scale = Math.min(w / (size + 40), (h - 2 * padY) / size);
-    this.cam.x = (w - size * this.cam.scale) / 2;
-    this.cam.y = (h - size * this.cam.scale) / 2;
+    const ins = this.insets();
+    const editing = this.game.screen === 'editor';
+    // The editor shows the whole buildable map; other screens frame the network itself.
+    let bx = 0, by = 0, bw = MAP * TILE, bh = MAP * TILE;
+    if (!editing) {
+      const { nodes } = this.model();
+      if (nodes.length) {
+        const pad = 4 * TILE;
+        bx = Math.min(...nodes.map((n) => n.x)) - pad;
+        by = Math.min(...nodes.map((n) => n.y)) - pad;
+        bw = Math.max(...nodes.map((n) => n.x + n.s)) + pad - bx;
+        bh = Math.max(...nodes.map((n) => n.y + n.s)) + pad - by;
+      }
+    }
+    const aw = Math.max(200, w - ins.l - ins.r);
+    const ah = Math.max(200, h - ins.t - ins.b);
+    this.cam.scale = Math.min(aw / bw, ah / bh, editing ? 4 : this.game.screen === 'home' ? 2.4 : 1.8);
+    this.cam.x = ins.l + (aw - bw * this.cam.scale) / 2 - bx * this.cam.scale;
+    this.cam.y = ins.t + (ah - bh * this.cam.scale) / 2 - by * this.cam.scale;
     this.applyCam();
   }
   private applyCam() {
@@ -175,62 +238,100 @@ export class Stage {
   // ------------------------------------------------------------ drawing
   draw(now: number) {
     if (!this.labels) return;
+    const game = this.game;
+    const key = `${game.screen}|${game.raid?.setup.layout.nodes.length ?? 0}|${game.raid ? game.raid.setup.layout.nodes[0]?.x : ''}|${game.screen === 'editor' ? '' : game.ed.layout.nodes.length}`;
+    if (key !== this.fitKey) {
+      this.fitKey = key;
+      this.fit();
+    }
     const g = this.g;
     const fx = this.fx;
+    const glow = this.glow;
     g.clear();
     fx.clear();
+    glow.clear();
     this.labels.begin();
-    const game = this.game;
+    const editing = game.screen === 'editor';
     const raid = game.mode === 'raid' ? game.raid : null;
     const sim = raid?.sim;
     const { nodes, links } = this.model();
-    const pulse = 0.5 + 0.5 * Math.sin(now / 120);
+    const pulse = 0.5 + 0.5 * Math.sin(now / 160);
     const byId = new Map(nodes.map((n) => [n.id, n]));
+    const showCosts = game.features.costs;
 
-    // map + grid
-    const size = MAP * TILE;
-    g.rect(0, 0, size, size).fill(0x0c1324);
-    for (let i = 0; i <= MAP; i++) {
-      const a = i % 4 === 0 ? 0.07 : 0.03;
-      g.moveTo(i * TILE, 0).lineTo(i * TILE, size).stroke({ width: 1, color: 0x8899cc, alpha: a });
-      g.moveTo(0, i * TILE).lineTo(size, i * TILE).stroke({ width: 1, color: 0x8899cc, alpha: a });
+    // ground: in the editor, a quiet dot grid and the buildable edge
+    if (editing) {
+      const size = MAP * TILE;
+      g.roundRect(0, 0, size, size, 18).fill({ color: 0x0a1830 }).stroke({ width: 1, color: HAIR });
+      for (let x = 2; x < MAP; x += 2) for (let y = 2; y < MAP; y += 2) g.rect(x * TILE - 0.75, y * TILE - 0.75, 1.5, 1.5).fill({ color: INK, alpha: x % 8 === 0 && y % 8 === 0 ? 0.16 : 0.06 });
+    }
+
+    // node state helpers
+    const offline = (n: RNode) => {
+      if (!sim) return false;
+      const ns = sim.nodes[n.idx];
+      return !ns.alive || ns.breached;
+    };
+    const flicker = (n: RNode) => (sim ? sim.nodes[n.idx].unreachableTicks > 0 && !offline(n) : false);
+
+    // subscribers: house-lights around every hub
+    for (const n of nodes) {
+      if (n.kind !== 'hub') continue;
+      const out = offline(n);
+      const fl = flicker(n) ? 0.45 + 0.55 * pulse : 1;
+      for (const h of homesFor(n.id, n.level)) {
+        const x = n.cx + h.dx * TILE;
+        const y = n.cy + h.dy * TILE;
+        if (out) g.rect(x, y, h.s, h.s).fill({ color: 0x5a6880, alpha: 0.25 });
+        else g.rect(x, y, h.s, h.s).fill({ color: h.warm ? WARM : AMBER, alpha: h.a * fl });
+      }
+      if (!out) glow.circle(n.cx, n.cy, 2.6 * TILE).fill({ color: AMBER, alpha: 0.12 * fl });
     }
 
     // links
     for (const l of links) {
-      const width = l.tier === 'fiber' ? 4 : 2.5;
-      const sel = !raid && game.ed.selected?.type === 'link' && game.ed.selected.id === l.id;
-      if (!raid && game.ed.spofLinks.has(l.id)) g.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width + 7, color: 0xff9100, alpha: 0.22 });
-      if (!raid && game.ed.problemLinks.has(l.id)) g.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width + 6, color: 0xff1744, alpha: 0.45 });
-      if (sel) g.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width + 5, color: 0xffffff, alpha: 0.8 });
-      let color: number = TIER_COLOR[l.tier];
-      let alpha = 0.85;
+      const fiber = l.tier === 'fiber';
+      const width = fiber ? 3 : 1.6;
+      const sel = editing && game.ed.selected?.type === 'link' && game.ed.selected.id === l.id;
+      if (!raid && game.ed.spofLinks.has(l.id) && game.screen !== 'landing')
+        this.dashed(fx, l.ax, l.ay, l.bx, l.by, width + 5, ICE, 0.18 + (editing ? 0.12 * pulse : 0), 6);
+      if (editing && game.ed.problemLinks.has(l.id)) g.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width + 6, color: CORAL, alpha: 0.45 });
+      if (sel) g.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width + 5, color: LAMP, alpha: 0.5 });
+      let color = AMBER;
+      let alpha = fiber ? 0.92 : 0.62;
+      let lit = true;
       let dashed = false;
       if (sim) {
         const ls = sim.links[l.idx];
-        const cap = sim.world.links[l.idx].capacity;
-        const ratio = ls.load / cap;
-        if (ls.saturated) {
-          color = 0xff1744;
-          alpha = 0.55 + 0.45 * pulse;
-          g.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width + 8, color: 0xff1744, alpha: 0.25 * pulse });
-        } else if (ratio >= 0.5) color = 0xffc107;
-        else if (ratio > 0) color = 0x4caf50;
-        if (!ls.routingUp) dashed = true;
-        const na = sim.nodes[sim.world.links[l.idx].a];
-        const nb = sim.nodes[sim.world.links[l.idx].b];
-        if (!na.alive || !nb.alive) {
-          color = 0x444a55;
+        const ratio = ls.load / sim.world.links[l.idx].capacity;
+        const wl = sim.world.links[l.idx];
+        if (!sim.nodes[wl.a].alive || !sim.nodes[wl.b].alive) {
+          color = DARK_LINE;
+          lit = false;
           dashed = true;
+          alpha = 0.6;
+        } else if (ls.saturated) {
+          color = ICE;
+          alpha = 0.55 + 0.45 * pulse;
+          glow.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width + 10, color: ICE, alpha: 0.35 * pulse });
+          lit = false;
+        } else if (ratio >= 0.5) color = LAMP;
+        if (!ls.routingUp && lit) {
+          dashed = true;
+          color = DARK_LINE;
+          lit = false;
         }
       }
-      if (dashed) this.dashed(g, l.ax, l.ay, l.bx, l.by, width, dashed && color === TIER_COLOR[l.tier] ? 0x667085 : color, alpha);
-      else g.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width, color, alpha });
-      // cost label
-      const mx = (l.ax + l.bx) / 2;
-      const my = (l.ay + l.by) / 2;
-      g.circle(mx, my, 7).fill({ color: 0x0c1324, alpha: 0.9 });
-      this.labels.put(`lc${l.id}`, String(l.cost), mx, my, { size: 8, color: l.cost === BAL.linkTiers[l.tier].defaultCost ? 0x9aa4b8 : 0xffffff });
+      if (dashed) this.dashed(g, l.ax, l.ay, l.bx, l.by, Math.max(1.2, width - 0.5), color, alpha, 4);
+      else g.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width, color, alpha, cap: 'round' });
+      if (lit) glow.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width * 3, color: AMBER, alpha: fiber ? 0.45 : 0.25 });
+      if (showCosts && game.screen !== 'home') {
+        const mx = (l.ax + l.bx) / 2;
+        const my = (l.ay + l.by) / 2;
+        const custom = l.cost !== BAL.linkTiers[l.tier].defaultCost;
+        g.roundRect(mx - 10, my - 7, 20, 14, 7).fill({ color: SURFACE, alpha: 0.95 }).stroke({ width: 1, color: custom ? AMBER : HAIR, alpha: 0.9 });
+        this.labels.put(`lc${l.id}`, String(l.cost), mx, my + 0.5, { size: 9 * Math.min(1.4, Math.max(0.8, this.cam.scale)), color: custom ? LAMP : 0xc4ccd8 });
+      }
     }
 
     // preview (editor or raid)
@@ -238,77 +339,66 @@ export class Stage {
     if (preview) this.drawPreview(preview.paths, byId, links, preview.border);
     if (raid?.traceroute.path) this.drawPreview([raid.traceroute.path], byId, links, -1, 0xffffff);
 
-    // nodes
+    // buildings
     for (const n of nodes) {
       const ns = sim ? sim.nodes[n.idx] : null;
-      const alive = ns ? ns.alive : true;
-      const dark = ns?.dark ?? false;
-      const sel = !raid && game.ed.selected?.type === 'node' && game.ed.selected.id === n.id;
-      const base = KIND_COLOR[n.kind];
-      const a = !alive ? 0.25 : dark ? 0.35 : 0.95;
-      g.roundRect(n.x + 1, n.y + 1, n.s - 2, n.s - 2, 4).fill({ color: alive ? base : 0x333844, alpha: a });
-      let stroke = 0x0c1324;
-      let sw = 1.5;
-      if (sel) {
-        stroke = 0xffffff;
-        sw = 2.5;
-      } else if (!raid && game.ed.problemNodes.has(n.id)) {
-        stroke = 0xff1744;
-        sw = 2.5;
-      } else if (!raid && game.ed.linkFrom === n.id) {
-        stroke = 0x00e676;
-        sw = 3;
+      const out = offline(n);
+      const defDark = ns?.dark ?? false;
+      const fl = flicker(n) ? 0.5 + 0.5 * pulse : 1;
+      const sel = editing && game.ed.selected?.type === 'node' && game.ed.selected.id === n.id;
+      this.building(g, glow, n, out ? 'dark' : defDark ? 'dim' : 'lit', fl);
+      // selection / problems / link source
+      if (sel) g.roundRect(n.x - 3, n.y - 3, n.s + 6, n.s + 6, 8).stroke({ width: 1.5, color: LAMP, alpha: 0.9 });
+      else if (editing && game.ed.problemNodes.has(n.id)) g.roundRect(n.x - 3, n.y - 3, n.s + 6, n.s + 6, 8).stroke({ width: 1.5, color: CORAL });
+      else if (editing && game.ed.linkFrom === n.id) g.roundRect(n.x - 3, n.y - 3, n.s + 6, n.s + 6, 8).stroke({ width: 2, color: AMBER, alpha: 0.6 + 0.4 * pulse });
+      if (ns && sim && sim.world.fw[n.idx] && ns.fwOverloadedUntil > sim.tick)
+        fx.circle(n.cx, n.cy, n.s * 0.75).stroke({ width: 2, color: ICE, alpha: 0.5 + 0.5 * pulse });
+      // label: what it is (and its level in the editor)
+      const showLabel = n.kind === 'noc' || n.kind === 'border' || n.kind === 'dns' || n.kind === 'vault' || editing;
+      if (showLabel) {
+        const txt = `${KIND_LABEL[n.kind]}${editing && n.level > 1 ? ' · L' + n.level : ''}`;
+        this.labels.put(`nk${n.id}`, txt, n.cx, n.y + n.s + 4, { size: 11, color: out ? 0x8a98b0 : INK, anchor: [0.5, 0], alpha: out ? 0.75 : 0.9 });
       }
-      if (ns && sim && sim.world.fw[n.idx] && ns.fwOverloadedUntil > sim.tick) {
-        stroke = 0xff1744;
-        sw = 2 + 2 * pulse;
-      }
-      g.roundRect(n.x + 1, n.y + 1, n.s - 2, n.s - 2, 4).stroke({ width: sw, color: stroke });
-      this.labels.put(`nk${n.id}`, KIND_LABEL[n.kind], n.cx, n.cy - (n.s > 40 ? 6 : 3), { size: n.s > 40 ? 12 : 9, color: 0x0c1324, alpha: alive ? 1 : 0.6 });
-      this.labels.put(`ni${n.id}`, `${n.id}${n.level > 1 ? ' L' + n.level : ''}`, n.cx, n.cy + (n.s > 40 ? 8 : 6), { size: 7, color: 0x0c1324, alpha: alive ? 0.9 : 0.5 });
-      if (!alive) {
-        g.moveTo(n.x + 4, n.y + 4).lineTo(n.x + n.s - 4, n.y + n.s - 4).stroke({ width: 2, color: 0xff1744, alpha: 0.8 });
-        g.moveTo(n.x + n.s - 4, n.y + 4).lineTo(n.x + 4, n.y + n.s - 4).stroke({ width: 2, color: 0xff1744, alpha: 0.8 });
-      }
-      if (ns && sim && alive) {
+      if (ns && sim && !out) {
         const max = sim.world.maxHp[n.idx];
         if (ns.hp < max) {
-          const w = n.s - 4;
-          g.rect(n.x + 2, n.y + n.s + 2, w, 3).fill(0x222633);
-          g.rect(n.x + 2, n.y + n.s + 2, (w * Math.max(0, ns.hp)) / max, 3).fill(ns.hp / max > 0.5 ? 0x76ff03 : ns.hp / max > 0.25 ? 0xffc107 : 0xff1744);
+          const w = n.s;
+          const frac = Math.max(0, ns.hp) / max;
+          g.roundRect(n.x, n.y - 6, w, 3, 1.5).fill(HAIR);
+          g.roundRect(n.x, n.y - 6, w * frac, 3, 1.5).fill(frac > 0.35 ? AMBER : CORAL);
         }
-        // breach ring
+        // the SLA-breach clock: cold light eating the ring
         if (ns.unreachableTicks > 0) {
           const frac = Math.min(1, ns.unreachableTicks / BAL.rules.breachTicks);
-          const r = n.s * 0.72;
-          g.moveTo(n.cx, n.cy - r).arc(n.cx, n.cy, r, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2).stroke({ width: 3, color: ns.breached ? 0xff1744 : 0xff9100, alpha: ns.breached ? 0.9 : 0.6 + 0.4 * pulse });
+          const r = n.s * 0.78;
+          fx.moveTo(n.cx, n.cy - r).arc(n.cx, n.cy, r, -Math.PI / 2, -Math.PI / 2 + frac * Math.PI * 2).stroke({ width: 2.5, color: ICE, alpha: 0.6 + 0.4 * pulse });
         }
       }
-      // firewall ACL chips (always in editor; in raid only once revealed)
-      if (n.kind === 'firewall') {
+      // firewall rules: always in the editor; in a raid only once revealed
+      if (n.kind === 'firewall' && game.screen !== 'home') {
         const cfg = raid ? raid.setup.layout.nodes.find((x) => x.id === n.id)?.firewall : game.ed.layout.nodes.find((x) => x.id === n.id)?.firewall;
         const shown = !raid || raid.traceroute.revealed.has(n.id) || (ns?.revealed ?? false);
-        const txt = !cfg ? '' : shown ? `${cfg.deny.length ? 'DENY ' + cfg.deny.map((c) => CLASS_SHORT[c]).join('+') : 'NO ACL'} · ${cfg.failMode === 'open' ? 'OPEN' : 'CLOSED'}` : 'ACL ?';
-        this.labels.put(`fw${n.id}`, txt, n.cx, n.y - 6, { size: 7, color: shown ? 0xffcdd2 : 0x9aa4b8 });
+        const fail = game.features.failMode || raid ? ` · ${cfg?.failMode === 'open' ? 'OPEN' : 'CLOSED'}` : '';
+        const txt = !cfg ? '' : shown ? `${cfg.deny.length ? 'DENY ' + cfg.deny.map((c) => CLASS_SHORT[c]).join('+') : 'NO RULES'}${fail}` : 'RULES ?';
+        this.labels.put(`fw${n.id}`, txt, n.cx, n.y - 9, { size: 10, color: shown ? LAMP : 0xb8c2d2, anchor: [0.5, 1] });
       }
     }
 
-    // defense ranges for hovered/selected defense
+    // defense ranges: hovered/selected defense, and live auras during a raid
     const focus = this.focusNode(nodes);
-    if (focus && (focus.kind === 'ids' || focus.kind === 'ratelimiter')) {
+    if (focus && (focus.kind === 'ids' || focus.kind === 'ratelimiter') && game.screen !== 'home') {
       const range = (BAL.nodes[focus.kind].range / 1000) * TILE;
-      g.circle(focus.cx, focus.cy, range).fill({ color: KIND_COLOR[focus.kind], alpha: 0.07 }).stroke({ width: 1, color: KIND_COLOR[focus.kind], alpha: 0.6 });
+      g.circle(focus.cx, focus.cy, range).fill({ color: AMBER, alpha: 0.05 }).stroke({ width: 1, color: AMBER, alpha: 0.5 });
     }
-    // rate limiter auras during a raid
     if (sim) {
       for (const n of nodes) {
-        if (n.kind !== 'ratelimiter' || !sim.nodes[n.idx].alive || sim.nodes[n.idx].dark) continue;
-        const range = (BAL.nodes.ratelimiter.range / 1000) * TILE;
-        g.circle(n.cx, n.cy, range).stroke({ width: 1, color: KIND_COLOR.ratelimiter, alpha: 0.25 });
+        if ((n.kind !== 'ratelimiter' && n.kind !== 'ids') || offline(n) || sim.nodes[n.idx].dark) continue;
+        const range = (BAL.nodes[n.kind].range / 1000) * TILE;
+        g.circle(n.cx, n.cy, range).stroke({ width: 1, color: AMBER, alpha: n.kind === 'ratelimiter' ? 0.28 : 0.14 });
       }
     }
 
-    // units
+    // attackers: cold light
     if (raid && sim) {
       const alpha = raid.phase === 'attack' && !raid.paused ? Math.min(1, raid.acc / BAL.rules.tickMs) : 1;
       const pos = new Map<number, [number, number]>();
@@ -321,29 +411,90 @@ export class Stage {
         const x = ((x0 + (x1 - x0) * alpha) / 1000) * TILE + (u.pos.at === 'node' ? jx : jx * 0.4);
         const y = ((y0 + (y1 - y0) * alpha) / 1000) * TILE + (u.pos.at === 'node' ? jy : jy * 0.4);
         pos.set(u.id, [x, y]);
-        const cls = BAL.payloads[u.kind].class;
-        const r = UNIT_RADIUS[u.kind];
-        if (u.mode === 'parked') g.circle(x, y, r + 6 + 3 * pulse).fill({ color: 0xff1744, alpha: 0.18 });
-        g.circle(x, y, r).fill({ color: CLASS_COLOR[cls], alpha: 0.95 }).stroke({ width: 1, color: 0x000000, alpha: 0.6 });
-        if (u.hp < u.maxHp) g.rect(x - r, y - r - 3, (2 * r * Math.max(0, u.hp)) / u.maxHp, 1.5).fill(0x76ff03);
+        if (u.kind === 'ping') {
+          g.circle(x, y, 2.6).fill({ color: ICE });
+          glow.circle(x, y, 5).fill({ color: ICE, alpha: 0.6 });
+        } else if (u.kind === 'syn') {
+          g.poly([x, y - 4.5, x + 4.5, y, x, y + 4.5, x - 4.5, y]).fill({ color: 0xf2f7ff });
+          glow.circle(x, y, 7).fill({ color: ICE, alpha: 0.6 });
+        } else {
+          if (u.mode === 'parked') g.circle(x, y, 10 + 4 * pulse).stroke({ width: 1.5, color: ICE, alpha: 0.5 });
+          g.circle(x, y, 6).fill({ color: GROUND }).stroke({ width: 2.5, color: ICE });
+          glow.circle(x, y, 12).fill({ color: ICE, alpha: 0.55 });
+        }
+        if (u.hp < u.maxHp) g.rect(x - 5, y - 9, (10 * Math.max(0, u.hp)) / u.maxHp, 1.5).fill({ color: ICE, alpha: 0.9 });
       }
       for (const sh of raid.shots) {
         const p = pos.get(sh.unit);
         const n = nodes[sh.from];
         if (!p || !n) continue;
-        fx.moveTo(n.cx, n.cy).lineTo(p[0], p[1]).stroke({ width: 1.5, color: 0xe1bee7, alpha: 0.9 });
+        fx.moveTo(n.cx, n.cy).lineTo(p[0], p[1]).stroke({ width: 1.2, color: LAMP, alpha: 0.9 });
       }
     }
 
-    // editor ghosts
-    if (!raid) this.drawEditorGhost(byId);
-
+    if (editing) this.drawEditorGhost(byId);
     this.labels.end();
+  }
+
+  /** One building, in the night style. `state`: lit (yours, on), dim (a defense that's lost power), dark (offline). */
+  private building(g: Graphics, glow: Graphics, n: RNode, state: 'lit' | 'dim' | 'dark', fl: number) {
+    const { cx, cy, s } = n;
+    const lit = state === 'lit';
+    const fill = state === 'dark' ? DARK_FILL : state === 'dim' ? 0x6b6f78 : LAMP;
+    const line = state === 'dark' ? DARK_LINE : state === 'dim' ? 0x8a8f99 : AMBER;
+    const a = lit ? fl : 1;
+    const halo = (r: number, k = 0.55) => lit && glow.circle(cx, cy, r).fill({ color: AMBER, alpha: k * fl });
+    switch (n.kind) {
+      case 'noc':
+        halo(s * 0.62, 0.8);
+        g.roundRect(cx - s * 0.3, cy - s * 0.3, s * 0.6, s * 0.6, s * 0.12).fill({ color: fill, alpha: a });
+        if (state === 'dark') g.roundRect(cx - s * 0.3, cy - s * 0.3, s * 0.6, s * 0.6, s * 0.12).stroke({ width: 1.2, color: line });
+        break;
+      case 'border':
+        halo(s * 0.42);
+        g.roundRect(cx - s * 0.3, cy - s * 0.3, s * 0.6, s * 0.6, s * 0.12).fill({ color: GROUND }).stroke({ width: 1.8, color: line, alpha: a });
+        g.circle(cx, cy, s * 0.1).fill({ color: fill, alpha: a });
+        break;
+      case 'router':
+        halo(s * 0.35);
+        g.circle(cx, cy, s * 0.2).fill({ color: fill, alpha: a });
+        if (state === 'dark') g.circle(cx, cy, s * 0.2).stroke({ width: 1, color: line });
+        break;
+      case 'firewall':
+        halo(s * 0.4);
+        g.roundRect(cx - s * 0.11, cy - s * 0.4, s * 0.22, s * 0.8, s * 0.11).fill({ color: fill, alpha: a });
+        if (state === 'dark') g.roundRect(cx - s * 0.11, cy - s * 0.4, s * 0.22, s * 0.8, s * 0.11).stroke({ width: 1, color: line });
+        break;
+      case 'ids':
+        halo(s * 0.35);
+        g.poly([cx, cy - s * 0.38, cx + s * 0.38, cy, cx, cy + s * 0.38, cx - s * 0.38, cy]).fill({ color: GROUND }).stroke({ width: 1.8, color: line, alpha: a });
+        g.circle(cx, cy, s * 0.08).fill({ color: fill, alpha: a });
+        break;
+      case 'ratelimiter':
+        halo(s * 0.4);
+        g.circle(cx, cy, s * 0.34).fill({ color: GROUND }).stroke({ width: 1.6, color: line, alpha: a });
+        g.circle(cx, cy, s * 0.17).stroke({ width: 1.6, color: line, alpha: a });
+        break;
+      case 'hub':
+        halo(s * 0.3, 0.7);
+        g.circle(cx, cy, s * 0.17).fill({ color: fill, alpha: a });
+        break;
+      case 'vault':
+        halo(s * 0.4);
+        g.roundRect(cx - s * 0.24, cy - s * 0.24, s * 0.48, s * 0.48, s * 0.06).fill({ color: fill, alpha: a });
+        g.rect(cx - s * 0.24, cy - s * 0.03, s * 0.48, s * 0.06).fill({ color: GROUND });
+        break;
+      case 'dns':
+        halo(s * 0.36);
+        g.circle(cx, cy, s * 0.32).fill({ color: GROUND }).stroke({ width: 1.8, color: line, alpha: a });
+        g.circle(cx, cy, s * 0.12).fill({ color: fill, alpha: a });
+        break;
+    }
   }
 
   private focusNode(nodes: RNode[]): RNode | undefined {
     const sel = this.game.ed.selected;
-    if (this.game.mode === 'editor' && sel?.type === 'node') return nodes.find((n) => n.id === sel.id);
+    if (this.game.screen === 'editor' && sel?.type === 'node') return nodes.find((n) => n.id === sel.id);
     if (!this.mouse.inside) return undefined;
     return nodes.find((n) => this.mouse.wx >= n.x && this.mouse.wx < n.x + n.s && this.mouse.wy >= n.y && this.mouse.wy < n.y + n.s);
   }
@@ -362,7 +513,7 @@ export class Stage {
         const len = Math.hypot(dx, dy) || 1;
         const ox = (-dy / len) * off;
         const oy = (dx / len) * off;
-        g.moveTo(a.cx + ox, a.cy + oy).lineTo(b.cx + ox, b.cy + oy).stroke({ width: 2.5, color, alpha: 0.85 });
+        this.dashed(g, a.cx + ox, a.cy + oy, b.cx + ox, b.cy + oy, 2, color, 0.9, 5);
         // arrowhead at 60%
         const mx = a.cx + dx * 0.6 + ox;
         const my = a.cy + dy * 0.6 + oy;
@@ -372,15 +523,15 @@ export class Stage {
       }
       for (const t of p.targetNodes) {
         const n = byId.get(t);
-        if (n) g.circle(n.cx, n.cy, n.s * 0.7 + 3).stroke({ width: 2.5, color, alpha: 0.9 });
+        if (n) g.circle(n.cx, n.cy, n.s * 0.7 + 3).stroke({ width: 2, color, alpha: 0.9 });
       }
       for (const lid of p.targetLinks) {
         const l = links.find((x) => x.id === lid);
-        if (l) g.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: 10, color, alpha: 0.35 });
+        if (l) g.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: 10, color, alpha: 0.3 });
       }
     });
     const b = byId.get(border);
-    if (b) g.circle(b.cx, b.cy, b.s * 0.8).stroke({ width: 2, color: 0xffffff, alpha: 0.7 });
+    if (b) g.circle(b.cx, b.cy, b.s * 0.8).stroke({ width: 1.5, color: 0xffffff, alpha: 0.7 });
   }
 
   private drawEditorGhost(byId: Map<number, RNode>) {
@@ -391,10 +542,10 @@ export class Stage {
       const s = nodeSize(ed.tool.kind);
       const [tx, ty] = this.ghostTile(ed.tool.kind);
       const ok = this.game.canPlace(ed.tool.kind, tx, ty);
-      g.roundRect(tx * TILE, ty * TILE, s * TILE, s * TILE, 4).fill({ color: ok ? KIND_COLOR[ed.tool.kind] : 0xff1744, alpha: 0.35 }).stroke({ width: 1.5, color: ok ? 0xffffff : 0xff1744, alpha: 0.7 });
+      g.roundRect(tx * TILE, ty * TILE, s * TILE, s * TILE, 6).fill({ color: ok ? AMBER : CORAL, alpha: 0.18 }).stroke({ width: 1.5, color: ok ? AMBER : CORAL, alpha: 0.8 });
       if (ed.tool.kind === 'ids' || ed.tool.kind === 'ratelimiter') {
         const range = (BAL.nodes[ed.tool.kind].range / 1000) * TILE;
-        g.circle((tx + s / 2) * TILE, (ty + s / 2) * TILE, range).stroke({ width: 1, color: KIND_COLOR[ed.tool.kind], alpha: 0.5 });
+        g.circle((tx + s / 2) * TILE, (ty + s / 2) * TILE, range).stroke({ width: 1, color: AMBER, alpha: 0.4 });
       }
     }
     if (ed.tool.t === 'link' && ed.linkFrom !== null) {
@@ -404,14 +555,15 @@ export class Stage {
       const problem = hover ? this.game.linkProblem(a.id, hover.id, ed.tier) : null;
       const bx = hover ? byId.get(hover.id)!.cx : this.mouse.wx;
       const by = hover ? byId.get(hover.id)!.cy : this.mouse.wy;
-      g.moveTo(a.cx, a.cy).lineTo(bx, by).stroke({ width: ed.tier === 'fiber' ? 4 : 2.5, color: hover ? (problem ? 0xff1744 : 0x00e676) : TIER_COLOR[ed.tier], alpha: 0.8 });
-      if (hover && problem) this.labels.put('linkProblem', problem, this.mouse.wx, this.mouse.wy - 14, { size: 9, color: 0xff8a80 });
+      g.moveTo(a.cx, a.cy).lineTo(bx, by).stroke({ width: ed.tier === 'fiber' ? 3 : 1.6, color: problem ? CORAL : AMBER, alpha: 0.85 });
+      if (hover && problem) this.labels.put('linkProblem', problem, this.mouse.wx, this.mouse.wy - 14, { size: 12, color: CORAL });
     }
   }
 
-  private dashed(g: Graphics, x1: number, y1: number, x2: number, y2: number, width: number, color: number, alpha: number) {
+  private dashed(g: Graphics, x1: number, y1: number, x2: number, y2: number, width: number, color: number, alpha: number, dash: number) {
     const len = Math.hypot(x2 - x1, y2 - y1);
-    const n = Math.max(1, Math.floor(len / 8));
+    if (len < 1) return;
+    const n = Math.max(1, Math.floor(len / dash));
     for (let i = 0; i < n; i += 2) {
       const t0 = i / n;
       const t1 = Math.min(1, (i + 1) / n);
@@ -447,7 +599,9 @@ export class Stage {
     canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     canvas.addEventListener('pointerleave', () => (this.mouse.inside = false));
     canvas.addEventListener('wheel', (e) => {
+      if (this.game.screen === 'home') return;
       e.preventDefault();
+      this.game.closeMenu();
       const [wx, wy] = this.toWorld(e.offsetX, e.offsetY);
       const factor = Math.exp(-e.deltaY * 0.0015);
       this.cam.scale = Math.max(0.3, Math.min(4, this.cam.scale * factor));
@@ -456,15 +610,17 @@ export class Stage {
       this.applyCam();
     }, { passive: false });
     canvas.addEventListener('pointerdown', (e) => {
+      if (this.game.screen === 'home') return;
       canvas.setPointerCapture(e.pointerId);
+      this.game.closeMenu();
       if (e.button === 1 || e.button === 2) {
-        this.pan = { sx: e.offsetX, sy: e.offsetY, cx: this.cam.x, cy: this.cam.y };
+        this.pan = { sx: e.offsetX, sy: e.offsetY, cx: this.cam.x, cy: this.cam.y, right: e.button === 2 };
         return;
       }
       if (e.button !== 0) return;
       const [wx, wy] = this.toWorld(e.offsetX, e.offsetY);
       if (this.game.mode === 'raid') this.raidClick(wx, wy, e.shiftKey);
-      else this.editorDown(wx, wy);
+      else if (this.game.screen === 'editor') this.editorDown(wx, wy);
     });
     canvas.addEventListener('pointermove', (e) => {
       this.mouse.sx = e.offsetX;
@@ -479,7 +635,7 @@ export class Stage {
         this.applyCam();
         return;
       }
-      if (this.drag && this.game.mode === 'editor') {
+      if (this.drag && this.game.screen === 'editor') {
         const n = this.game.node(this.drag.id);
         if (!n) return;
         const tx = Math.round(wx / TILE - this.drag.dx);
@@ -493,7 +649,16 @@ export class Stage {
         }
       }
     });
-    canvas.addEventListener('pointerup', () => {
+    canvas.addEventListener('pointerup', (e) => {
+      // A right-click that didn't drag opens the editor's context menu on what's under it.
+      const p = this.pan;
+      if (p?.right && this.game.screen === 'editor' && Math.hypot(e.offsetX - p.sx, e.offsetY - p.sy) < 5) {
+        const [wx, wy] = this.toWorld(e.offsetX, e.offsetY);
+        const node = this.nodeAtWorld(wx, wy);
+        const link = node ? undefined : this.linkAt(wx, wy);
+        if (node) this.game.openMenu(e.clientX, e.clientY, { type: 'node', id: node.id });
+        else if (link !== undefined) this.game.openMenu(e.clientX, e.clientY, { type: 'link', id: link });
+      }
       this.pan = null;
       this.drag = null;
     });

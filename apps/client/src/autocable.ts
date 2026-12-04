@@ -5,7 +5,7 @@ import { linkGeometry, type Balance, type Layout, type LinkTier, type NodeDef } 
  * every unlinked stub off the nearest forwarding node with a free port. Mutates `layout` and
  * returns the number of links added. Not part of the deterministic sim, so floats are fine here.
  */
-export function autoCable(layout: Layout, bal: Balance): number {
+export function autoCable(layout: Layout, bal: Balance, allowFiber = true): number {
   const size = (n: NodeDef) => bal.nodes[n.kind].size;
   const center = (n: NodeDef) => [n.x + size(n) / 2, n.y + size(n) / 2] as const;
   const used = new Map<number, number>();
@@ -21,7 +21,7 @@ export function autoCable(layout: Layout, bal: Balance): number {
   const tierFor = (a: NodeDef, b: NodeDef): LinkTier | null => {
     const g = linkGeometry(size(a), a.x, a.y, size(b), b.x, b.y);
     if (g.cableLength <= bal.linkTiers.copper.maxLength) return 'copper';
-    if (g.cableLength <= bal.linkTiers.fiber.maxLength) return 'fiber';
+    if (allowFiber && g.cableLength <= bal.linkTiers.fiber.maxLength) return 'fiber';
     return null;
   };
   const tryLink = (a: NodeDef, b: NodeDef): boolean => {

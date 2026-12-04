@@ -1,0 +1,92 @@
+# Peering War: Progression Restructure (proposal)
+
+**Status:** approved and built (M0.5) · **Applies to:** the M0 client, before M1 multiplayer
+**Goal:** replace the "everything unlocked" sandbox with a Clash of Clans-style climb. Small networks first, one new idea at a time, and a home base that later becomes the target of async attacks.
+
+Everything here uses the existing sim (`packages/sim`) unchanged. Gating lives in the client, so golden tests stay valid.
+
+---
+
+## 1. The loop
+
+| Clash of Clans | Peering War | Notes |
+|---|---|---|
+| Town Hall level | **Core level** (1–5 in this build) | Gates building caps, payloads, editor knobs and army size |
+| Your village | **Home**: your network, live | One saved layout, always the one that gets attacked |
+| Goblin map (single player) | **The Map**: 15 NPC networks, 3 per Core | Each network teaches exactly one idea (GDD §7.11 Lab Tracks) |
+| Stars | Stars (SEV-3/2/1) | Same rule as the sim today |
+| Gold / elixir | **Credits** only, for now | Earned from first-time stars, overnight holds and uptime revenue (every building earns per hour, Hubs most; capped by NOC + Credit Vault storage, collected on Home). Spent on buildings (placement cost), building levels and Core upgrades. Selling refunds 50% |
+| Gold mines / storages | **Uptime revenue + Credit Vaults** | Rates in `apps/client/src/progress.ts`. Nothing earns while the layout has errors |
+| Defense log | **Overnight** + **Battle log** | NPC "Ghost ASNs" (D16) raid your saved layout. Later these become real players' async raids. The Battle log keeps every raid with a rebuilt timeline and play-style tags |
+| Global chat / news | **Global attack log** on Home | Simulated feed (seeded by wall-clock time) until M1's real event stream |
+| Async PvP | M1: real attackers replace the Ghost ASNs | The same slot and replay format |
+| Live PvP | After launch (D15) | Unchanged |
+
+**Climbing a Core:** earn enough stars in your current chapter (5 / 6 / 4 / 5 for Cores 1→2 / 2→3 / 3→4 / 4→5: see §3.1), then pay Credits (250 / 600 / 1,000 / 1,500). The Core upgrade plays a short reveal screen ("Core 3 online") listing what's new. Each new knob opens with a one-network lesson that uses it.
+
+## 2. Cores
+
+Army is in Gbps of housing: a Ping squad costs 5, a SYN 2, an Amplifier 5. The sim's ceiling stays at 70.
+
+| Core | Title | New for attacking | New for defending | Caps (BR / R / FW / IDS / RL / Hub / Vault / DNS) | Max level | Army |
+|---|---|---|---|---|---|---|
+| 1 | Home Lab | Ping Flood | Place, copper links, Auto-Cable | 2 / 3 / 1 / 1 / 0 / 2 / 0 / 1 | L1 | 20 |
+| 2 | SOHO | SYN Flood, Traceroute | Firewall rules (1 slot), Vault | 2 / 4 / 2 / 2 / 0 / 3 / 1 / 1 | L2 | 35 |
+| 3 | Small ISP | Amplifier | Fiber, link costs, Route Preview, ECMP, 3rd border | 3 / 6 / 3 / 2 / 0 / 4 / 2 / 1 | L2 | 50 |
+| 4 | Regional ISP | 2× speed, replays | Rate Limiter, L3 buildings | 3 / 6 / 4 / 2 / 1 / 4 / 2 / 1 | L3 | 60 |
+| 5 | Metro Carrier | — | Fail-open/closed toggle | 3 / 6 / 4 / 2 / 1 / 4 / 2 / 1 (today's sandbox) | L3 | 70 |
+
+Deviations from GDD §5.1, and why:
+- **DNS at Core 1.** The sim requires a DNS Server whenever Hubs exist (`hub_no_dns`).
+- **Traceroute at Core 2.** There are no hidden firewall rules to reveal before then.
+- **Fail-closed is fixed** below Core 5. The toggle arrives with its own lesson.
+
+## 3. The Map (campaign)
+
+| # | Core | Network | The one idea |
+|---|---|---|---|
+| 1 | 1 | Porch Light | Click a border to send traffic. Pace your squads: a swarm jams its own copper cable |
+| 2 | 1 | Two Doors | Where you enter decides where you go. One door is guarded |
+| 3 | 1 | Night Watch | An IDS can only shoot one thing at a time: come from two sides |
+| 4 | 2 | Closed Door | Break the only gate and everything behind it goes dark |
+| 5 | 2 | Knock First | SYN opens the gate, then the Pings pour in |
+| 6 | 2 | Hidden Rules | Two firewalls with unknown rules. Traceroute shows the open one |
+| 7 | 3 | Star | Single points of failure: Amplifiers cut cables, not buildings |
+| 8 | 3 | Ring | Redundancy shrugs off a cut cable |
+| 9 | 3 | Maze | Link costs drag your traffic past the sensors |
+| 10 | 4 | Speed Bump | Rate Limiter aura: go around, or go big |
+| 11 | 4 | ECMP Split | Equal-cost paths split a swarm in two |
+| 12 | 4 | Two Fronts | Split your army so no defense sees all of it |
+| 13 | 5 | Fortress | Fail-closed gates cut off what's behind them |
+| 14 | 5 | Fail Open | Overload a fail-open gate and walk through |
+| 15 | 5 | Backbone | Final exam: everything at once |
+
+Networks 7, 8, 9, 11 and 13 are the existing presets. The rest are new layouts in `packages/sim/src/content/campaign.ts`.
+
+### 3.1 Tuning from data (as built)
+A brute-force solver tried every army mix, border, delay and pacing (about 80,000 simulated raids) on each network at its chapter's budget. Findings that changed the plan:
+- **Pacing beats swarming on copper.** A full Ping swarm saturates its own entry cable. On Core 1 a paced plan gets 3★ where an all-at-once plan gets 1★. The Core 1 lessons now teach pacing honestly, rather than claiming that swarms win.
+- **Blocked Pings kill single gates.** A firewall has 600k HP, and Pings deal 50% damage to it. A blocked swarm destroys a lone gate in about 2 seconds, and if that gate is the only path in, everything behind it breaches. So Closed Door teaches "break the only gate" rather than "rules stop Pings". Making rules matter more is a balance question for the playtest (STATUS D20).
+- **Best reachable stars:** Core 1: 3/3/3 · Core 2: 3/3/3 · Core 3: 2/2/2 · Core 4: 3/2/3 · Core 5: 2/3/2. Star requirements are set below these (5/6/4/5) so a good player doesn't need perfect play.
+- `packages/sim/test/campaign.test.ts` pins one winning plan per network. If a sim or balance change makes a network harder than its chapter assumes, that test fails.
+
+## 4. Home and Overnight (async groundwork)
+
+- **Home** shows your saved network full-screen. It has: Core level and progress, the next Core's unlocks, Credits and stars, **Attack** (opens the Map) and **Edit network**.
+- **Overnight:** after 20 minutes away, 1 Ghost ASN raids your saved layout (2 after 3 hours). Ghosts bring 80% of your Core's army, and holding pays a small uptime bonus (40 credits × Core). Nothing raids you before your first Map win. A "Simulate a night" link on Home runs one on demand for playtesting. Each uses a scripted input list drawn from the tactics of your current chapter (e.g. "SYN then Pings from the east"). This runs through the same deterministic sim, so every raid is a real replay you can watch. Raids that beat you suggest what to fix.
+- In M1 the server swaps the scripts for real players' raids. The client UI does not change.
+
+## 5. Flow
+
+`Landing → Home ⇄ Map → Raid → Result (stars, Credits) → Home` · `Home → Editor → Home` · `Core upgrade → Reveal → lesson network`
+
+The old sandbox (all presets, every tool) stays available behind `?sandbox` for development and playtests.
+
+## 6. Look: "Lights on"
+
+Your network is **light**. Amber links and lit buildings on a night-navy ground. Every Customer Hub is ringed by tiny house-lights, its subscribers. Hostile traffic is **cold light** (ice blue). **Offline means dark:** a breached or destroyed building and its neighbourhood go out. Outage % is literally how much of your map has gone dark.
+
+- Palette: ground `#081426`, surface `#0e1a2d`, hairline `#1d2b3e`, ink `#fbf9fa / #e6e6e5 / #d7d7d6`, light `#ffc56b` (glow only), hostile `#a8dcff`, action `#fff4e2` with `#040404` labels.
+- Type: Host Grotesk for everything. Display weight 500, tight tracking, tabular figures.
+- Shape: 16 px surfaces, pill controls, flat cards, no dividers between bands.
+- Landing page scroll fade: **night shift to morning.** The landing ground fades from night navy to a light register as you scroll, and the ink flips with it. The page opens at 3 a.m. on call and ends at the morning postmortem. In-game screens stay at night, because the lights need the dark.

@@ -2,9 +2,9 @@
 
 exports[`golden scenarios > 1. ping squads vs an IDS line: the IDS kills pings 1`] = `"77a4b134dbff6bae"`;
 
-exports[`golden scenarios > 2. SYN flood breaks a firewall (x5 vs state tables) 1`] = `"5c97eca7169534d0"`;
+exports[`golden scenarios > 2. SYN flood breaks a firewall (x5 vs state tables) 1`] = `"e878e73f0d0b94a5"`;
 
-exports[`golden scenarios > 3. amplifier on a copper SPOF isolates the network; breach after ~10 s 1`] = `"c2c1d7b647362d2c"`;
+exports[`golden scenarios > 3. amplifier on a copper SPOF isolates the network; breach after ~10 s 1`] = `"2b38359f61fc9d44"`;
 
 exports[`golden scenarios > 4. amplifier killed by defenses: link recovers before anything breaches 1`] = `"9b4e08180bf44a12"`;
 
@@ -12,7 +12,7 @@ exports[`golden scenarios > 5. ECMP splits units across equal-cost paths 1`] = `
 
 exports[`golden scenarios > 6. fail-closed overload cuts off everything behind the firewall; fail-open does not 1`] = `"12fe21dddf3c743045b40ba5fb804b0d"`;
 
-exports[`golden scenarios > 7. fail-open swarm passes through without inspection once overloaded 1`] = `"e4316311cc84e58e"`;
+exports[`golden scenarios > 7. fail-open swarm passes through without inspection once overloaded 1`] = `"37ee30d74f43a283"`;
 
 exports[`golden scenarios > 8. ACL deny-volumetric stops pings at the firewall and reveals the rule 1`] = `"c44dd95cffffb802"`;
 

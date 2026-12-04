@@ -38,3 +38,4 @@ export function runToEnd(
   return { final: s, result: raidResult(s), hash: hashState(s) };
 }
 export { PRESETS } from './content/presets';
+export { CAMPAIGN, CHAPTER_STARS_TO_ADVANCE, type CampaignNetwork } from './content/campaign';

@@ -1,0 +1,279 @@
+import {
+  createRaid, indexInputs, m0Balance, raidResult, step,
+  type Input, type Layout, type NodeKind, type PayloadKind, type RaidResult,
+} from '@peeringwar/sim';
+import { direction } from './overnight';
+import type { ReplayFile } from './storage';
+
+/**
+ * The battle log: every raid you fought (your attacks, test attacks, and Ghost ASN raids on you),
+ * kept with its replay so the whole fight can be rebuilt. Each record carries a short read of the
+ * attacker's play style, so you can spot patterns ("they always rush the west border").
+ */
+
+export type BattleRole = 'attack' | 'defense' | 'test';
+
+export interface BattleRecord {
+  id: string;
+  at: number;
+  role: BattleRole;
+  /** Who you fought: a Map network ("4. Two Doors") or a Ghost ASN ("AS64831"). */
+  opponent: string;
+  title: string;
+  stars: number;
+  outageBp: number;
+  endReason: RaidResult['endReason'];
+  ticks: number;
+  credits?: number;
+  tactic?: string; // scripted tactic name, for Ghost raids
+  style: StyleRead;
+  /** The defense with the most kills, and what went dark first. */
+  topDefense: { kind: NodeKind; id: number; kills: number } | null;
+  firstDark: { kind: NodeKind; id: number; tick: number } | null;
+  replay: ReplayFile;
+}
+
+export interface StyleRead {
+  tags: string[];
+  fronts: string[]; // border directions used, most-used first
+  firstPayload: PayloadKind | null;
+  firstDeployTick: number | null;
+  squads: number;
+  /** Squads that were brought but never sent. */
+  reserve: number;
+  mix: Partial<Record<PayloadKind, number>>;
+}
+
+const KEY = 'pw.battles.v1';
+const MAX = 40;
+
+export function loadBattles(): BattleRecord[] {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? '[]');
+  } catch {
+    return [];
+  }
+}
+
+function store(all: BattleRecord[]) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(all));
+  } catch {
+    // Storage full: keep the newest half and try again; the log is a nice-to-have.
+    try {
+      localStorage.setItem(KEY, JSON.stringify(all.slice(0, Math.floor(all.length / 2))));
+    } catch {
+      /* give up quietly */
+    }
+  }
+}
+
+export function clearBattles() {
+  localStorage.removeItem(KEY);
+}
+
+/** Re-run a replay to the end (a whole raid simulates in well under 100 ms). */
+function rerun(replay: ReplayFile) {
+  const s = createRaid(replay.setup, m0Balance);
+  const byTick = indexInputs(replay.inputs);
+  const events: { tick: number; e: (typeof s.events)[number] }[] = [];
+  while (!s.ended) {
+    step(s, byTick.get(s.tick) ?? []);
+    for (const e of s.events) if (e.t !== 'shot' && e.t !== 'spawn') events.push({ tick: s.tick, e });
+  }
+  return { s, result: raidResult(s), events };
+}
+
+export function recordBattle(b: {
+  id: string; at: number; role: BattleRole; opponent: string; title: string; replay: ReplayFile; credits?: number; tactic?: string;
+}) {
+  const { s, result } = rerun(b.replay);
+  const kindOf = (id: number) => s.world.kind[s.world.idx.get(id)!];
+  const top = [...result.perDefense].sort((x, y) => y.kills - x.kills || y.damageDealt - x.damageDealt)[0];
+  const first = result.breaches[0];
+  const rec: BattleRecord = {
+    ...b,
+    stars: result.stars.count,
+    outageBp: result.outageBp,
+    endReason: result.endReason,
+    ticks: result.ticks,
+    style: readStyle(b.replay.setup.layout, b.replay.inputs, b.replay.setup.army),
+    topDefense: top && top.kills > 0 ? { kind: top.kind, id: top.node, kills: top.kills } : null,
+    firstDark: first ? { kind: kindOf(first.node), id: first.node, tick: first.tick } : null,
+  };
+  store([rec, ...loadBattles().filter((x) => x.id !== rec.id)].slice(0, MAX));
+}
+
+/** Name the play style from the inputs alone: tempo, fronts, opener, mix, reserve. */
+export function readStyle(layout: Layout, inputs: Input[], army: Partial<Record<PayloadKind, number>>): StyleRead {
+  const deploys = inputs.filter((i): i is Extract<Input, { kind: 'deploy' }> => i.kind === 'deploy');
+  const brought = Object.values(army).reduce((a, b) => a + (b ?? 0), 0);
+  const mix: Partial<Record<PayloadKind, number>> = {};
+  const perFront = new Map<string, number>();
+  for (const d of deploys) {
+    mix[d.payload] = (mix[d.payload] ?? 0) + 1;
+    const dir = direction(layout, d.border);
+    perFront.set(dir, (perFront.get(dir) ?? 0) + 1);
+  }
+  const fronts = [...perFront.entries()].sort((a, b) => b[1] - a[1]).map(([d]) => d);
+  const tags: string[] = [];
+  if (deploys.length === 0) return { tags: ['No attack'], fronts, firstPayload: null, firstDeployTick: null, squads: 0, reserve: brought, mix };
+
+  const t0 = deploys[0].tick;
+  const inFirst10s = deploys.filter((d) => d.tick - t0 <= 100).length / deploys.length;
+  const span = deploys[deploys.length - 1].tick - t0;
+  if (inFirst10s >= 0.7) tags.push('Rush');
+  else if (span >= 300) tags.push('Paced waves');
+  else tags.push('Steady');
+
+  const borders = layout.nodes.filter((n) => n.kind === 'border').length;
+  if (fronts.length === 1) tags.push(`Single front (${fronts[0]})`);
+  else if (fronts.length >= borders && borders > 1) tags.push('Every border');
+  else tags.push(`${fronts.length} fronts`);
+
+  const firstPayload = deploys[0].payload;
+  if (firstPayload === 'syn') tags.push('Gate-breaker opener');
+  if (firstPayload === 'amp') tags.push('Cable-cut opener');
+  if (Object.keys(mix).length > 1) tags.push('Mixed army');
+  if (t0 >= 150) tags.push('Slow start');
+  const reserve = Math.max(0, brought - deploys.length);
+  if (brought > 0 && reserve / brought >= 0.3) tags.push('Held back');
+
+  return { tags, fronts, firstPayload, firstDeployTick: t0, squads: deploys.length, reserve, mix };
+}
+
+// ------------------------------------------------------------ timeline
+export interface TimelineEntry {
+  tick: number;
+  tone: 'attack' | 'hit' | 'defense' | 'star' | 'info';
+  text: string;
+}
+
+const PAY: Record<PayloadKind, string> = { ping: 'Ping Flood', syn: 'SYN Flood', amp: 'Amplifier' };
+const KIND: Record<NodeKind, string> = {
+  noc: 'NOC', border: 'Border Router', router: 'Router', firewall: 'Firewall', ids: 'IDS Sensor',
+  ratelimiter: 'Rate Limiter', hub: 'Customer Hub', vault: 'Credit Vault', dns: 'DNS Server',
+};
+
+/** Rebuild what happened, in order. Deploys at the same border within 2 s are grouped into one line. */
+export function battleTimeline(rec: BattleRecord): TimelineEntry[] {
+  const { s, events } = rerun(rec.replay);
+  const layout = rec.replay.setup.layout;
+  const name = (id: number) => `${KIND[s.world.kind[s.world.idx.get(id)!]]} ${id}`;
+  const out: TimelineEntry[] = [];
+
+  let group: { tick: number; payload: PayloadKind; border: number; n: number; last: number } | null = null;
+  const flush = () => {
+    if (!group) return;
+    out.push({
+      tick: group.tick, tone: 'attack',
+      text: `${group.n > 1 ? `${group.n}× ` : ''}${PAY[group.payload]} in at ${name(group.border)} (${direction(layout, group.border)})`,
+    });
+    group = null;
+  };
+  for (const i of rec.replay.inputs) {
+    if (i.kind === 'surrender') {
+      flush();
+      out.push({ tick: i.tick, tone: 'info', text: 'Attacker called it off' });
+      continue;
+    }
+    if (group && group.payload === i.payload && group.border === i.border && i.tick - group.last <= 20) {
+      group.n++;
+      group.last = i.tick;
+    } else {
+      flush();
+      group = { tick: i.tick, payload: i.payload, border: i.border, n: 1, last: i.tick };
+    }
+  }
+  flush();
+
+  const deaths = new Map<number, number>(); // kills per defense, summarized at the end
+  for (const { tick, e } of events) {
+    switch (e.t) {
+      case 'unitDied':
+        if (e.by !== 'drop') deaths.set(e.by, (deaths.get(e.by) ?? 0) + 1);
+        break;
+      case 'breach':
+        out.push({ tick, tone: 'hit', text: `${name(e.node)} cut off: went dark` });
+        break;
+      case 'nodeDestroyed':
+        out.push({ tick, tone: 'hit', text: `${name(e.node)} destroyed` });
+        break;
+      case 'linkSaturated':
+        out.push({ tick, tone: 'hit', text: `Cable ${e.link} flooded` });
+        break;
+      case 'linkCleared':
+        out.push({ tick, tone: 'defense', text: `Cable ${e.link} recovered` });
+        break;
+      case 'routingChanged':
+        out.push({ tick, tone: 'info', text: `Routing changed around ${e.links.length} cable${e.links.length > 1 ? 's' : ''}` });
+        break;
+      case 'fwOverload':
+        out.push({ tick, tone: 'hit', text: `${name(e.node)} swamped` });
+        break;
+      case 'fwReveal':
+        out.push({ tick, tone: 'defense', text: `${name(e.node)} rule exposed` });
+        break;
+      case 'star':
+        out.push({ tick, tone: 'star', text: e.which === 'sev1' ? '★ Everything dark' : e.which === 'sev2' ? '★ The NOC went dark' : '★ Half the network dark' });
+        break;
+      case 'end':
+        out.push({ tick, tone: 'info', text: `Raid over: ${END[e.reason] ?? e.reason}` });
+        break;
+    }
+  }
+  const killers = [...deaths.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  if (killers.length) {
+    out.push({ tick: rec.ticks, tone: 'defense', text: `Top defenses: ${killers.map(([id, k]) => `${name(id)} (${k} kill${k > 1 ? 's' : ''})`).join(', ')}` });
+  }
+  return out.sort((a, b) => a.tick - b.tick);
+}
+
+const END: Record<string, string> = { time: 'time ran out', total: 'everything went dark', exhausted: 'the army was spent', surrender: 'called off' };
+
+// ------------------------------------------------------------ patterns across many battles
+export interface Tendencies {
+  count: number;
+  avgStars: number;
+  heldPct: number; // share of battles with zero stars
+  topTags: { tag: string; n: number }[];
+  topFront: { dir: string; pct: number } | null;
+  firstDarkKind: { kind: NodeKind; n: number } | null;
+  topDefenseKind: { kind: NodeKind; kills: number } | null;
+}
+
+export function tendencies(list: BattleRecord[]): Tendencies | null {
+  if (!list.length) return null;
+  const tagN = new Map<string, number>();
+  const frontN = new Map<string, number>();
+  const darkN = new Map<NodeKind, number>();
+  const defN = new Map<NodeKind, number>();
+  let fronts = 0;
+  for (const b of list) {
+    for (const t of b.style.tags) {
+      const key = t.startsWith('Single front') ? 'Single front' : t;
+      tagN.set(key, (tagN.get(key) ?? 0) + 1);
+    }
+    if (b.style.fronts[0]) {
+      frontN.set(b.style.fronts[0], (frontN.get(b.style.fronts[0]) ?? 0) + 1);
+      fronts++;
+    }
+    if (b.firstDark) darkN.set(b.firstDark.kind, (darkN.get(b.firstDark.kind) ?? 0) + 1);
+    if (b.topDefense) defN.set(b.topDefense.kind, (defN.get(b.topDefense.kind) ?? 0) + b.topDefense.kills);
+  }
+  const best = <K,>(m: Map<K, number>) => [...m.entries()].sort((a, b) => b[1] - a[1])[0];
+  const f = best(frontN);
+  const d = best(darkN);
+  const k = best(defN);
+  return {
+    count: list.length,
+    avgStars: list.reduce((s, b) => s + b.stars, 0) / list.length,
+    heldPct: Math.round((100 * list.filter((b) => b.stars === 0).length) / list.length),
+    topTags: [...tagN.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([tag, n]) => ({ tag, n })),
+    topFront: f ? { dir: f[0], pct: Math.round((100 * f[1]) / fronts) } : null,
+    firstDarkKind: d ? { kind: d[0], n: d[1] } : null,
+    topDefenseKind: k ? { kind: k[0], kills: k[1] } : null,
+  };
+}
+
+export { KIND as BATTLE_KIND_NAME };

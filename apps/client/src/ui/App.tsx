@@ -1,16 +1,29 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { NODE_KINDS, type PayloadKind } from '@peeringwar/sim';
-import { game } from '../game';
+import { type PayloadKind } from '@peeringwar/sim';
+import { game, type RaidCtx } from '../game';
+import { totalStars } from '../progress';
 import { Stage } from '../renderer';
 import { ArmyBuilder, EditorLeft, EditorRight } from './EditorPanels';
+import { Home } from './Home';
+import { Landing } from './Landing';
+import { MapScreen } from './MapScreen';
 import { RaidHud, Toasts } from './RaidPanels';
+import { Reveal } from './Reveal';
+import { Help } from './Help';
+import { BattleLog } from './BattleLog';
+import { ContextMenu } from './ContextMenu';
 
 export function App() {
   useSyncExternalStore(game.subscribe, game.getVersion);
+  if (game.screen === 'landing') return <Landing />;
+  return <GameShell />;
+}
+
+function GameShell() {
   const host = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
-  const [army, setArmy] = useState(false);
-  const [help, setHelp] = useState(() => !localStorage.getItem('pw.helpSeen'));
+  const [attack, setAttack] = useState<RaidCtx | null>(null);
+  const [help, setHelp] = useState(() => !localStorage.getItem('pw.helpSeen') && game.sandbox);
 
   useEffect(() => {
     const st = new Stage(game);
@@ -28,47 +41,97 @@ export function App() {
       const mod = e.metaKey || e.ctrlKey;
       if (e.key === '?') return setHelp((h) => !h);
       if (e.key === 'Home' || e.key === '0') return stage.current?.fit();
-      if (game.mode === 'editor') editorKey(e, mod, () => setArmy(true));
-      else raidKey(e);
+      if (game.screen === 'editor') editorKey(e, mod, () => setAttack({ kind: 'range' }));
+      else if (game.screen === 'raid') raidKey(e);
+      else if ((game.screen === 'map' || game.screen === 'log') && e.key === 'Escape') game.go('home');
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  const s = game.screen;
   return (
-    <div className={`app mode-${game.mode}`}>
-      <header>
-        <div className="brand">PEERING WAR <span>M0 prototype</span></div>
-        <div className="title">{game.mode === 'editor' ? `Editing: ${game.ed.name}` : game.raid?.replay ? 'Replay' : `Raid on: ${game.ed.name}`}</div>
-        <button className="ghost" onClick={() => setHelp(true)}>Help <kbd>?</kbd></button>
-      </header>
+    <div className={`app screen-${s}`}>
+      <TopBar onHelp={() => setHelp(true)} />
       <main>
-        {game.mode === 'editor' && <EditorLeft />}
+        {s === 'editor' && <EditorLeft />}
         <div className="stage" ref={host} />
-        {game.mode === 'editor' && <EditorRight onAttack={() => setArmy(true)} />}
-        {game.mode === 'raid' && game.raid && <RaidHud />}
+        {s === 'editor' && <EditorRight onAttack={() => setAttack({ kind: 'range' })} />}
+        {s === 'home' && <Home onAttack={(ctx) => setAttack(ctx)} />}
+        {s === 'map' && <MapScreen onAttack={(ctx) => setAttack(ctx)} />}
+        {s === 'log' && <BattleLog />}
+        {s === 'raid' && game.raid && <RaidHud />}
         <Toasts />
       </main>
-      {army && <ArmyBuilder onClose={() => setArmy(false)} />}
+      {s === 'editor' && game.ed.menu && <ContextMenu />}
+      {attack && <ArmyBuilder ctx={attack} onClose={() => setAttack(null)} />}
+      {game.reveal && <Reveal />}
       {help && <Help onClose={() => { localStorage.setItem('pw.helpSeen', '1'); setHelp(false); }} />}
     </div>
   );
 }
 
+function TopBar({ onHelp }: { onHelp: () => void }) {
+  const s = game.screen;
+  const p = game.profile;
+  const title = s === 'editor' ? (game.sandbox ? `Sandbox · ${game.ed.name}` : 'Editing your network') : s === 'map' ? 'The Map' : s === 'log' ? 'Battle log' : null;
+  return (
+    <header className="topbar">
+      <button className="mark" onClick={() => game.go('landing')} aria-label="Peering War: back to the front page"><i />Peering War</button>
+      {title && <span className="crumb">{title}</span>}
+      <div className="spacer" />
+      {!game.sandbox && s !== 'raid' && (
+        <>
+          <span className="chip" title="Credits: spend on Core upgrades and building levels">₵ {p.credits.toLocaleString()} <small>credits</small></span>
+          <span className="chip" title="Best stars across the Map"><b className="star">★</b> {totalStars(p)} <small>stars</small></span>
+        </>
+      )}
+      {s === 'home' && !game.sandbox && <RevenueChip />}
+      {s === 'editor' && !game.sandbox && <button className="btn primary sm" onClick={() => game.go('home')}>Done</button>}
+      <button className="round" onClick={onHelp} aria-label="Help and controls">?</button>
+    </header>
+  );
+}
+
+/** Uptime revenue waiting to be collected. It ticks up while you watch. */
+function RevenueChip() {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => { game.accrueRevenue(); tick((x) => x + 1); }, 5000);
+    return () => clearInterval(t);
+  }, []);
+  const pending = Math.floor(game.profile.revenue.pending);
+  const cap = game.storage;
+  const rate = game.incomeRate;
+  const full = pending >= cap;
+  return (
+    <button className={`chip revenue ${full ? 'full' : ''}`} disabled={pending <= 0} onClick={() => game.collectRevenue()}
+      title={rate > 0 ? `Uptime revenue: +₵${rate}/h from your buildings. Storage holds ₵${cap}; Credit Vaults hold more.` : 'No revenue while your network has problems. Fix them in the editor.'}>
+      <i className="rev-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (100 * game.profile.revenue.pending) / cap)}%` }} /></i>
+      {pending > 0 ? <>Collect ₵{pending}</> : rate > 0 ? <>+₵{rate}/h</> : <>No revenue</>}
+      <small>{full ? 'full' : `of ${cap}`}</small>
+    </button>
+  );
+}
+
 function editorKey(e: KeyboardEvent, mod: boolean, openArmy: () => void) {
   const ed = game.ed;
+  const f = game.features;
   if (mod && e.key.toLowerCase() === 'z') {
     e.preventDefault();
     return e.shiftKey ? game.redo() : game.undo();
   }
   if (mod && e.key.toLowerCase() === 's') {
     e.preventDefault();
-    return game.saveLayout(ed.name || 'Untitled');
+    if (game.sandbox) game.saveLayout(ed.name || 'Untitled');
+    else game.toast('Your network saves automatically', 'good');
+    return;
   }
   if (mod) return;
   const sel = ed.selected;
   switch (e.key) {
     case 'Escape':
+      if (ed.tool.t === 'select' && !ed.selected && !game.sandbox) return game.go('home');
       ed.tool = { t: 'select' };
       ed.linkFrom = null;
       break;
@@ -83,6 +146,7 @@ function editorKey(e: KeyboardEvent, mod: boolean, openArmy: () => void) {
       break;
     case 'Tab':
       e.preventDefault();
+      if (!f.fiber) return;
       ed.tier = ed.tier === 'copper' ? 'fiber' : 'copper';
       break;
     case 'Delete':
@@ -92,20 +156,22 @@ function editorKey(e: KeyboardEvent, mod: boolean, openArmy: () => void) {
     case ']':
     case '{':
     case '}': {
-      if (sel?.type !== 'link') return;
+      if (sel?.type !== 'link' || !f.costs) return;
       const l = game.link(sel.id)!;
       const step = (e.shiftKey ? 10 : 1) * (e.key === '[' || e.key === '{' ? -1 : 1);
       return game.setLinkCost(l.id, l.cost + step);
     }
     case 'r':
     case 'R':
-      return game.togglePreview();
+      if (f.preview) game.togglePreview();
+      return;
     case 'Enter':
       if (!game.hasErrors) openArmy();
       return;
     default: {
+      const kinds = game.placeableKinds();
       const n = Number(e.key);
-      if (n >= 1 && n <= NODE_KINDS.length) ed.tool = { t: 'place', kind: NODE_KINDS[n - 1] };
+      if (n >= 1 && n <= kinds.length) ed.tool = { t: 'place', kind: kinds[n - 1] };
       else return;
     }
   }
@@ -116,49 +182,16 @@ function raidKey(e: KeyboardEvent) {
   const r = game.raid;
   if (!r) return;
   const pay: Record<string, PayloadKind> = { '1': 'ping', '2': 'syn', '3': 'amp' };
-  if (pay[e.key]) r.payload = pay[e.key];
+  if (pay[e.key] && (r.setup.army[pay[e.key]] ?? 0) > 0) r.payload = pay[e.key];
   else if (e.key === ' ') {
     e.preventDefault();
     if (r.phase === 'attack') r.paused = !r.paused;
   } else if (e.key === 'f' || e.key === 'F') r.speed = r.speed === 1 ? 2 : r.speed === 2 ? 4 : 1;
-  else if ((e.key === 't' || e.key === 'T') && !r.traceroute.used && !r.replay) r.traceroute.armed = !r.traceroute.armed;
+  else if ((e.key === 't' || e.key === 'T') && game.features.traceroute && !r.traceroute.used && !r.replay) r.traceroute.armed = !r.traceroute.armed;
   else if (e.key === 'Enter' && r.phase === 'scout') game.beginAttack();
   else if (e.key === 'Escape') {
     if (r.traceroute.armed) r.traceroute.armed = false;
     else if (r.phase === 'ended') return game.exitRaid();
   } else return;
   game.changed();
-}
-
-function Help({ onClose }: { onClose: () => void }) {
-  return (
-    <div className="modal-bg" onClick={onClose}>
-      <div className="modal help" onClick={(e) => e.stopPropagation()}>
-        <h2>Peering War — M0 prototype</h2>
-        <p><b>The core rule:</b> attack traffic follows the <em>defender’s</em> routing table. Your OSPF link costs are your maze; redundancy is your armor.</p>
-        <ul>
-          <li><b>Ping Flood</b> swarms hit the nearest service (not routers or firewalls). <b>SYN Floods</b> break firewalls. <b>Amplifiers</b> park on single-point-of-failure links and flood them.</li>
-          <li>A building is <b>offline</b> if it’s destroyed, or if it spends <b>10 s in total</b> unable to reach any Border Router (an SLA breach). Hubs also need a DNS Server online.</li>
-          <li>Routing takes <b>2 s to reconverge</b> after a link goes down or comes back.</li>
-          <li><b>SEV-3</b> = 50% outage · <b>SEV-2</b> = NOC offline · <b>SEV-1</b> = 100% outage.</li>
-        </ul>
-        <div className="cols">
-          <div>
-            <h4>Editor</h4>
-            <p className="small">
-              <kbd>1</kbd>–<kbd>9</kbd> place buildings · <kbd>L</kbd> link tool · <kbd>Tab</kbd> copper/fiber · <kbd>[</kbd> <kbd>]</kbd> link cost (Shift ×10) · <kbd>R</kbd> Route Preview · <kbd>Del</kbd> delete · <kbd>Ctrl/⌘+Z</kbd> undo · <kbd>Ctrl/⌘+S</kbd> save · <kbd>Enter</kbd> attack
-            </p>
-          </div>
-          <div>
-            <h4>Raid</h4>
-            <p className="small">
-              Click a Border Router to deploy (Shift = 5) · <kbd>1</kbd>/<kbd>2</kbd>/<kbd>3</kbd> payload · <kbd>T</kbd> Traceroute · <kbd>Space</kbd> pause · <kbd>F</kbd> speed · <kbd>Enter</kbd> begin attack
-            </p>
-          </div>
-        </div>
-        <p className="small muted">Right/middle-drag to pan · wheel to zoom · <kbd>0</kbd> re-fit the view.</p>
-        <div className="row end"><button className="primary" onClick={onClose}>Got it</button></div>
-      </div>
-    </div>
-  );
 }

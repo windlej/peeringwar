@@ -7,10 +7,10 @@ import { deploy, idx, lineBase, mk, raid, run } from './helpers';
  * final-state hash is snapshotted so any unintended sim change shows up as a diff.
  */
 
-function golden(layout: Layout, army: Partial<Record<PayloadKind, number>>, inputs: Input[]) {
-  const setup = { simVersion: 'test', balanceVersion: m0Balance.version, layout, army, seed: 1 };
-  const a = runToEnd(setup, inputs, m0Balance);
-  const b = runToEnd(setup, inputs, m0Balance);
+function golden(layout: Layout, army: Partial<Record<PayloadKind, number>>, inputs: Input[], bal = m0Balance) {
+  const setup = { simVersion: 'test', balanceVersion: bal.version, layout, army, seed: 1 };
+  const a = runToEnd(setup, inputs, bal);
+  const b = runToEnd(setup, inputs, bal);
   expect(b.hash).toBe(a.hash); // determinism
   return a;
 }
@@ -176,7 +176,9 @@ describe('golden scenarios', () => {
 
 describe('end conditions', () => {
   it('ends when the army is exhausted and all units are dead', () => {
-    const g = golden(lineBase({ ids: true, rl: true }), { ping: 1 }, [deploy(0, 'ping', 1)]);
+    // A long clock, so the raid can only end because the army ran out.
+    const long = { ...m0Balance, rules: { ...m0Balance.rules, raidTicks: 6000 } };
+    const g = golden(lineBase({ ids: true, rl: true }), { ping: 1 }, [deploy(0, 'ping', 1)], long);
     expect(['exhausted', 'total']).toContain(g.result.endReason);
   });
   it('ends at the time limit when nothing is deployed', () => {

@@ -1,4 +1,6 @@
 import {
+  CAMPAIGN,
+  NODE_KINDS,
   PRESETS,
   SIM_VERSION,
   armyHousing,
@@ -26,16 +28,18 @@ import {
   type ValidationIssue,
 } from '@peeringwar/sim';
 import { autoCable } from './autocable';
+import { overnightCount, overnightRaid } from './overnight';
+import { recordBattle } from './battles';
+import {
+  BUILD_COST, BUILDING_LEVEL_COST, REPEAT_STAR_PCT, SANDBOX, SANDBOX_CORE, coreDef, incomePerHour, loadProfile, newProfile,
+  saveProfile, sellValue, storageCap, upgradeBlock, type CoreDef, type CoreLevel, type Profile,
+} from './progress';
 import { loadLayouts, saveLayouts, saveReplay, type ReplayFile } from './storage';
 
 export const BAL = m0Balance;
 export const TILE = 20; // pixels per tile at zoom 1
 export const MAP = BAL.rules.mapTiles;
 
-/** Sandbox caps (Core-3-like, M0 spec §9.2). */
-export const CAPS: Record<NodeKind, number> = {
-  noc: 1, border: 3, router: 6, firewall: 4, ids: 2, ratelimiter: 1, hub: 4, vault: 2, dns: 1,
-};
 
 export const KIND_LABEL: Record<NodeKind, string> = {
   noc: 'NOC', border: 'BR', router: 'R', firewall: 'FW', ids: 'IDS', ratelimiter: 'RL', hub: 'HUB', vault: 'VLT', dns: 'DNS',
@@ -52,11 +56,37 @@ export const PROFILE_PAYLOAD: Record<TargetProfile, PayloadKind> = { any: 'ping'
 
 export type Tool = { t: 'select' } | { t: 'place'; kind: NodeKind } | { t: 'link' };
 export type Mode = 'editor' | 'raid';
+/** Which screen is showing. Home and the editor both show `ed.layout` (your network); a raid shows its own. */
+export type Screen = 'landing' | 'home' | 'map' | 'editor' | 'raid' | 'log';
+/** Why a raid is running: decides rewards and where "back" goes. */
+export type RaidCtx =
+  | { kind: 'campaign'; key: string }
+  | { kind: 'range' } // attacking your own network from the editor: no rewards
+  | { kind: 'overnight'; id: string }
+  | { kind: 'saved'; from?: 'log' }; // a saved or imported replay, or one opened from the battle log
+export interface RaidReward {
+  stars: number;
+  prevBest: number;
+  credits: number;
+  firstClear: boolean;
+}
 export interface Toast {
   id: number;
   text: string;
   tone: 'info' | 'bad' | 'good' | 'star';
   at: number;
+}
+
+/** One undoable edit: the layout before it, and the credits it cost (negative for a sale's refund). */
+export interface UndoEntry {
+  layout: Layout;
+  spent: number;
+}
+/** The right-click menu: screen position and what was clicked. */
+export interface ContextMenu {
+  x: number;
+  y: number;
+  target: { type: 'node' | 'link'; id: number };
 }
 
 export interface EditorState {
@@ -66,8 +96,8 @@ export interface EditorState {
   selected: { type: 'node' | 'link'; id: number } | null;
   linkFrom: number | null;
   tier: LinkTier;
-  undo: Layout[];
-  redo: Layout[];
+  undo: UndoEntry[];
+  redo: UndoEntry[];
   issues: ValidationIssue[];
   spofLinks: Set<number>;
   problemNodes: Set<number>;
@@ -75,6 +105,7 @@ export interface EditorState {
   previewOn: boolean;
   preview: { border: number; paths: PreviewPath[] } | null;
   hoverTile: [number, number] | null;
+  menu: ContextMenu | null;
 }
 
 export interface RaidSession {
@@ -94,6 +125,8 @@ export interface RaidSession {
   result: RaidResult | null;
   replay: { file: ReplayFile; byTick: Map<number, Input[]>; totalTicks: number } | null;
   hash: string | null;
+  ctx: RaidCtx;
+  reward: RaidReward | null;
 }
 
 const cloneLayout = (l: Layout): Layout => JSON.parse(JSON.stringify(l));
@@ -129,6 +162,11 @@ export class Game {
   }
 
   mode: Mode = 'editor';
+  screen: Screen;
+  sandbox = SANDBOX;
+  profile: Profile;
+  /** Core level whose reveal screen is showing, if any. */
+  reveal: CoreLevel | null = null;
   ed: EditorState;
   raid: RaidSession | null = null;
   toasts: Toast[] = [];
@@ -136,10 +174,15 @@ export class Game {
   saved: Record<string, Layout> = loadLayouts();
 
   constructor() {
+    const stored = loadProfile();
+    this.profile = stored ?? newProfile();
     const preset = PRESETS.find((p) => p.key === 'ring')!;
+    const start = this.sandbox ? preset.layout : this.profile.home;
+    // First visit: the landing page. Returning players go straight to their network.
+    this.screen = this.sandbox ? 'editor' : location.hash === '#landing' || !stored ? 'landing' : 'home';
     this.ed = {
-      layout: cloneLayout(preset.layout),
-      name: preset.name,
+      layout: cloneLayout(start),
+      name: this.sandbox ? preset.name : 'Your network',
       tool: { t: 'select' },
       selected: null,
       linkFrom: null,
@@ -153,8 +196,127 @@ export class Game {
       previewOn: false,
       preview: null,
       hoverTile: null,
+      menu: null,
     };
     this.revalidate();
+    if (!this.sandbox && stored) {
+      this.accrueRevenue();
+      this.checkOvernight();
+    }
+  }
+
+  // ------------------------------------------------------------ progression
+  get core(): CoreDef {
+    return this.sandbox ? SANDBOX_CORE : coreDef(this.profile.core);
+  }
+  get features() {
+    return this.core.features;
+  }
+  caps(kind: NodeKind) {
+    return this.core.caps[kind];
+  }
+  /** Building kinds this Core can place, in hotkey order. */
+  placeableKinds(): NodeKind[] {
+    return NODE_KINDS.filter((k) => this.caps(k) > 0);
+  }
+  persist() {
+    if (this.sandbox) return;
+    saveProfile(this.profile);
+  }
+  go(screen: Screen) {
+    if (screen === 'landing') history.replaceState(null, '', '#landing');
+    else if (location.hash === '#landing') history.replaceState(null, '', location.pathname + location.search);
+    if (screen !== 'landing' && !loadProfile() && !this.sandbox) this.persist(); // "Play" creates the profile
+    this.screen = screen;
+    this.mode = screen === 'raid' ? 'raid' : 'editor';
+    this.ed.menu = null;
+    if (screen === 'home') this.accrueRevenue();
+    if (screen !== 'editor') {
+      this.ed.tool = { t: 'select' };
+      this.ed.selected = null;
+      this.ed.linkFrom = null;
+      this.ed.previewOn = false;
+      this.ed.preview = null;
+    }
+    this.toasts = [];
+    this.changed();
+  }
+  upgradeCore() {
+    const p = this.profile;
+    if (upgradeBlock(p)) return;
+    const next = (p.core + 1) as CoreLevel;
+    p.credits -= coreDef(next).upgradeCost;
+    p.core = next;
+    p.revealed = next;
+    this.reveal = next;
+    this.persist();
+    this.changed();
+  }
+  closeReveal() {
+    this.reveal = null;
+    this.changed();
+  }
+  /** Ghost ASNs raid your saved network while you're away (see overnight.ts). */
+  checkOvernight(force = 0) {
+    const p = this.profile;
+    const now = Date.now();
+    const n = force || (p.raidsPlayed > 0 ? overnightCount(p.lastOvernightAt, now) : 0);
+    p.lastOvernightAt = now;
+    for (let i = 0; i < n; i++) {
+      const raid = overnightRaid(p.home, p.core, (now ^ (i * 2654435761)) >>> 0, now - (n - i) * 60_000);
+      if (!raid) break;
+      p.credits += raid.credits;
+      p.overnight = [raid, ...p.overnight].slice(0, 6);
+      recordBattle({
+        id: raid.id, at: raid.at, role: 'defense', opponent: raid.attacker, title: 'Your network',
+        replay: raid.replay, tactic: raid.tactic,
+      });
+    }
+    // The playtest helper fast-forwards a whole night, revenue included.
+    if (force) this.accrueRevenue(8 * 3_600_000 * force);
+    this.persist();
+  }
+
+  // ------------------------------------------------------------ economy
+  /** Revenue per hour from your network right now (nothing while it has errors: no service, no pay). */
+  get incomeRate() {
+    return this.hasErrors ? 0 : incomePerHour(this.profile.home);
+  }
+  get storage() {
+    return storageCap(this.profile.home);
+  }
+  /** Bring uncollected revenue up to date (optionally pretending `extraMs` more passed). */
+  accrueRevenue(extraMs = 0) {
+    if (this.sandbox) return;
+    const rv = this.profile.revenue;
+    const now = Date.now();
+    const hours = (now - rv.at + extraMs) / 3_600_000;
+    rv.pending = Math.min(this.storage, rv.pending + Math.max(0, hours) * this.incomeRate);
+    rv.at = now;
+  }
+  collectRevenue() {
+    this.accrueRevenue();
+    const rv = this.profile.revenue;
+    const amount = Math.floor(rv.pending);
+    if (amount <= 0) return;
+    rv.pending -= amount;
+    this.profile.credits += amount;
+    this.persist();
+    this.toast(`Collected ₵${amount} in uptime revenue`, 'good');
+  }
+  /** Credits to place one `kind` (free in the sandbox). */
+  buildCost(kind: NodeKind) {
+    return this.sandbox ? 0 : BUILD_COST[kind];
+  }
+  /** Credits back for selling node `id` (none in the sandbox). */
+  refundFor(id: number) {
+    const n = this.node(id);
+    return !n || this.sandbox ? 0 : sellValue(n.kind, n.level);
+  }
+  markOvernightSeen() {
+    if (!this.profile.overnight.some((r) => !r.seen)) return;
+    for (const r of this.profile.overnight) r.seen = true;
+    this.persist();
   }
 
   // ------------------------------------------------------------ toasts
@@ -221,61 +383,101 @@ export class Game {
   private nextId(list: { id: number }[], min: number) {
     return Math.max(min, ...list.map((x) => x.id)) + 1;
   }
-  /** Record the current layout for undo, then mutate via `fn`. */
-  edit(fn: (l: Layout) => void, opts: { record?: boolean } = {}) {
+  /**
+   * Record the current layout for undo, then mutate via `fn`. `spent` is charged now (negative
+   * refunds), and undo/redo give it back or charge it again, so undo can't mint or eat credits.
+   */
+  edit(fn: (l: Layout) => void, opts: { record?: boolean; spent?: number } = {}) {
+    const spent = this.sandbox ? 0 : opts.spent ?? 0;
+    this.accrueRevenue(); // elapsed time earns at the rate from before this edit
     if (opts.record !== false) {
-      this.ed.undo.push(cloneLayout(this.ed.layout));
+      this.ed.undo.push({ layout: cloneLayout(this.ed.layout), spent });
       if (this.ed.undo.length > 200) this.ed.undo.shift();
       this.ed.redo = [];
     }
+    this.profile.credits -= spent;
     fn(this.ed.layout);
     this.revalidate();
+    this.saveHome();
     this.changed();
   }
+  /** Your network is the one layout that matters: every edit saves it. */
+  private saveHome() {
+    if (this.sandbox) return;
+    this.profile.home = cloneLayout(this.ed.layout);
+    this.persist();
+  }
   pushUndoSnapshot() {
-    this.ed.undo.push(cloneLayout(this.ed.layout));
+    this.ed.undo.push({ layout: cloneLayout(this.ed.layout), spent: 0 });
     this.ed.redo = [];
   }
   undo() {
-    const prev = this.ed.undo.pop();
+    const prev = this.ed.undo[this.ed.undo.length - 1];
     if (!prev) return;
-    this.ed.redo.push(cloneLayout(this.ed.layout));
-    this.ed.layout = prev;
+    // Undoing a sale takes its refund back: only possible if you still have it.
+    if (-prev.spent > this.profile.credits) {
+      this.toast(`Can’t undo: that sale’s ₵${-prev.spent} is already spent`, 'bad');
+      return;
+    }
+    this.ed.undo.pop();
+    this.accrueRevenue();
+    this.profile.credits += prev.spent;
+    this.ed.redo.push({ layout: cloneLayout(this.ed.layout), spent: prev.spent });
+    this.ed.layout = prev.layout;
     this.ed.selected = null;
+    this.ed.menu = null;
     this.revalidate();
+    this.saveHome();
     this.changed();
   }
   redo() {
-    const next = this.ed.redo.pop();
+    const next = this.ed.redo[this.ed.redo.length - 1];
     if (!next) return;
-    this.ed.undo.push(cloneLayout(this.ed.layout));
-    this.ed.layout = next;
+    if (next.spent > this.profile.credits) {
+      this.toast(`Can’t redo: needs ₵${next.spent}`, 'bad');
+      return;
+    }
+    this.ed.redo.pop();
+    this.accrueRevenue();
+    this.profile.credits -= next.spent;
+    this.ed.undo.push({ layout: cloneLayout(this.ed.layout), spent: next.spent });
+    this.ed.layout = next.layout;
     this.ed.selected = null;
+    this.ed.menu = null;
     this.revalidate();
+    this.saveHome();
     this.changed();
   }
   loadLayout(l: Layout, name: string) {
     this.pushUndoSnapshot();
+    this.ed.menu = null;
     this.ed.layout = cloneLayout(l);
     this.ed.name = name;
     this.ed.selected = null;
     this.ed.preview = null;
     this.revalidate();
+    this.saveHome();
     this.changed();
   }
   placeNode(kind: NodeKind, x: number, y: number): boolean {
-    if (this.count(kind) >= CAPS[kind]) {
-      this.toast(`${KIND_NAME[kind]} limit reached (${CAPS[kind]})`, 'bad');
+    if (this.count(kind) >= this.caps(kind)) {
+      this.toast(this.caps(kind) === 0 ? `${KIND_NAME[kind]} unlocks at a higher Core` : `${KIND_NAME[kind]} limit reached at this Core (${this.caps(kind)})`, 'bad');
       return false;
     }
     if (!this.canPlace(kind, x, y)) return false;
+    const cost = this.buildCost(kind);
+    if (cost > this.profile.credits) {
+      this.toast(`${KIND_NAME[kind]} costs ₵${cost}. Collect revenue or earn credits on the Map.`, 'bad');
+      return false;
+    }
     const id = this.nextId(this.ed.layout.nodes, 0);
     this.edit((l) => {
       l.nodes.push({
         id, kind, level: 1, x, y,
         ...(kind === 'firewall' ? { firewall: { deny: [], failMode: 'closed' as const } } : {}),
       });
-    });
+    }, { spent: cost });
+    if (cost > 0) this.toast(`${KIND_NAME[kind]} built · −₵${cost}`, 'info');
     this.ed.selected = { type: 'node', id };
     return true;
   }
@@ -303,15 +505,35 @@ export class Game {
   deleteSelection() {
     const sel = this.ed.selected;
     if (!sel) return;
-    this.edit((l) => {
-      if (sel.type === 'link') l.links = l.links.filter((x) => x.id !== sel.id);
-      else {
-        l.nodes = l.nodes.filter((x) => x.id !== sel.id);
-        l.links = l.links.filter((x) => x.a !== sel.id && x.b !== sel.id);
-      }
-    });
-    this.ed.selected = null;
+    this.remove(sel);
   }
+  /** Delete a cable, or sell a building (and its cables) for part of what it cost. */
+  remove(target: { type: 'node' | 'link'; id: number }) {
+    const refund = target.type === 'node' ? this.refundFor(target.id) : 0;
+    const label = target.type === 'node' ? `${KIND_NAME[this.node(target.id)?.kind ?? 'router']} ${target.id}` : '';
+    this.edit((l) => {
+      if (target.type === 'link') l.links = l.links.filter((x) => x.id !== target.id);
+      else {
+        l.nodes = l.nodes.filter((x) => x.id !== target.id);
+        l.links = l.links.filter((x) => x.a !== target.id && x.b !== target.id);
+      }
+    }, { spent: -refund });
+    if (refund > 0) this.toast(`Sold ${label} · +₵${refund}`, 'good');
+    if (this.ed.selected?.type === target.type && this.ed.selected.id === target.id) this.ed.selected = null;
+    this.ed.menu = null;
+  }
+  openMenu(x: number, y: number, target: ContextMenu['target']) {
+    this.ed.selected = target;
+    this.ed.tool = { t: 'select' };
+    this.ed.linkFrom = null;
+    this.ed.menu = { x, y, target };
+    this.changed();
+  }
+  closeMenu = () => {
+    if (!this.ed.menu) return;
+    this.ed.menu = null;
+    this.changed();
+  };
   setLinkCost(id: number, cost: number) {
     const c = Math.max(1, Math.min(100, Math.round(cost)));
     if (this.link(id)?.cost === c) return;
@@ -332,12 +554,26 @@ export class Game {
       x.tier = tier;
     });
   }
+  /** Credits to raise a building from its current level to `level` (lowering is free, with no refund). */
+  levelCost(id: number, level: 1 | 2 | 3): number {
+    const n = this.node(id);
+    if (!n || this.sandbox) return 0;
+    let cost = 0;
+    for (let lv = n.level + 1; lv <= level; lv++) cost += BUILDING_LEVEL_COST[lv as 2 | 3];
+    return cost;
+  }
   setNodeLevel(id: number, level: 1 | 2 | 3) {
+    if (level > this.core.maxLevel) return;
+    const cost = this.levelCost(id, level);
+    if (cost > this.profile.credits) {
+      this.toast(`Needs ₵${cost}. Earn credits on the Map.`, 'bad');
+      return;
+    }
     this.edit((l) => {
       const n = l.nodes.find((x) => x.id === id)!;
       n.level = level;
       if (n.firewall) n.firewall.deny = n.firewall.deny.slice(0, BAL.nodes.firewall.aclSlots[level - 1]);
-    });
+    }, { spent: cost });
   }
   setFirewall(id: number, cfg: FirewallConfig) {
     this.edit((l) => (l.nodes.find((x) => x.id === id)!.firewall = cfg));
@@ -347,7 +583,7 @@ export class Game {
   }
   runAutoCable() {
     this.edit((l) => {
-      const added = autoCable(l, BAL);
+      const added = autoCable(l, BAL, this.features.fiber);
       this.toast(added > 0 ? `Auto-Cable added ${added} link(s)` : 'Auto-Cable: nothing to add', 'info');
     });
   }
@@ -394,18 +630,23 @@ export class Game {
   }
 
   // ------------------------------------------------------------ raid
-  startRaid(army: Partial<Record<PayloadKind, number>>) {
-    if (this.hasErrors) {
+  /** Target layout for a raid context (a campaign network, or your own network on the range). */
+  private raidLayout(ctx: RaidCtx): Layout | null {
+    if (ctx.kind === 'campaign') return CAMPAIGN.find((c) => c.key === ctx.key)?.layout ?? null;
+    return this.ed.layout;
+  }
+  startRaid(army: Partial<Record<PayloadKind, number>>, ctx: RaidCtx = { kind: 'range' }) {
+    if (ctx.kind === 'range' && this.hasErrors) {
       this.toast('Fix the layout errors before attacking it', 'bad');
       return;
     }
-    const setup: RaidSetup = { simVersion: SIM_VERSION, balanceVersion: BAL.version, layout: cloneLayout(this.ed.layout), army, seed: 1 };
-    this.raid = this.newSession(setup, null);
-    this.mode = 'raid';
-    this.toasts = [];
-    this.changed();
+    const layout = this.raidLayout(ctx);
+    if (!layout) return;
+    const setup: RaidSetup = { simVersion: SIM_VERSION, balanceVersion: BAL.version, layout: cloneLayout(layout), army, seed: 1 };
+    this.raid = this.newSession(setup, null, ctx);
+    this.go('raid');
   }
-  private newSession(setup: RaidSetup, replay: RaidSession['replay']): RaidSession {
+  private newSession(setup: RaidSetup, replay: RaidSession['replay'], ctx: RaidCtx): RaidSession {
     const sim = createRaid(setup, BAL);
     return {
       setup,
@@ -424,18 +665,41 @@ export class Game {
       result: null,
       replay,
       hash: null,
+      ctx,
+      reward: null,
     };
   }
   beginAttack() {
     if (!this.raid || this.raid.phase !== 'scout') return;
     this.raid.phase = 'attack';
-    this.toast('Attack started — click a Border Router to deploy', 'info');
+    this.toast('Go: click a Border Router to send a squad', 'info');
   }
   exitRaid() {
+    const ctx = this.raid?.ctx;
     this.raid = null;
-    this.mode = 'editor';
-    this.toasts = [];
-    this.changed();
+    this.go(
+      this.sandbox ? 'editor'
+        : ctx?.kind === 'campaign' ? 'map'
+        : ctx?.kind === 'range' ? 'editor'
+        : ctx?.kind === 'saved' && ctx.from === 'log' ? 'log'
+        : 'home',
+    );
+  }
+  /** Pay out a finished campaign raid: first-time stars pay in full, repeats pay a little. */
+  private award(r: RaidSession) {
+    if (r.ctx.kind !== 'campaign' || r.replay || !r.result || this.sandbox) return;
+    const net = CAMPAIGN.find((c) => c.key === (r.ctx as { key: string }).key)!;
+    const p = this.profile;
+    const stars = r.result.stars.count;
+    const prevBest = p.best[net.key] ?? 0;
+    const per = coreDef(net.core).starCredits;
+    const fresh = Math.max(0, stars - prevBest);
+    const credits = fresh * per + Math.floor(((stars - fresh) * per * REPEAT_STAR_PCT) / 100);
+    p.best[net.key] = Math.max(prevBest, stars);
+    p.credits += credits;
+    p.raidsPlayed++;
+    r.reward = { stars, prevBest, credits, firstClear: prevBest === 0 && stars > 0 };
+    this.persist();
   }
   /** Squads still deployable (sim count minus inputs queued for the next tick). */
   armyLeft(kind: PayloadKind): number {
@@ -506,6 +770,15 @@ export class Game {
       r.phase = 'ended';
       r.result = raidResult(s);
       r.acc = 0;
+      this.award(r);
+      if (!r.replay && (r.ctx.kind === 'campaign' || r.ctx.kind === 'range')) {
+        const net = r.ctx.kind === 'campaign' ? CAMPAIGN.find((c) => c.key === (r.ctx as { key: string }).key) : null;
+        recordBattle({
+          id: `${Date.now()}-${r.ctx.kind}`, at: Date.now(), role: r.ctx.kind === 'campaign' ? 'attack' : 'test',
+          opponent: net ? `${net.num}. ${net.name}` : 'Your network', title: net?.name ?? 'Test attack',
+          replay: this.replayFile(r), credits: r.reward?.credits,
+        });
+      }
     }
     this.changed();
   }
@@ -522,25 +795,25 @@ export class Game {
           r.shots.push({ from: s.world.idx.get(e.from)!, unit: e.unit, until: now + 120 });
           break;
         case 'linkSaturated':
-          this.toast(`LINK ${e.link} SATURATED`, 'bad');
+          this.toast(`Cable ${e.link} flooded`, 'bad');
           break;
         case 'routingChanged':
-          this.toast(`ROUTING RECONVERGED (${e.links.length} link${e.links.length > 1 ? 's' : ''})`, 'info');
+          this.toast(`Routing changed around ${e.links.length} cable${e.links.length > 1 ? 's' : ''}`, 'info');
           break;
         case 'breach':
-          this.toast(`${this.nodeLabel(s, e.node)} BREACHED`, 'bad');
+          this.toast(`${this.nodeLabel(s, e.node)} cut off: went dark`, 'bad');
           break;
         case 'nodeDestroyed':
-          this.toast(`${this.nodeLabel(s, e.node)} DESTROYED`, 'bad');
+          this.toast(`${this.nodeLabel(s, e.node)} destroyed`, 'bad');
           break;
         case 'fwOverload':
-          this.toast(`${this.nodeLabel(s, e.node)} OVERLOADED`, 'info');
+          this.toast(`${this.nodeLabel(s, e.node)} swamped`, 'info');
           break;
         case 'fwReveal':
           r.traceroute.revealed.add(e.node);
           break;
         case 'star':
-          this.toast(e.which === 'sev1' ? 'SEV-1 — TOTAL OUTAGE' : e.which === 'sev2' ? 'SEV-2 — NOC DOWN' : 'SEV-3 — 50% OUTAGE', 'star');
+          this.toast(e.which === 'sev1' ? '★ Everything dark' : e.which === 'sev2' ? '★ The NOC went dark' : '★ Half the network dark', 'star');
           break;
         case 'end':
           this.toast(`Raid over (${e.reason})`, 'info');
@@ -554,7 +827,13 @@ export class Game {
   saveCurrentReplay() {
     const r = this.raid;
     if (!r || !r.result) return;
-    const file: ReplayFile = {
+    const file = this.replayFile(r);
+    saveReplay(file);
+    this.toast('Replay saved', 'good');
+    return file;
+  }
+  private replayFile(r: RaidSession): ReplayFile {
+    return {
       kind: 'peeringwar-replay',
       simVersion: SIM_VERSION,
       balanceVersion: BAL.version,
@@ -562,27 +841,22 @@ export class Game {
       inputs: r.inputs.filter((i) => i.tick < r.sim.tick),
       ticks: r.sim.tick,
       savedAt: new Date().toISOString(),
-      summary: `${r.result.stars.count}★ ${(r.result.outageBp / 100).toFixed(0)}% on ${this.ed.name}`,
+      summary: `${r.result!.stars.count}★ ${(r.result!.outageBp / 100).toFixed(0)}% on ${r.ctx.kind === 'campaign' ? CAMPAIGN.find((c) => c.key === (r.ctx as { key: string }).key)?.name : this.ed.name}`,
     };
-    saveReplay(file);
-    this.toast('Replay saved', 'good');
-    return file;
   }
-  openReplay(file: ReplayFile) {
+  openReplay(file: ReplayFile, ctx: RaidCtx = { kind: 'saved' }) {
     if (file.balanceVersion !== BAL.version) this.toast(`Replay was recorded on balance ${file.balanceVersion}; it may play differently`, 'bad');
     const byTick = new Map<number, Input[]>();
     for (const i of file.inputs) byTick.set(i.tick, [...(byTick.get(i.tick) ?? []), i]);
-    this.raid = this.newSession(file.setup, { file, byTick, totalTicks: file.ticks });
-    this.mode = 'raid';
-    this.toasts = [];
-    this.changed();
+    this.raid = this.newSession(file.setup, { file, byTick, totalTicks: file.ticks }, ctx);
+    this.go('raid');
   }
   /** Re-simulate the replay from tick 0 up to `tick` (cheap: < 100 ms for a whole raid). */
   seekReplay(tick: number) {
     const r = this.raid;
     if (!r || !r.replay) return;
     const replay = r.replay;
-    const fresh = this.newSession(r.setup, replay);
+    const fresh = this.newSession(r.setup, replay, r.ctx);
     fresh.speed = r.speed;
     fresh.paused = true;
     while (!fresh.sim.ended && fresh.sim.tick < tick) step(fresh.sim, replay.byTick.get(fresh.sim.tick) ?? []);
@@ -598,7 +872,7 @@ export class Game {
     const r = this.raid;
     if (!r) return;
     if (r.replay) this.seekReplay(0);
-    else this.startRaid(r.setup.army);
+    else this.startRaid(r.setup.army, r.ctx);
   }
 }
 
