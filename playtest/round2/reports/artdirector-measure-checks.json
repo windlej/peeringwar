@@ -1,0 +1,187 @@
+{
+  "run": "checks",
+  "at": "2026-12-04T06:48:00.226Z",
+  "steps": {
+    "mTopbar": {
+      "rows": [
+        {
+          "cls": "mark",
+          "x": 28,
+          "y": 5,
+          "w": 78,
+          "right": 106,
+          "text": "Peering War"
+        },
+        {
+          "cls": "spacer",
+          "x": 118,
+          "y": 36,
+          "w": 0,
+          "right": 118,
+          "text": ""
+        },
+        {
+          "cls": "chip",
+          "x": 130,
+          "y": 4,
+          "w": 118,
+          "right": 249,
+          "text": "₵ 4,800 credits"
+        },
+        {
+          "cls": "chip",
+          "x": 261,
+          "y": 15,
+          "w": 108,
+          "right": 368,
+          "text": "★ 14 stars"
+        },
+        {
+          "cls": "chip revenue ",
+          "x": 380,
+          "y": 4,
+          "w": 151,
+          "right": 531,
+          "text": "Collect ₵96 of 150"
+        },
+        {
+          "cls": "round",
+          "x": 543,
+          "y": 16,
+          "w": 22,
+          "right": 564,
+          "text": "?"
+        }
+      ],
+      "scrollW": 390
+    },
+    "mEditShortcut": "game.go(\"editor\") — the real Edit network button sits at x=-163",
+    "mEditor": {
+      "canvas": {
+        "x": 187,
+        "w": 390,
+        "right": 577
+      },
+      "panels": [
+        {
+          "cls": "panel left",
+          "x": 0,
+          "w": 187,
+          "right": 187
+        },
+        {
+          "cls": "stage",
+          "x": 187,
+          "w": 0,
+          "right": 187
+        },
+        {
+          "cls": "panel right",
+          "x": 187,
+          "w": 203,
+          "right": 390
+        },
+        {
+          "cls": "toasts",
+          "x": 78,
+          "w": 0,
+          "right": 78
+        }
+      ],
+      "scrollW": 390,
+      "done": {
+        "x": 463,
+        "y": 18,
+        "w": 71,
+        "right": 534,
+        "display": "flex"
+      }
+    },
+    "mScout": {
+      "hud": {
+        "x": 8,
+        "y": 8,
+        "w": 374,
+        "right": 382
+      },
+      "timer": "Auto-start in 0:30",
+      "timerRect": {
+        "x": 178,
+        "y": 58,
+        "w": 122,
+        "right": 300
+      },
+      "tray": {
+        "x": 8,
+        "y": 618,
+        "w": 374,
+        "right": 382
+      },
+      "scrollW": 390
+    },
+    "mAttack": {
+      "hud": {
+        "x": 8,
+        "y": 8,
+        "w": 374,
+        "right": 382
+      },
+      "timer": "Time left\n1:30",
+      "timerRect": {
+        "x": 220,
+        "y": 58,
+        "w": 38,
+        "right": 258
+      },
+      "tray": {
+        "x": 8,
+        "y": 581,
+        "w": 374,
+        "right": 382
+      },
+      "scrollW": 390
+    },
+    "help900": {
+      "modal": {
+        "y": 45,
+        "h": 810,
+        "bottom": 855
+      },
+      "scrollHeight": 934,
+      "clientHeight": 808,
+      "overflowY": "auto",
+      "gotIt": {
+        "y": 903,
+        "bottom": 946,
+        "visible": false
+      }
+    },
+    "help720": {
+      "modal": {
+        "y": 36,
+        "h": 648,
+        "bottom": 684
+      },
+      "scrollHeight": 934,
+      "clientHeight": 646,
+      "overflowY": "auto",
+      "gotIt": {
+        "y": 894,
+        "bottom": 937,
+        "visible": false
+      }
+    },
+    "logHoverShortcut": "game.checkOvernight(1) + game.go(\"log\") via window.__pw (hover-only check)",
+    "logHover": {
+      "rows": 1,
+      "bg": "rgb(14, 26, 45)",
+      "chevColor": "rgb(255, 197, 107)",
+      "expanded": "false",
+      "before": "rgba(0, 0, 0, 0)"
+    }
+  },
+  "errors": [],
+  "mobileErrors": [],
+  "helpErrors": [],
+  "hoverErrors": []
+}

@@ -1,0 +1,250 @@
+{
+  "run": "raid",
+  "at": "2026-12-04T06:44:01.161Z",
+  "steps": {
+    "scout": {
+      "payloadGroups": 1,
+      "payloadButtons": 1,
+      "legacyHotkeys": 0,
+      "tray": {
+        "x": 473.9,
+        "y": 705.5,
+        "w": 492.2,
+        "h": 178.5,
+        "right": 966.1
+      },
+      "timer": "Auto-start in 0:29",
+      "start": "Start now\n⏎",
+      "trace": {
+        "x": 633,
+        "y": 808.5,
+        "w": 151,
+        "h": 33,
+        "right": 784
+      },
+      "exit": {
+        "x": 806,
+        "y": 809.5,
+        "w": 143,
+        "h": 31,
+        "right": 949.1
+      },
+      "gapTraceExit": 22
+    },
+    "attack": {
+      "payloadGroups": 1,
+      "timer": "Time left\n1:30",
+      "trace": {
+        "x": 622.7,
+        "w": 151,
+        "right": 773.7
+      },
+      "danger": {
+        "x": 810.7,
+        "w": 78.7,
+        "right": 889.4
+      },
+      "exitStyle": {
+        "borderLeft": "1px",
+        "marginLeft": "14px"
+      },
+      "dangerStyle": {
+        "bg": "rgba(255, 155, 140, 0.08)",
+        "color": "rgb(255, 155, 140)",
+        "border": "rgba(255, 155, 140, 0.5)"
+      },
+      "gapDangerTrace": 37,
+      "backVisible": 1
+    },
+    "result0": {
+      "open": true,
+      "trayDisplay": "absent",
+      "trayButtons": 0,
+      "resultButtons": [
+        "Save replay",
+        "Attack again",
+        "Back to the Map"
+      ],
+      "visibleBackToMap": 1,
+      "payout": {
+        "text": "+₵27",
+        "font": "28px",
+        "color": "rgb(255, 197, 107)"
+      },
+      "stars": [
+        {
+          "on": true,
+          "font": "44px",
+          "color": "rgb(44, 58, 82)",
+          "animation": "star-pop",
+          "delay": "0.25s",
+          "opacity": "0.2",
+          "transform": "matrix(0.3, 0, 0, 0.3, 0, 0)"
+        },
+        {
+          "on": true,
+          "font": "44px",
+          "color": "rgb(44, 58, 82)",
+          "animation": "star-pop",
+          "delay": "0.53s",
+          "opacity": "0.2",
+          "transform": "matrix(0.3, 0, 0, 0.3, 0, 0)"
+        },
+        {
+          "on": true,
+          "font": "44px",
+          "color": "rgb(44, 58, 82)",
+          "animation": "star-pop",
+          "delay": "0.81s",
+          "opacity": "0.2",
+          "transform": "matrix(0.3, 0, 0, 0.3, 0, 0)"
+        }
+      ],
+      "title": "Total blackout",
+      "resultRect": {
+        "x": 430,
+        "y": 96,
+        "w": 580,
+        "h": 545,
+        "bottom": 641
+      },
+      "endLine": "100.0% dark · everything went dark at 0:46",
+      "rewardNote": "repeat clear · 15% pay",
+      "pacingTip": null
+    },
+    "result500": {
+      "open": true,
+      "trayDisplay": "absent",
+      "trayButtons": 0,
+      "resultButtons": [
+        "Save replay",
+        "Attack again",
+        "Back to the Map"
+      ],
+      "visibleBackToMap": 1,
+      "payout": {
+        "text": "+₵27",
+        "font": "28px",
+        "color": "rgb(255, 197, 107)"
+      },
+      "stars": [
+        {
+          "on": true,
+          "font": "44px",
+          "color": "rgb(255, 197, 107)",
+          "animation": "star-pop",
+          "delay": "0.25s",
+          "opacity": "1",
+          "transform": "matrix(1, 0, 0, 1, 0, 0)"
+        },
+        {
+          "on": true,
+          "font": "44px",
+          "color": "rgb(255, 197, 107)",
+          "animation": "star-pop",
+          "delay": "0.53s",
+          "opacity": "1",
+          "transform": "matrix(1, 0, 0, 1, 0, 0)"
+        },
+        {
+          "on": true,
+          "font": "44px",
+          "color": "rgb(255, 204, 108)",
+          "animation": "star-pop",
+          "delay": "0.81s",
+          "opacity": "1",
+          "transform": "matrix(1.25495, 0, 0, 1.25495, 0, 0)"
+        }
+      ],
+      "title": "Total blackout",
+      "resultRect": {
+        "x": 430,
+        "y": 96,
+        "w": 580,
+        "h": 545,
+        "bottom": 641
+      },
+      "endLine": "100.0% dark · everything went dark at 0:46",
+      "rewardNote": "repeat clear · 15% pay",
+      "pacingTip": null
+    },
+    "result1900": {
+      "open": true,
+      "trayDisplay": "absent",
+      "trayButtons": 0,
+      "resultButtons": [
+        "Save replay",
+        "Attack again",
+        "Back to the Map"
+      ],
+      "visibleBackToMap": 1,
+      "payout": {
+        "text": "+₵27",
+        "font": "28px",
+        "color": "rgb(255, 197, 107)"
+      },
+      "stars": [
+        {
+          "on": true,
+          "font": "44px",
+          "color": "rgb(255, 197, 107)",
+          "animation": "star-pop",
+          "delay": "0.25s",
+          "opacity": "1",
+          "transform": "matrix(1, 0, 0, 1, 0, 0)"
+        },
+        {
+          "on": true,
+          "font": "44px",
+          "color": "rgb(255, 197, 107)",
+          "animation": "star-pop",
+          "delay": "0.53s",
+          "opacity": "1",
+          "transform": "matrix(1, 0, 0, 1, 0, 0)"
+        },
+        {
+          "on": true,
+          "font": "44px",
+          "color": "rgb(255, 197, 107)",
+          "animation": "star-pop",
+          "delay": "0.81s",
+          "opacity": "1",
+          "transform": "matrix(1, 0, 0, 1, 0, 0)"
+        }
+      ],
+      "title": "Total blackout",
+      "resultRect": {
+        "x": 430,
+        "y": 96,
+        "w": 580,
+        "h": 545,
+        "bottom": 641
+      },
+      "endLine": "100.0% dark · everything went dark at 0:46",
+      "rewardNote": "repeat clear · 15% pay",
+      "pacingTip": null
+    },
+    "log": {
+      "rows": 1,
+      "firstRowH": 69,
+      "expanded": "false",
+      "chev": "›",
+      "chevColor": "rgb(215, 215, 214)",
+      "cursor": "pointer",
+      "tendencyCards": 2
+    },
+    "logOpen": {
+      "expanded": "true",
+      "detail": true,
+      "rows": 1,
+      "detailFacts": [
+        "SENT / 9 squads / 9 Ping · 1 unsent",
+        "FIRST MOVE / 0:05 / via west",
+        "FIRST DARK / 0:17 / NOC 1",
+        "BEST DEFENSE / None"
+      ]
+    }
+  },
+  "errors": [],
+  "browserErrors": []
+}

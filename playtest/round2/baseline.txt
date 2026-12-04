@@ -1,0 +1,19 @@
+commit: a24fd1b
+date: 2026-12-04T06:37:31Z
+status:
+?? playtest/round2/
+log:
+a24fd1b Fix playtest wave 4: B5 B7 B10 regressions and verification reports
+8fc72ce Fix playtest wave 3: A1 (partial) B7 B11 C5 C7 C15 (partial) C16 D2 D3 D7 D8 D10
+8e33161 Fix playtest wave 2: B3 B4 B5 B6 B10 C1 C4 C10 C11 C12 C18 D6
+db8549f Fix playtest wave 1: B1 B2 B8 B9 C2 C3 C6 C8 C9 C13 C14 C17 D4 D5
+4826bd3 Split raid and army panels for parallel fixes
+74b5d52 Baseline before playtest fixes: postmortem, battle log tweaks, playtest harness and reports
+
+end-of-run status:
+ M .gitignore
+ M README.md
+ M playtest/lib.mjs
+?? docs/DEPLOY_CLOUDFLARE.md
+?? playtest/round2/
+# .gitignore / README.md / docs/DEPLOY_CLOUDFLARE.md appeared during the run from outside the swarm (Cloudflare hosting docs); left untouched.

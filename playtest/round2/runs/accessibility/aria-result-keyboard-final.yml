@@ -1,0 +1,37 @@
+- banner:
+  - 'button "Peering War: back to the front page"': Peering War
+  - button "Help and controls": "?"
+- main:
+  - 'img "Defending network: 6 buildings (1 NOC, 1 Border Router, 1 Router, 2 Customer Hubs, 1 DNS Server), 5 cables. 6 of 6 dark, 100% of the network dark. 5 weak cables have no backup path."'
+  - 'heading "Raid: 1. Porch Light" [level=1]'
+  - text: Over 1. Porch Light
+  - timer: Time left 1:04
+  - text: 100% dark
+  - 'group "Stars: 3 of 3 earned"': ★ half dark ★ NOC dark ★ all dark
+  - dialog "Total blackout":
+    - paragraph: 1. Porch Light
+    - heading "Total blackout" [level=2]
+    - 'img "3 of 3 stars: half dark, NOC dark, all dark"': ★ ★ ★
+    - paragraph: +₵180 first clear
+    - paragraph: 100.0% dark · everything went dark at 0:27
+    - paragraph: Your swarm flooded the cable from Border Router 2 to Router 10. 5 buildings behind it were cut off for 10 seconds and went dark.
+    - paragraph: "Next: Two Doors, where the door you pick changes the path."
+    - heading "Attackers" [level=4]
+    - table:
+      - rowgroup:
+        - row "Ping Flood 20 sent 0 lost 4.7M dmg":
+          - cell "Ping Flood"
+          - cell "20 sent"
+          - cell "0 lost"
+          - cell "4.7M dmg"
+    - heading "Defenses" [level=4]
+    - table:
+      - rowgroup:
+        - row "None fired":
+          - cell "None fired"
+    - heading "Cut off and went dark" [level=4]
+    - paragraph: NOC 1 at 0:22 · Customer Hub 41 at 0:22 · Router 10 at 0:27 · Customer Hub 40 at 0:27 · DNS Server 60 at 0:27
+    - button "Save replay"
+    - button "Attack again"
+    - button "Back to the Map"
+  - status: "Routing changed around the Border Router 2–Router 10 cable Router 10 cut off: went dark Customer Hub 40 cut off: went dark DNS Server 60 cut off: went dark ★ Everything dark Raid over (total)"

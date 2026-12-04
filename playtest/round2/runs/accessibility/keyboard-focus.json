@@ -1,0 +1,869 @@
+{
+  "home": {
+    "focus": {
+      "tag": "H1",
+      "id": "core-h",
+      "cls": "",
+      "text": "Core 1Home Lab",
+      "inDialog": false,
+      "dialogLabel": null,
+      "inMain": true
+    },
+    "canvas": {
+      "role": "img",
+      "label": "Your network: 7 buildings (1 NOC, 2 Border Routers, 2 Routers, 1 Customer Hub, 1 DNS Server), 6 cables. 2 weak cables have no backup path.",
+      "tabIndex": -1
+    },
+    "ariaHasBoard": true,
+    "ariaHasStatusGroup": true,
+    "afterEditorFocus": {
+      "tag": "H1",
+      "id": "core-h",
+      "cls": "",
+      "text": "Core 1Home Lab",
+      "inDialog": false,
+      "dialogLabel": null,
+      "inMain": true
+    }
+  },
+  "helpTrigger": {
+    "found": {
+      "tag": "BUTTON",
+      "id": null,
+      "cls": "round",
+      "text": "Help and controls",
+      "inDialog": false,
+      "dialogLabel": null,
+      "inMain": false
+    },
+    "presses": 8,
+    "steps": [
+      {
+        "tag": "ASIDE",
+        "id": null,
+        "cls": "feed",
+        "text": "Global attack logSimulated547 raids in the last hourAS64686 Lowtide Fiber hit AS64799 Northern RelayPing swarm",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "Edit network",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "Battle log",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "The Map",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn primary huge",
+        "text": "Attack",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BODY",
+        "id": null,
+        "cls": "",
+        "text": "Peering War₵ 150 credits★ 0 stars+₵32/hof 150?Your network · AS64666Core 1Home Lab48 homes on 1 hub expect the",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "mark",
+        "text": "Peering War: back to the front page",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "round",
+        "text": "Help and controls",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": false
+      }
+    ]
+  },
+  "help": {
+    "openFocus": {
+      "tag": "BUTTON",
+      "id": null,
+      "cls": "btn primary",
+      "text": "Got it",
+      "inDialog": true,
+      "dialogLabel": "help-h",
+      "inMain": false
+    },
+    "open": true,
+    "tabs": [
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn primary",
+        "text": "Got it",
+        "inDialog": true,
+        "dialogLabel": "help-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn primary",
+        "text": "Got it",
+        "inDialog": true,
+        "dialogLabel": "help-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn primary",
+        "text": "Got it",
+        "inDialog": true,
+        "dialogLabel": "help-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn primary",
+        "text": "Got it",
+        "inDialog": true,
+        "dialogLabel": "help-h",
+        "inMain": false
+      }
+    ],
+    "allInside": true,
+    "afterEscape": {
+      "focus": {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "round",
+        "text": "Help and controls",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": false
+      },
+      "open": false
+    }
+  },
+  "editorEnter": {
+    "found": {
+      "tag": "BUTTON",
+      "id": null,
+      "cls": "btn secondary",
+      "text": "Edit network",
+      "inDialog": false,
+      "dialogLabel": null,
+      "inMain": true
+    },
+    "presses": 3,
+    "steps": [
+      {
+        "tag": "SECTION",
+        "id": null,
+        "cls": "home-core",
+        "text": "Your network · AS64666Core 1Home Lab48 homes on 1 hub expect the lights to stay on.Next: Core 2 · SOHO0 of 5 s",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "ASIDE",
+        "id": null,
+        "cls": "feed",
+        "text": "Global attack logSimulated547 raids in the last hourAS64686 Lowtide Fiber hit AS64799 Northern RelayPing swarm",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "Edit network",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      }
+    ]
+  },
+  "editor": {
+    "focus": {
+      "tag": "MAIN",
+      "id": null,
+      "cls": "",
+      "text": "BuildSelectCableCopper cables only. Fiber arrives at Core 3.NOC0 leftBorder Router0 left · ₵80Router1 left · ₵",
+      "inDialog": false,
+      "dialogLabel": null,
+      "inMain": true
+    },
+    "tabs": [
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "on",
+        "text": "Select",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "",
+        "text": "Cable",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "kind  spent",
+        "text": "NOC0 left",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "kind  spent",
+        "text": "Border Router0 left · ₵80",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "kind  ",
+        "text": "Router1 left · ₵30",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "kind  ",
+        "text": "Firewall1 left · ₵60",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "kind  ",
+        "text": "IDS Sensor1 left · ₵60",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "kind locked",
+        "text": "Rate LimiterCore 4",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "kind  ",
+        "text": "Customer Hub1 left · ₵50",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      }
+    ],
+    "tabMoved": true,
+    "canvas": {
+      "role": "img",
+      "label": "Network being edited: 7 buildings (1 NOC, 2 Border Routers, 2 Routers, 1 Customer Hub, 1 DNS Server), 6 cables. 2 weak cables have no backup path.",
+      "tabIndex": -1,
+      "rect": {
+        "x": 272,
+        "y": 72,
+        "w": 872,
+        "h": 828
+      }
+    },
+    "ariaHasBoard": true
+  },
+  "mapEnter": {
+    "found": {
+      "tag": "BUTTON",
+      "id": null,
+      "cls": "btn secondary",
+      "text": "The Map",
+      "inDialog": false,
+      "dialogLabel": null,
+      "inMain": true
+    },
+    "presses": 4,
+    "steps": [
+      {
+        "tag": "ASIDE",
+        "id": null,
+        "cls": "feed",
+        "text": "Global attack logSimulated547 raids in the last hourAS64533 Saltmarsh ISP hit AS65483 Pinecone PeeringAmplifie",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "Edit network",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "Battle log",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "The Map",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      }
+    ]
+  },
+  "map": {
+    "focus": {
+      "tag": "H1",
+      "id": null,
+      "cls": "",
+      "text": "The Map",
+      "inDialog": false,
+      "dialogLabel": null,
+      "inMain": true
+    },
+    "ariaH1": true,
+    "ariaBadge": false,
+    "toPorch": {
+      "found": {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "net-card",
+        "text": "1. Porch Light: Click a border to send traffic in. Best 0 of 3 stars.",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      "presses": 1,
+      "steps": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "cls": "net-card",
+          "text": "1. Porch Light: Click a border to send traffic in. Best 0 of 3 stars.",
+          "inDialog": false,
+          "dialogLabel": null,
+          "inMain": true
+        }
+      ]
+    }
+  },
+  "army": {
+    "focus": {
+      "tag": "BUTTON",
+      "id": null,
+      "cls": "",
+      "text": "Fewer Ping Flood",
+      "inDialog": true,
+      "dialogLabel": "army-h",
+      "inMain": false
+    },
+    "open": "map",
+    "tabs": [
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "Cancel",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn primary",
+        "text": "Start raid",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "",
+        "text": "Fewer Ping Flood",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "Cancel",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn primary",
+        "text": "Start raid",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "",
+        "text": "Fewer Ping Flood",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "Cancel",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn primary",
+        "text": "Start raid",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "",
+        "text": "Fewer Ping Flood",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "Cancel",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn primary",
+        "text": "Start raid",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "",
+        "text": "Fewer Ping Flood",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "Cancel",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn primary",
+        "text": "Start raid",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "",
+        "text": "Fewer Ping Flood",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "Cancel",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn primary",
+        "text": "Start raid",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "",
+        "text": "Fewer Ping Flood",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "Cancel",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn primary",
+        "text": "Start raid",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "",
+        "text": "Fewer Ping Flood",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "Cancel",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn primary",
+        "text": "Start raid",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "",
+        "text": "Fewer Ping Flood",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn secondary",
+        "text": "Cancel",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      }
+    ],
+    "allInside": true,
+    "escapedTo": [],
+    "afterEscape": {
+      "screen": "map",
+      "dialogOpen": false,
+      "focus": {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "net-card",
+        "text": "1. Porch Light: Click a border to send traffic in. Best 0 of 3 stars.",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      }
+    },
+    "toStart": {
+      "found": {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn primary",
+        "text": "Start raid",
+        "inDialog": true,
+        "dialogLabel": "army-h",
+        "inMain": false
+      },
+      "presses": 2,
+      "steps": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "cls": "btn secondary",
+          "text": "Cancel",
+          "inDialog": true,
+          "dialogLabel": "army-h",
+          "inMain": false
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "cls": "btn primary",
+          "text": "Start raid",
+          "inDialog": true,
+          "dialogLabel": "army-h",
+          "inMain": false
+        }
+      ]
+    }
+  },
+  "raid": {
+    "focus": {
+      "tag": "H1",
+      "id": null,
+      "cls": "sr-only",
+      "text": "Raid: 1. Porch Light",
+      "inDialog": false,
+      "dialogLabel": null,
+      "inMain": true
+    },
+    "phase": "scout",
+    "ariaHasBoard": true,
+    "ariaHasBorderList": true,
+    "ariaHasH1": true,
+    "afterEnter": {
+      "phase": "attack",
+      "focus": {
+        "tag": "H1",
+        "id": null,
+        "cls": "sr-only",
+        "text": "Raid: 1. Porch Light",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      }
+    },
+    "toBorder": {
+      "found": {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn tool sm border-btn ",
+        "text": "Border Router 2 · left",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      "presses": 2,
+      "steps": [
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "cls": "pay on",
+          "text": "Ping Flood ×41",
+          "inDialog": false,
+          "dialogLabel": null,
+          "inMain": true
+        },
+        {
+          "tag": "BUTTON",
+          "id": null,
+          "cls": "btn tool sm border-btn ",
+          "text": "Border Router 2 · left",
+          "inDialog": false,
+          "dialogLabel": null,
+          "inMain": true
+        }
+      ]
+    },
+    "deploys": [
+      {
+        "n": 1,
+        "left": {
+          "ping": 3,
+          "syn": 0,
+          "amp": 0
+        },
+        "stars": 0,
+        "phase": "attack",
+        "focus": "Border Router 2 · left"
+      },
+      {
+        "n": 2,
+        "left": {
+          "ping": 2,
+          "syn": 0,
+          "amp": 0
+        },
+        "stars": 0,
+        "phase": "attack",
+        "focus": "Border Router 2 · left"
+      },
+      {
+        "n": 3,
+        "left": {
+          "ping": 1,
+          "syn": 0,
+          "amp": 0
+        },
+        "stars": 0,
+        "phase": "attack",
+        "focus": "Border Router 2 · left"
+      },
+      {
+        "n": 4,
+        "left": {
+          "ping": 0,
+          "syn": 0,
+          "amp": 0
+        },
+        "stars": 0,
+        "phase": "attack",
+        "focus": "Border Router 2 · left"
+      }
+    ],
+    "deployCount": 4,
+    "focusHeldOnBorder": true
+  },
+  "result": {
+    "phase": "attack",
+    "focus": {
+      "tag": "BUTTON",
+      "id": null,
+      "cls": "btn tool sm border-btn ",
+      "text": "Border Router 2 · left",
+      "inDialog": false,
+      "dialogLabel": null,
+      "inMain": true
+    },
+    "ariaHasTitle": false,
+    "tabs": [
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn tool",
+        "text": "Pause Space",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn tool",
+        "text": "1× F",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn tool danger",
+        "text": "End raid",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      },
+      {
+        "tag": "BUTTON",
+        "id": null,
+        "cls": "btn tool",
+        "text": "Back to the Map",
+        "inDialog": false,
+        "dialogLabel": null,
+        "inMain": true
+      }
+    ]
+  },
+  "final": {
+    "screen": "raid",
+    "focus": {
+      "tag": "BUTTON",
+      "id": null,
+      "cls": "btn primary",
+      "text": "Keep raiding",
+      "inDialog": true,
+      "dialogLabel": "abandon-title",
+      "inMain": true
+    }
+  },
+  "errors": "No console errors, page errors, or failed requests were captured."
+}

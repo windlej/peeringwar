@@ -1,0 +1,47 @@
+- banner:
+  - 'button "Peering War: back to the front page"': Peering War
+  - text: The Map ₵ 150 credits ★ 0 stars
+  - button "Help and controls": "?"
+- main:
+  - 'img "Your network: 7 buildings (1 NOC, 2 Border Routers, 2 Routers, 1 Customer Hub, 1 DNS Server), 6 cables. 2 weak cables have no backup path."'
+  - paragraph: Single player · 15 networks
+  - heading "The Map" [level=1]
+  - paragraph: Each network teaches one idea. Stars from your current chapter unlock the next Core. New stars pay in full; a repeat clear pays 15%.
+  - region "Home Lab":
+    - paragraph: Core 1
+    - heading "Home Lab" [level=2]
+    - paragraph: You are here
+    - paragraph: 0 of 9 stars · Core 2 needs 5★ + ₵250 · 5 more stars to go
+    - 'button "1. Porch Light: Click a border to send traffic in. Best 0 of 3 stars."': 01 Porch Light Click a border to send traffic in.
+    - 'button "2. Two Doors: Where you enter decides where you go. Best 0 of 3 stars."': 02 Two Doors Where you enter decides where you go.
+    - 'button "3. Night Watch: An IDS sensor can only shoot one thing at a time. Best 0 of 3 stars."': 03 Night Watch An IDS sensor can only shoot one thing at a time.
+  - region "SOHO":
+    - paragraph: Core 2
+    - heading "SOHO" [level=2]
+    - paragraph: Reach Core 2 to open
+    - 'button "4. Closed Door: Break the only gate and everything behind it goes dark. Best 0 of 3 stars. Locked: unlocks at Core 2." [disabled]': 04 Closed Door Break the only gate and everything behind it goes dark.
+    - 'button "5. Knock First: Open the gate, then send the crowd. Best 0 of 3 stars. Locked: unlocks at Core 2." [disabled]': 05 Knock First Open the gate, then send the crowd.
+    - 'button "6. Hidden Rules: Rules are hidden until you trace them. Best 0 of 3 stars. Locked: unlocks at Core 2." [disabled]': 06 Hidden Rules Rules are hidden until you trace them.
+  - region "Small ISP":
+    - paragraph: Core 3
+    - heading "Small ISP" [level=2]
+    - paragraph: Reach Core 3 to open
+    - 'button "7. Star: A cable with no backup is a weak point. Best 0 of 3 stars. Locked: unlocks at Core 3." [disabled]': 07 Star A cable with no backup is a weak point.
+    - 'button "8. Ring: Redundancy shrugs off a cut cable. Best 0 of 3 stars. Locked: unlocks at Core 3." [disabled]': 08 Ring Redundancy shrugs off a cut cable.
+    - 'button "9. Maze: Link costs drag your traffic past the sensors. Best 0 of 3 stars. Locked: unlocks at Core 3." [disabled]': 09 Maze Link costs drag your traffic past the sensors.
+  - region "Regional ISP":
+    - paragraph: Core 4
+    - heading "Regional ISP" [level=2]
+    - paragraph: Reach Core 4 to open
+    - 'button "10. Speed Bump: A Rate Limiter slows and grinds whatever passes it. Best 0 of 3 stars. Locked: unlocks at Core 4." [disabled]': 10 Speed Bump A Rate Limiter slows and grinds whatever passes it.
+    - 'button "11. ECMP Split: Equal-cost paths split a swarm in two. Best 0 of 3 stars. Locked: unlocks at Core 4." [disabled]': 11 ECMP Split Equal-cost paths split a swarm in two.
+    - 'button "12. Two Fronts: Split your army so no defense sees all of it. Best 0 of 3 stars. Locked: unlocks at Core 4." [disabled]': 12 Two Fronts Split your army so no defense sees all of it.
+  - region "Metro Carrier":
+    - paragraph: Core 5
+    - heading "Metro Carrier" [level=2]
+    - paragraph: Reach Core 5 to open
+    - 'button "13. Fortress: Fail-closed gates cut off what’s behind them. Best 0 of 3 stars. Locked: unlocks at Core 5." [disabled]': 13 Fortress Fail-closed gates cut off what’s behind them.
+    - 'button "14. Fail Open: Overload a fail-open gate and walk through. Best 0 of 3 stars. Locked: unlocks at Core 5." [disabled]': 14 Fail Open Overload a fail-open gate and walk through.
+    - 'button "15. Backbone: Everything at once. Best 0 of 3 stars. Locked: unlocks at Core 5." [disabled]': 15 Backbone Everything at once.
+  - button "Back to your network"
+  - status

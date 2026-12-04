@@ -1,0 +1,68 @@
+- banner:
+  - 'button "Peering War: back to the front page"': Peering War
+  - text: Editing your network ₵ 150 credits ★ 0 stars
+  - button "Done"
+  - button "Help and controls": "?"
+- main:
+  - heading "Build" [level=3]
+  - button "Select"
+  - button "Cable"
+  - paragraph: Copper cables only. Fiber arrives at Core 3.
+  - button "NOC 0 left" [disabled]:
+    - text: NOC
+    - emphasis: 0 left
+  - button "Border Router 0 left · ₵80" [disabled]:
+    - text: Border Router
+    - emphasis: 0 left · ₵80
+  - button "Router 1 left · ₵30":
+    - text: Router
+    - emphasis: 1 left · ₵30
+  - button "Firewall 1 left · ₵60":
+    - text: Firewall
+    - emphasis: 1 left · ₵60
+  - button "IDS Sensor 1 left · ₵60":
+    - text: IDS Sensor
+    - emphasis: 1 left · ₵60
+  - button "Rate Limiter Core 4" [disabled]:
+    - text: Rate Limiter
+    - emphasis: Core 4
+  - button "Customer Hub 1 left · ₵50":
+    - text: Customer Hub
+    - emphasis: 1 left · ₵50
+  - button "Credit Vault Core 2" [disabled]:
+    - text: Credit Vault
+    - emphasis: Core 2
+  - button "DNS Server 0 left · ₵50" [disabled]:
+    - text: DNS Server
+    - emphasis: 0 left · ₵50
+  - tooltip "Customer Hub Your customers. They pay the most, and they’re what attackers want to turn dark. Health 500 Cables 1 Forwards traffic No Counts toward outage ×3 Costs ₵50 · earns ₵10/h 1 of 2 left at this Core · hotkey 6":
+    - text: Customer Hub
+    - paragraph: Your customers. They pay the most, and they’re what attackers want to turn dark.
+    - term: Health
+    - definition: "500"
+    - term: Cables
+    - definition: "1"
+    - term: Forwards traffic
+    - definition: "No"
+    - term: Counts toward outage
+    - definition: ×3
+    - paragraph: Costs ₵50 · earns ₵10/h
+    - paragraph: 1 of 2 left at this Core · hotkey 6
+  - paragraph: Hover a building to learn about it. Right-click one on the map to edit it.
+  - button "Auto-Cable"
+  - heading "Share" [level=3]
+  - paragraph: Send your layout to a friend. Multiplayer will use the same file.
+  - button "Export network"
+  - heading "Saved replays" [level=3]
+  - paragraph: Finish a raid and save it to see it here.
+  - list
+  - button "Import replay"
+  - 'img "Network being edited: 7 buildings (1 NOC, 2 Border Routers, 2 Routers, 1 Customer Hub, 1 DNS Server), 6 cables. 2 weak cables have no backup path."'
+  - button "Test-attack your network"
+  - paragraph: "Free. No stars, no credits: just see what breaks."
+  - heading "Inspector" [level=3]
+  - paragraph: Select a building or cable, or right-click one for its menu. Drag to move. L draws cables.
+  - heading "Checks" [level=3]
+  - paragraph: No problems to fix.
+  - list
+  - status

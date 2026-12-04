@@ -16,8 +16,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-export const SHOTS = path.join(HERE, 'shots');
-export const REPORTS = path.join(HERE, 'reports');
+export const SHOTS = process.env.PW_SHOTS_DIR ? path.resolve(process.env.PW_SHOTS_DIR) : path.join(HERE, 'shots');
+export const REPORTS = process.env.PW_REPORTS_DIR ? path.resolve(process.env.PW_REPORTS_DIR) : path.join(HERE, 'reports');
 export const BASE = process.env.PW_BASE ?? 'http://localhost:5199';
 
 export const NODE_SIZE = { noc: 4, border: 3, router: 2, firewall: 2, ids: 2, ratelimiter: 2, hub: 2, vault: 2, dns: 2 };

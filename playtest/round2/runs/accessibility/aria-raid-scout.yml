@@ -1,0 +1,21 @@
+- banner:
+  - 'button "Peering War: back to the front page"': Peering War
+  - button "Help and controls": "?"
+- main:
+  - 'img "Defending network: 6 buildings (1 NOC, 1 Border Router, 1 Router, 2 Customer Hubs, 1 DNS Server), 5 cables. 0 of 6 dark, 0% of the network dark. 5 weak cables have no backup path."'
+  - 'heading "Raid: 1. Porch Light" [level=1]'
+  - text: Scouting 1. Porch Light
+  - timer: Auto-start in 0:30
+  - text: 0% dark
+  - 'group "Stars: 0 of 3 earned"': ★ half dark ★ NOC dark ★ all dark
+  - radiogroup "Payload to send":
+    - radio "Ping Flood ×4 hotkey 1" [checked]:
+      - text: Ping Flood
+      - emphasis: ×4
+      - text: "1"
+  - group "Preview from a Border Router":
+    - button "Border Router 2 · left"
+  - button "Start now ⏎"
+  - button "Back to the Map"
+  - paragraph: "Scouting: click a Border Router to see where each payload would go."
+  - status

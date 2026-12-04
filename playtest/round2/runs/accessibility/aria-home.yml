@@ -1,0 +1,45 @@
+- banner:
+  - 'button "Peering War: back to the front page"': Peering War
+  - text: ₵ 150 credits ★ 0 stars
+  - button "+₵32/h of 150" [disabled]
+  - button "Help and controls": "?"
+- main:
+  - 'img "Your network: 7 buildings (1 NOC, 2 Border Routers, 2 Routers, 1 Customer Hub, 1 DNS Server), 6 cables. 2 weak cables have no backup path."'
+  - region "Core 1 Home Lab":
+    - paragraph: Your network · AS64666
+    - heading "Core 1 Home Lab" [level=1]
+    - paragraph: 48 homes on 1 hub expect the lights to stay on.
+    - paragraph: "Next: Core 2 · SOHO"
+    - img "0 of 5 stars"
+    - paragraph: 0 of 5 stars from the Home Lab chapter · 5 to go
+    - button "Upgrade to Core 2 · 5★ + ₵250" [disabled]
+    - paragraph: Earn 5 more stars on the Map, and have ₵250 (you have ₵150).
+    - paragraph: Core 2 adds
+    - list:
+      - listitem: SYN Flood Breaks firewalls five times faster
+      - listitem: Firewall rules Choose what each gate blocks
+      - listitem: Traceroute Reveal hidden rules on one path
+      - listitem: Level 2 buildings More health and damage
+  - complementary "A quiet night so far":
+    - paragraph: Overnight
+    - heading "A quiet night so far" [level=2]
+    - paragraph: Win your first raid on the Map and other networks start to notice yours.
+  - complementary "547 raids in the last hour":
+    - paragraph: Global attack logSimulated
+    - heading "547 raids in the last hour" [level=2]
+    - list:
+      - listitem: AS64686 Lowtide Fiber hit AS64799 Northern Relay Ping swarm · 8s ago ★ 76%
+      - listitem: AS65012 Rustbelt Metro hit AS65382 Owl Hollow Broadband Every-border rush · 14s ago ★★ 69%
+      - listitem: AS65338 Saltmarsh ISP hit AS64966 Driftwood Access SYN, then Pings · 21s ago ★ 79%
+      - listitem: AS65492 Lowtide Fiber hit AS65281 Copperhead Net Slow bleed · 30s ago ★★ 59%
+      - listitem: AS64818 Rustbelt Metro hit AS64865 Tin Can Telephony Amplifier on a weak cable · 36s ago ★ 72%
+      - listitem: AS65144 Saltmarsh ISP hit AS65448 Quietwater Labs Ping swarm · 43s ago ★★ 62%
+      - listitem: AS65297 Lowtide Fiber hit AS64764 Gridlock Carrier Amplifiers, then Pings · 48s ago ★ 65%
+  - group "Network status": 100% Lights on 48 Homes served
+  - paragraph: Revenue stored ₵0 of ₵150 · fills in 4.7 h
+  - paragraph: "Next on the Map: Porch Light · Click a border to send traffic in."
+  - button "Edit network"
+  - button "Battle log"
+  - button "The Map"
+  - button "Attack"
+  - status

@@ -1,0 +1,12 @@
+
+=== C9 BACKUP CONTENTS ===
+{"key":"pw.profile.v1.corrupt-1796366944395","value":"{bad","main":null}
+
+=== HELP+ARMY OPEN ===
+{"helpOpen":true,"dialogs":2,"active":"Got it"}
+
+=== AFTER ESC (HELP ONLY) ===
+{"helpOpen":false,"dialogs":1,"active":"Use suggested army"}
+
+=== ERRORS ===
+"No console errors, page errors, or failed requests were captured."

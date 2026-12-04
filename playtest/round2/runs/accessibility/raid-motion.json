@@ -1,0 +1,138 @@
+{
+  "keyboardHomeFocus": {
+    "tag": "H1",
+    "text": "Core 1Home Lab",
+    "inDialog": false
+  },
+  "keyboardMapFocus": {
+    "tag": "H1",
+    "text": "The Map",
+    "inDialog": false
+  },
+  "keyboardArmyFocus": {
+    "tag": "BUTTON",
+    "text": "Fewer Ping Flood",
+    "inDialog": true
+  },
+  "keyboardArmyToStart": 2,
+  "keyboardScoutFocus": {
+    "tag": "H1",
+    "text": "Raid: 1. Porch Light",
+    "inDialog": false
+  },
+  "keyboardAttackFocus": {
+    "tag": "H1",
+    "text": "Raid: 1. Porch Light",
+    "inDialog": false
+  },
+  "keyboardSpeed": 4,
+  "keyboardBorder": {
+    "tag": "BUTTON",
+    "text": "Border Router 2 · left",
+    "inDialog": false
+  },
+  "keyboardDeploys": [
+    {
+      "n": 1,
+      "left": 3,
+      "stars": 0,
+      "phase": "attack",
+      "focus": "Border Router 2 · left"
+    },
+    {
+      "n": 2,
+      "left": 2,
+      "stars": 0,
+      "phase": "attack",
+      "focus": "Border Router 2 · left"
+    },
+    {
+      "n": 3,
+      "left": 1,
+      "stars": 0,
+      "phase": "attack",
+      "focus": "Border Router 2 · left"
+    },
+    {
+      "n": 4,
+      "left": 0,
+      "stars": 0,
+      "phase": "attack",
+      "focus": "Border Router 2 · left"
+    }
+  ],
+  "keyboardResult": {
+    "phase": "ended",
+    "stars": 3,
+    "outage": 100,
+    "endReason": "total",
+    "focus": {
+      "tag": "H2",
+      "text": "Total blackout",
+      "inDialog": true
+    },
+    "resultOpen": true,
+    "ariaTitle": true,
+    "toBack": 3,
+    "tabPath": [
+      "Save replay",
+      "Attack again",
+      "Back to the Map"
+    ]
+  },
+  "keyboardFinal": {
+    "screen": "map",
+    "focus": {
+      "tag": "H1",
+      "text": "The Map",
+      "inDialog": false
+    }
+  },
+  "keyboardErrors": "No console errors, page errors, or failed requests were captured.",
+  "motionClean": {
+    "reduce": {
+      "paused": true,
+      "hashes": [
+        "47e0e5274b01de38",
+        "47e0e5274b01de38",
+        "47e0e5274b01de38"
+      ],
+      "identical01": true,
+      "identical12": true,
+      "diffBytes01": 0,
+      "diffBytes12": 0,
+      "sizes": [
+        84077,
+        84077,
+        84077
+      ],
+      "errors": "No console errors, page errors, or failed requests were captured.",
+      "state": {
+        "phase": "attack",
+        "tick": 5
+      }
+    },
+    "no-preference": {
+      "paused": true,
+      "hashes": [
+        "47e0e5274b01de38",
+        "47e0e5274b01de38",
+        "47e0e5274b01de38"
+      ],
+      "identical01": true,
+      "identical12": true,
+      "diffBytes01": 0,
+      "diffBytes12": 0,
+      "sizes": [
+        84077,
+        84077,
+        84077
+      ],
+      "errors": "No console errors, page errors, or failed requests were captured.",
+      "state": {
+        "phase": "attack",
+        "tick": 5
+      }
+    }
+  }
+}

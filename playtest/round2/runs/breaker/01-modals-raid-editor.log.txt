@@ -1,0 +1,36 @@
+
+=== B1 ARMY OPEN + 25 TABS ===
+{"armyOpen":{"state":{"screen":"map","credits":10000,"core":5,"toasts":[],"helpOpen":false,"resultOpen":false,"raid":null,"dialogs":1},"focus":{"tag":"BUTTON","id":null,"text":"Use suggested army","inDialog":true,"dialogLabel":"army-h"}},"outsideTabs":0,"uniqueTargets":["−","Cancel","Start raid","Use suggested army"]}
+
+=== B1 ESC ONCE ===
+{"state":{"screen":"map","credits":10000,"core":5,"toasts":[],"helpOpen":false,"resultOpen":false,"raid":null,"dialogs":0},"focus":{"tag":"BUTTON","id":null,"text":"01 Porch Light Click a border to send traffic in. repea","inDialog":false,"dialogLabel":null}}
+
+=== B1 DOUBLE ESC ===
+{"state":{"screen":"home","credits":10000,"core":5,"toasts":[],"helpOpen":false,"resultOpen":false,"raid":null,"dialogs":0},"focus":{"tag":"H1","id":"core-h","text":"Core 5 Metro Carrier","inDialog":false,"dialogLabel":null}}
+
+=== B1 RESULT FOCUS ===
+{"state":{"screen":"raid","credits":10000,"core":5,"toasts":["Go: click a Border Router to send a squad","Raid over (surrender)"],"helpOpen":false,"resultOpen":true,"raid":{"phase":"ended","tick":10,"paused":false,"speed":1,"result":{"stars":0,"outagePct":0,"endReason":"surrender","ticks":10}},"dialogs":1},"focus":{"tag":"H2","id":"result-h","text":"The lights stayed on","inDialog":true,"dialogLabel":"result-h"}}
+
+=== B2 HELP OVER ATTACK: F / SPACE ===
+{"helpAttackOpen":{"state":{"screen":"raid","credits":10000,"core":5,"toasts":["Go: click a Border Router to send a squad"],"helpOpen":true,"resultOpen":false,"raid":{"phase":"attack","tick":15,"paused":false,"speed":1,"result":null},"dialogs":1},"focus":{"tag":"BUTTON","id":null,"text":"Got it","inDialog":true,"dialogLabel":"help-h"}},"speedBefore":1,"afterF":{"speed":1,"paused":false,"helpOpen":true},"afterSpace":{"state":{"screen":"raid","credits":10000,"core":5,"toasts":["Go: click a Border Router to send a squad"],"helpOpen":false,"resultOpen":false,"raid":{"phase":"attack","tick":23,"paused":false,"speed":1,"result":null},"dialogs":0},"focus":{"tag":"MAIN","id":null,"text":"Raid: 1. Porch Light ATTACK 1. Porch Light Time left 1:","inDialog":false,"dialogLabel":null}}}
+
+=== B2 ESC ONCE OVER ATTACK ===
+{"state":{"screen":"raid","credits":10000,"core":5,"toasts":["Go: click a Border Router to send a squad","Routing changed around the Border Router 2–Router 10 cable"],"helpOpen":false,"resultOpen":false,"raid":{"phase":"attack","tick":32,"paused":false,"speed":1,"result":null},"dialogs":0},"focus":{"tag":"MAIN","id":null,"text":"Raid: 1. Porch Light ATTACK 1. Porch Light Time left 1:","inDialog":false,"dialogLabel":null}}
+
+=== B3 ABANDON FLOW ===
+{"confirmOpen":{"state":{"screen":"raid","credits":10000,"core":5,"toasts":["Routing changed around the Border Router 2–Router 10 cable"],"helpOpen":false,"resultOpen":false,"raid":{"phase":"attack","tick":41,"paused":true,"speed":1,"result":null},"dialogs":1},"dialogText":"Abandon this raid? It counts as a loss. The raid stops here and you’ll see the result with whatever you’ve already done. Keep raiding Abandon raid","focus":{"tag":"BUTTON","id":null,"text":"Keep raiding","inDialog":true,"dialogLabel":"abandon-title"}},"afterKeep":{"screen":"raid","credits":10000,"core":5,"toasts":["Routing changed around the Border Router 2–Router 10 cable"],"helpOpen":false,"resultOpen":false,"raid":{"phase":"attack","tick":44,"paused":false,"speed":1,"result":null},"dialogs":0},"afterAbandon":{"state":{"screen":"raid","credits":10000,"core":5,"toasts":["Raid over (surrender)"],"helpOpen":false,"resultOpen":true,"raid":{"phase":"ended","tick":51,"paused":false,"speed":1,"result":{"stars":0,"outagePct":0,"endReason":"surrender","ticks":51}},"dialogs":1},"focus":{"tag":"H2","id":"result-h","text":"The lights stayed on","inDialog":true,"dialogLabel":"result-h"}}}
+
+=== B3 RELOAD MID-RAID ===
+{"preReload":{"screen":"raid","credits":10000,"core":5,"toasts":["Go: click a Border Router to send a squad"],"helpOpen":false,"resultOpen":false,"raid":{"phase":"attack","tick":14,"paused":false,"speed":1,"result":null},"dialogs":0},"postReload":{"screen":"home","credits":10000,"core":5,"toasts":["Your last raid was abandoned when the page closed. It earned nothing."],"helpOpen":false,"resultOpen":false,"raid":null,"dialogs":0},"secondReload":{"screen":"home","credits":10000,"core":5,"toasts":[],"helpOpen":false,"resultOpen":false,"raid":null,"dialogs":0}}
+
+=== C8 REFUSALS ===
+{"credits0":10000,"nodes0":7,"overlap":{"toasts":["Overlaps the NOC"],"credits":10000,"nodes":7},"outsideLot":{"toasts":["Overlaps the NOC"],"credits":10000,"nodes":7}}
+
+=== C8 NOC SELL CONFIRM / UNDO ===
+{"sellConfirm":{"dialogs":1,"text":"Remove your only NOC? Without a NOC your network has errors: it earns nothing and you can’t test-attack it until you place a new one. Undo (Ctrl+Z) br","focus":{"tag":"BUTTON","id":null,"text":"Keep it","inDialog":true,"dialogLabel":"sell-confirm-title"}},"afterEsc":{"state":{"screen":"editor","credits":10000,"core":5,"toasts":[],"helpOpen":false,"resultOpen":false,"raid":null,"dialogs":0},"nodes":7,"focus":{"tag":"MAIN","id":null,"text":"BUILD Select Cable Copper Fiber NOC 0 left Border Route","inDialog":false,"dialogLabel":null}},"nocStill":true,"afterRemove":{"nodes":6,"hasNoc":false,"issues":["noc_count"],"credits":10000,"attackDisabled":true},"afterUndo":{"nodes":7,"hasNoc":true,"credits":10000,"issues":["spof"]}}
+
+=== ECONOMY BUY/UNDO/SPAM ===
+{"ec0":10000,"n0":7,"ecBuy":{"credits":9970,"nodes":8},"ecUndo":{"credits":10000,"nodes":7},"ecSpam":{"credits":10000,"nodes":7,"hasNoc":true}}
+
+=== MAIN ERRORS ===
+"No console errors, page errors, or failed requests were captured."

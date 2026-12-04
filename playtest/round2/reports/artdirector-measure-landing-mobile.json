@@ -1,0 +1,160 @@
+{
+  "run": "landing-mobile",
+  "at": "2026-12-04T06:45:25.695Z",
+  "steps": {
+    "landing": {
+      "playButtons": [
+        {
+          "text": "Play now",
+          "x": 1224,
+          "y": 93,
+          "w": 96,
+          "h": 36,
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(251, 249, 250)",
+          "border": "rgba(251, 249, 250, 0.28)",
+          "font": "14px",
+          "filled": false
+        },
+        {
+          "text": "Play now",
+          "x": 120,
+          "y": 570,
+          "w": 108,
+          "h": 43,
+          "bg": "rgb(255, 244, 226)",
+          "color": "rgb(4, 4, 4)",
+          "border": "rgba(0, 0, 0, 0)",
+          "font": "15px",
+          "filled": true
+        },
+        {
+          "text": "Play now",
+          "x": 120,
+          "y": 3810,
+          "w": 152,
+          "h": 59,
+          "bg": "rgba(0, 0, 0, 0)",
+          "color": "rgb(251, 249, 250)",
+          "border": "rgba(251, 249, 250, 0.14)",
+          "font": "19px",
+          "filled": false
+        },
+        {
+          "text": "Play now",
+          "x": 185,
+          "y": 6035,
+          "w": 108,
+          "h": 43,
+          "bg": "rgb(255, 244, 226)",
+          "color": "rgb(4, 4, 4)",
+          "border": "rgba(0, 0, 0, 0)",
+          "font": "15px",
+          "filled": true
+        }
+      ],
+      "navFont": "14px"
+    },
+    "landingPlay": {
+      "scrollTop": 0,
+      "h": {
+        "y": 422
+      },
+      "bandBg": "rgba(0, 0, 0, 0)",
+      "bandColor": "rgb(251, 249, 250)",
+      "bodyBg": "rgb(8, 20, 38)",
+      "rootBg": "rgb(8, 20, 38)"
+    },
+    "landingLog": {
+      "bodyBg": "rgb(8, 20, 38)",
+      "scrollTop": 0
+    },
+    "mHome": {
+      "docScrollW": 390,
+      "innerW": 390,
+      "core": {
+        "x": 40,
+        "y": 108,
+        "w": 360,
+        "h": 614,
+        "right": 400,
+        "bottom": 722,
+        "display": "block"
+      },
+      "go": {
+        "x": -195,
+        "y": 657,
+        "w": 545,
+        "h": 148,
+        "right": 350,
+        "bottom": 804,
+        "display": "grid"
+      },
+      "row": {
+        "x": -163,
+        "y": 745,
+        "w": 513,
+        "h": 59,
+        "right": 350,
+        "bottom": 804,
+        "display": "flex"
+      },
+      "status": {
+        "x": 0,
+        "y": 0,
+        "w": 0,
+        "h": 0,
+        "right": 0,
+        "bottom": 0,
+        "display": "none"
+      },
+      "nextLines": [
+        {
+          "text": "Revenue stored ₵96 of ₵150 · fills in 1.7 h",
+          "y": 657,
+          "h": 20
+        },
+        {
+          "text": "Next on the Map: Hidden Rules · Rules are hid",
+          "y": 688,
+          "h": 45
+        }
+      ],
+      "attack": {
+        "x": 216,
+        "y": 745,
+        "w": 134,
+        "h": 59,
+        "right": 350,
+        "bottom": 804,
+        "display": "flex"
+      },
+      "edit": {
+        "x": -163,
+        "y": 753,
+        "w": 132,
+        "h": 43,
+        "right": -32,
+        "bottom": 796,
+        "display": "flex"
+      },
+      "help": {
+        "x": 28,
+        "y": 5,
+        "w": 78,
+        "h": 63,
+        "right": 106,
+        "bottom": 68,
+        "display": "flex"
+      }
+    }
+  },
+  "errors": [
+    {
+      "part": "mobile",
+      "error": "locator.click: Timeout 30000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'Edit network' })\u001b[22m\n\u001b[2m    - locator resolved to <button class=\"btn secondary\">Edit network</button>\u001b[22m\n\u001b[2m  - attempting click action\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - element is outside of the viewport\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m    - waiting 20ms\u001b[22m\n\u001b[2m    2 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m      - element is visible, enabled and stable\u001b[22m\n\u001b[2m      - scrolling into view if needed\u001b[22m\n\u001b[2m      - done scrolling\u001b[22m\n\u001b[2m      - element is outside of the viewport\u001b[22m\n\u001b[2m    - retrying click action\u001b[22m\n\u001b[2m      - waiting 100ms\u001b[22m\n\u001b[2m    56 × waiting for element to be visible, enabled and stable\u001b[22m\n\u001b[2m       - element is visible, enabled and stable\u001b[22m\n\u001b[2m       - scrolling into view if needed\u001b[22m\n\u001b[2m       - done scrolling\u001b[22m\n\u001b[2m       - element is outside of the viewport\u001b[22m\n\u001b[2m     - retrying click action\u001b[22m\n\u001b[2m       - waiting 500ms\u001b[22m\n\n    at /Users/jeremiahwindle/Documents/web/peeringwar/playtest/round2/runs/artdirector/landing-mobile.mjs:84:71"
+    }
+  ],
+  "landingErrors": [],
+  "mobileErrors": []
+}

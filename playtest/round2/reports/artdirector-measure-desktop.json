@@ -1,0 +1,720 @@
+{
+  "run": "desktop",
+  "at": "2026-12-04T06:43:04.447Z",
+  "steps": {
+    "initial": {
+      "screen": "home",
+      "sandbox": false,
+      "core": 3,
+      "credits": 4800,
+      "best": {
+        "porch": 3,
+        "doors": 3,
+        "watch": 3,
+        "closed": 3,
+        "knock": 2
+      },
+      "revenue": {
+        "pending": 96,
+        "rate": 32,
+        "storage": 150
+      },
+      "layout": {
+        "schema": 1,
+        "ecmp": false,
+        "nodes": [
+          {
+            "id": 1,
+            "kind": "noc",
+            "level": 1,
+            "x": 20,
+            "y": 20
+          },
+          {
+            "id": 2,
+            "kind": "border",
+            "level": 1,
+            "x": 7,
+            "y": 21
+          },
+          {
+            "id": 3,
+            "kind": "border",
+            "level": 1,
+            "x": 34,
+            "y": 21
+          },
+          {
+            "id": 10,
+            "kind": "router",
+            "level": 1,
+            "x": 14,
+            "y": 21
+          },
+          {
+            "id": 11,
+            "kind": "router",
+            "level": 1,
+            "x": 28,
+            "y": 21
+          },
+          {
+            "id": 40,
+            "kind": "hub",
+            "level": 1,
+            "x": 14,
+            "y": 14
+          },
+          {
+            "id": 60,
+            "kind": "dns",
+            "level": 1,
+            "x": 28,
+            "y": 14
+          }
+        ],
+        "links": [
+          {
+            "id": 100,
+            "a": 2,
+            "b": 10,
+            "tier": "copper",
+            "cost": 10
+          },
+          {
+            "id": 101,
+            "a": 10,
+            "b": 1,
+            "tier": "copper",
+            "cost": 10
+          },
+          {
+            "id": 102,
+            "a": 10,
+            "b": 40,
+            "tier": "copper",
+            "cost": 10
+          },
+          {
+            "id": 103,
+            "a": 3,
+            "b": 11,
+            "tier": "copper",
+            "cost": 10
+          },
+          {
+            "id": 104,
+            "a": 11,
+            "b": 1,
+            "tier": "copper",
+            "cost": 10
+          },
+          {
+            "id": 105,
+            "a": 11,
+            "b": 60,
+            "tier": "copper",
+            "cost": 10
+          }
+        ]
+      },
+      "issues": [
+        {
+          "code": "spof",
+          "severity": "warning",
+          "message": "2 link(s) are single points of failure (Amplifiers target these)",
+          "links": [
+            102,
+            105
+          ]
+        }
+      ],
+      "toasts": [],
+      "menu": null,
+      "selected": null,
+      "raid": null,
+      "helpOpen": false,
+      "resultOpen": false
+    },
+    "home1440": {
+      "rects": {
+        "h1": {
+          "x": 40,
+          "y": 138,
+          "w": 360,
+          "h": 69,
+          "right": 400,
+          "bottom": 207,
+          "font": "44px",
+          "color": "rgb(251, 249, 250)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "display": "block"
+        },
+        "core": {
+          "x": 40,
+          "y": 108,
+          "w": 360,
+          "h": 614.5,
+          "right": 400,
+          "bottom": 722.5,
+          "font": "15px",
+          "color": "rgb(251, 249, 250)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "display": "block"
+        },
+        "go": {
+          "x": 528.5,
+          "y": 712.5,
+          "w": 871.5,
+          "h": 147.5,
+          "right": 1400,
+          "bottom": 860,
+          "font": "15px",
+          "color": "rgb(251, 249, 250)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "display": "grid"
+        },
+        "status": {
+          "x": 528.5,
+          "y": 806.7,
+          "w": 326.2,
+          "h": 53.3,
+          "right": 854.7,
+          "bottom": 860,
+          "font": "15px",
+          "color": "rgb(251, 249, 250)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "display": "flex"
+        },
+        "attack": {
+          "x": 1265.8,
+          "y": 801,
+          "w": 134.3,
+          "h": 59,
+          "right": 1400,
+          "bottom": 860,
+          "font": "19px",
+          "color": "rgb(4, 4, 4)",
+          "bg": "rgb(255, 244, 226)",
+          "display": "flex"
+        },
+        "mapNext": {
+          "x": 1145.4,
+          "y": 712.5,
+          "w": 254.6,
+          "h": 19.5,
+          "right": 1400,
+          "bottom": 732,
+          "font": "13px",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "display": "block"
+        },
+        "side": {
+          "x": 1060,
+          "y": 96,
+          "w": 340,
+          "h": 604,
+          "right": 1400,
+          "bottom": 700,
+          "font": "15px",
+          "color": "rgb(251, 249, 250)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "display": "flex"
+        },
+        "canvas": {
+          "x": 0,
+          "y": 0,
+          "w": 1440,
+          "h": 900,
+          "right": 1440,
+          "bottom": 900,
+          "font": "15px",
+          "color": "rgb(251, 249, 250)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "display": "block"
+        }
+      },
+      "net": {
+        "nodeSpan": {
+          "x": 526.8,
+          "y": 359.8,
+          "w": 426.3,
+          "h": 118.4
+        },
+        "canvas": {
+          "w": 1440,
+          "h": 900
+        },
+        "cam": {
+          "x": 392.63157894736844,
+          "y": 123,
+          "scale": 0.7894736842105263
+        },
+        "stageKey": "home"
+      },
+      "text": {
+        "h1": "Core 3\nSmall ISP",
+        "goRow": "Edit network | Battle log | The Map | Attack",
+        "status": "100% / Lights on / 48 / Homes served / 2 / Weak cables"
+      }
+    },
+    "home1280": {
+      "rects": {
+        "h1": {
+          "x": 40,
+          "y": 122,
+          "w": 360,
+          "h": 69,
+          "right": 400,
+          "bottom": 191,
+          "font": "44px",
+          "color": "rgb(251, 249, 250)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "display": "block"
+        },
+        "core": {
+          "x": 40,
+          "y": 92,
+          "w": 360,
+          "h": 490,
+          "right": 400,
+          "bottom": 582,
+          "font": "15px",
+          "color": "rgb(251, 249, 250)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "display": "block"
+        },
+        "go": {
+          "x": 368.5,
+          "y": 532.5,
+          "w": 871.5,
+          "h": 147.5,
+          "right": 1240,
+          "bottom": 680,
+          "font": "15px",
+          "color": "rgb(251, 249, 250)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "display": "grid"
+        },
+        "status": {
+          "x": 368.5,
+          "y": 626.7,
+          "w": 326.2,
+          "h": 53.3,
+          "right": 694.7,
+          "bottom": 680,
+          "font": "15px",
+          "color": "rgb(251, 249, 250)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "display": "flex"
+        },
+        "attack": {
+          "x": 1105.8,
+          "y": 621,
+          "w": 134.3,
+          "h": 59,
+          "right": 1240,
+          "bottom": 680,
+          "font": "19px",
+          "color": "rgb(4, 4, 4)",
+          "bg": "rgb(255, 244, 226)",
+          "display": "flex"
+        },
+        "canvas": {
+          "x": 0,
+          "y": 0,
+          "w": 1280,
+          "h": 720,
+          "right": 1280,
+          "bottom": 720,
+          "font": "15px",
+          "color": "rgb(251, 249, 250)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "display": "block"
+        },
+        "upgrade": {
+          "x": 40,
+          "y": 347.5,
+          "w": 278.8,
+          "h": 43,
+          "right": 318.8,
+          "bottom": 390.5,
+          "font": "15px",
+          "color": "rgb(174, 182, 195)",
+          "bg": "rgb(19, 34, 56)",
+          "display": "inline-flex"
+        }
+      },
+      "net": {
+        "nodeSpan": {
+          "x": 503.7,
+          "y": 286.7,
+          "w": 312.6,
+          "h": 86.8
+        },
+        "canvas": {
+          "w": 1280,
+          "h": 720
+        },
+        "cam": {
+          "x": 405.2631578947368,
+          "y": 112.99999999999999,
+          "scale": 0.5789473684210527
+        },
+        "stageKey": "home"
+      }
+    },
+    "homeOvernight": {
+      "overnight": {
+        "x": 1060,
+        "y": 96,
+        "w": 340,
+        "h": 437,
+        "right": 1400,
+        "bottom": 533,
+        "font": "15px",
+        "color": "rgb(251, 249, 250)",
+        "bg": "rgba(14, 26, 45, 0.92)",
+        "display": "block"
+      },
+      "hit": {
+        "x": 1083,
+        "y": 143,
+        "w": 294,
+        "h": 25,
+        "right": 1377,
+        "bottom": 168,
+        "font": "20px",
+        "color": "rgb(251, 249, 250)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "display": "block"
+      },
+      "repaired": {
+        "x": 1083,
+        "y": 176,
+        "w": 294,
+        "h": 39,
+        "right": 1377,
+        "bottom": 215,
+        "font": "13px",
+        "color": "rgb(230, 230, 229)",
+        "bg": "rgba(0, 0, 0, 0)",
+        "display": "block"
+      },
+      "fix": {
+        "x": 1083,
+        "y": 488,
+        "w": 129.1,
+        "h": 28,
+        "right": 1212.1,
+        "bottom": 516,
+        "font": "14px",
+        "color": "rgb(251, 249, 250)",
+        "bg": "rgba(8, 20, 38, 0.6)",
+        "display": "inline-flex"
+      }
+    },
+    "mapTop": {
+      "rects": {
+        "head": {
+          "x": 120,
+          "y": 120,
+          "w": 1200,
+          "h": 206.8,
+          "right": 1320,
+          "bottom": 326.8,
+          "font": "15px",
+          "color": "rgb(251, 249, 250)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "display": "block"
+        },
+        "first": {
+          "x": 120,
+          "y": 1246.8,
+          "w": 1200,
+          "h": 412.5,
+          "right": 1320,
+          "bottom": 1659.3,
+          "font": "15px",
+          "color": "rgb(251, 249, 250)",
+          "bg": "rgba(0, 0, 0, 0)",
+          "display": "grid"
+        },
+        "firstCard": {
+          "x": 392,
+          "y": 415.8,
+          "w": 298.7,
+          "h": 355,
+          "right": 690.7,
+          "bottom": 770.8,
+          "font": "15px",
+          "color": "rgb(251, 249, 250)",
+          "bg": "rgb(14, 26, 45)",
+          "display": "flex"
+        }
+      },
+      "stars": {
+        "empty": {
+          "color": "rgba(0, 0, 0, 0)",
+          "stroke": "rgb(116, 134, 163)",
+          "strokeW": "1px",
+          "font": "18px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        "on": {
+          "color": "rgb(255, 197, 107)",
+          "stroke": "rgb(255, 197, 107)",
+          "strokeW": "0px",
+          "font": "18px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        "cardBg": "rgb(14, 26, 45)",
+        "cardOpacity": "1",
+        "lockCardOpacity": "1",
+        "lockLabel": "Unlocks at Core 4",
+        "lockHasSvg": true,
+        "emptyStarCount": 13
+      }
+    },
+    "mapLocked": {
+      "stars": {
+        "empty": {
+          "color": "rgba(0, 0, 0, 0)",
+          "stroke": "rgb(116, 134, 163)",
+          "strokeW": "1px",
+          "font": "18px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        "on": {
+          "color": "rgb(255, 197, 107)",
+          "stroke": "rgb(255, 197, 107)",
+          "strokeW": "0px",
+          "font": "18px",
+          "bg": "rgba(0, 0, 0, 0)"
+        },
+        "cardBg": "rgb(14, 26, 45)",
+        "cardOpacity": "1",
+        "lockCardOpacity": "1",
+        "lockLabel": "Unlocks at Core 4",
+        "lockHasSvg": true,
+        "emptyStarCount": 13
+      },
+      "visibleLockedCard": {
+        "y": 286,
+        "h": 328,
+        "label": "10. Speed Bump: A Rate Limiter slows and grinds whatever passes it. Best 0 of 3 stars. Locked: unlocks at Core 4."
+      }
+    },
+    "editor": {
+      "cam": {
+        "x": -17.200000000000003,
+        "y": 22.599999999999966,
+        "scale": 1.03
+      },
+      "nodeSpan": {
+        "w": 556.2,
+        "h": 154.5
+      },
+      "canvas": {
+        "w": 872,
+        "h": 828
+      },
+      "coverageW": 63.8,
+      "palette": [
+        {
+          "text": "NOC 0 left",
+          "disabled": false
+        },
+        {
+          "text": "Border Router 1 left · ₵80",
+          "disabled": false
+        },
+        {
+          "text": "Router 4 left · ₵30",
+          "disabled": false
+        },
+        {
+          "text": "Firewall 3 left · ₵60",
+          "disabled": false
+        },
+        {
+          "text": "IDS Sensor 2 left · ₵60",
+          "disabled": false
+        },
+        {
+          "text": "Rate Limiter Core 4",
+          "disabled": false
+        },
+        {
+          "text": "Customer Hub 3 left · ₵50",
+          "disabled": false
+        },
+        {
+          "text": "Credit Vault 2 left · ₵80",
+          "disabled": false
+        }
+      ]
+    },
+    "editorGhost": {
+      "screen": "editor",
+      "sandbox": false,
+      "core": 3,
+      "credits": 4800,
+      "best": {
+        "porch": 3,
+        "doors": 3,
+        "watch": 3,
+        "closed": 3,
+        "knock": 2
+      },
+      "revenue": {
+        "pending": 150,
+        "rate": 32,
+        "storage": 150
+      },
+      "layout": {
+        "schema": 1,
+        "ecmp": false,
+        "nodes": [
+          {
+            "id": 1,
+            "kind": "noc",
+            "level": 1,
+            "x": 20,
+            "y": 20
+          },
+          {
+            "id": 2,
+            "kind": "border",
+            "level": 1,
+            "x": 7,
+            "y": 21
+          },
+          {
+            "id": 3,
+            "kind": "border",
+            "level": 1,
+            "x": 34,
+            "y": 21
+          },
+          {
+            "id": 10,
+            "kind": "router",
+            "level": 1,
+            "x": 14,
+            "y": 21
+          },
+          {
+            "id": 11,
+            "kind": "router",
+            "level": 1,
+            "x": 28,
+            "y": 21
+          },
+          {
+            "id": 40,
+            "kind": "hub",
+            "level": 1,
+            "x": 14,
+            "y": 14
+          },
+          {
+            "id": 60,
+            "kind": "dns",
+            "level": 1,
+            "x": 28,
+            "y": 14
+          }
+        ],
+        "links": [
+          {
+            "id": 100,
+            "a": 2,
+            "b": 10,
+            "tier": "copper",
+            "cost": 10
+          },
+          {
+            "id": 101,
+            "a": 10,
+            "b": 1,
+            "tier": "copper",
+            "cost": 10
+          },
+          {
+            "id": 102,
+            "a": 10,
+            "b": 40,
+            "tier": "copper",
+            "cost": 10
+          },
+          {
+            "id": 103,
+            "a": 3,
+            "b": 11,
+            "tier": "copper",
+            "cost": 10
+          },
+          {
+            "id": 104,
+            "a": 11,
+            "b": 1,
+            "tier": "copper",
+            "cost": 10
+          },
+          {
+            "id": 105,
+            "a": 11,
+            "b": 60,
+            "tier": "copper",
+            "cost": 10
+          }
+        ]
+      },
+      "issues": [
+        {
+          "code": "spof",
+          "severity": "warning",
+          "message": "2 link(s) are single points of failure (Amplifiers target these)",
+          "links": [
+            102,
+            105
+          ]
+        }
+      ],
+      "toasts": [
+        "Overlaps the NOC"
+      ],
+      "menu": null,
+      "selected": null,
+      "raid": null,
+      "helpOpen": false,
+      "resultOpen": false
+    },
+    "editorGhostToast": [
+      "Overlaps the NOC"
+    ],
+    "help": {
+      "modal": {
+        "w": 760,
+        "h": 810
+      },
+      "kbd": 20,
+      "rows": 18,
+      "firstRowText": "Click a Border Router Send a squad",
+      "colWidths": [
+        268,
+        214,
+        172
+      ]
+    }
+  },
+  "errors": [
+    {
+      "step": "desktop",
+      "error": "locator.waitFor: Timeout 5000ms exceeded.\nCall log:\n\u001b[2m  - waiting for getByRole('button', { name: 'The Map' }).first() to be visible\u001b[22m\n\n    at clickButton (/Users/jeremiahwindle/Documents/web/peeringwar/playtest/lib.mjs:163:13)\n    at startCampaignRaid (/Users/jeremiahwindle/Documents/web/peeringwar/playtest/lib.mjs:292:11)\n    at async file:///Users/jeremiahwindle/Documents/web/peeringwar/playtest/round2/runs/artdirector/desktop.mjs:189:5"
+    }
+  ],
+  "browserErrors": []
+}

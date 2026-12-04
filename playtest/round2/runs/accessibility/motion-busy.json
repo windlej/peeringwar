@@ -1,0 +1,50 @@
+{
+  "reduce": {
+    "mediaReduce": true,
+    "stageReduced": true,
+    "tick": 32,
+    "paused": true,
+    "saturated": 2,
+    "units": 20,
+    "nodesDark": 0,
+    "hashes": [
+      "a5d626f9c418ce3a",
+      "a5d626f9c418ce3a",
+      "a5d626f9c418ce3a"
+    ],
+    "identical01": true,
+    "identical12": true,
+    "diffBytes01": 0,
+    "diffBytes12": 0,
+    "sizes": [
+      87988,
+      87988,
+      87988
+    ],
+    "errors": "No console errors, page errors, or failed requests were captured."
+  },
+  "no-preference": {
+    "mediaReduce": false,
+    "stageReduced": false,
+    "tick": 37,
+    "paused": true,
+    "saturated": 2,
+    "units": 20,
+    "nodesDark": 0,
+    "hashes": [
+      "4054959a121e2a24",
+      "291186bc19602c95",
+      "177bf9d7e1270e41"
+    ],
+    "identical01": false,
+    "identical12": false,
+    "diffBytes01": null,
+    "diffBytes12": null,
+    "sizes": [
+      78437,
+      86536,
+      75070
+    ],
+    "errors": "No console errors, page errors, or failed requests were captured."
+  }
+}
