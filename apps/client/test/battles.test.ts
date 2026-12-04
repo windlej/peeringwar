@@ -1,0 +1,53 @@
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import type { Input, Layout } from '@peeringwar/sim';
+
+let readStyle: typeof import('../src/battles')['readStyle'];
+
+beforeAll(async () => {
+  // progress.ts reads location.search at module scope; battles pulls it in via overnight.ts.
+  vi.stubGlobal('location', { search: '' });
+  ({ readStyle } = await import('../src/battles'));
+});
+
+const layout: Layout = {
+  schema: 1,
+  ecmp: false,
+  nodes: [
+    { id: 1, kind: 'noc', level: 1, x: 20, y: 20 },
+    { id: 2, kind: 'border', level: 1, x: 7, y: 21 },
+    { id: 3, kind: 'border', level: 1, x: 34, y: 21 },
+  ],
+  links: [],
+};
+
+const deploy = (tick: number, border: number): Input => ({ tick, kind: 'deploy', payload: 'ping', border });
+const tagsFor = (inputs: Input[]) => readStyle(layout, inputs, { ping: inputs.length }).tags;
+
+describe('readStyle rush classifier', () => {
+  it('tags an all-at-once dump as a Rush', () => {
+    const tags = tagsFor(Array.from({ length: 8 }, () => deploy(0, 2)));
+    expect(tags).toContain('Rush');
+  });
+
+  it('tags most of the army landing within 2s as a Rush', () => {
+    const tags = tagsFor([0, 0, 0, 0, 20, 20, 20, 20].map((t) => deploy(t, 2)));
+    expect(tags).toContain('Rush');
+  });
+
+  it('tags several squads on the same tick and border as a Rush', () => {
+    const tags = tagsFor([0, 100, 200, 300, 300, 300].map((t) => deploy(t, 2)));
+    expect(tags).toContain('Rush');
+  });
+
+  it('does not tag a paced multi-border plan as a Rush', () => {
+    const inputs = Array.from({ length: 8 }, (_, i) => deploy(i * 20, i % 2 ? 3 : 2));
+    const tags = tagsFor(inputs);
+    expect(tags).not.toContain('Rush');
+    expect(tags).toContain('Paced waves');
+  });
+
+  it('does not tag an evenly spread opening as a Rush', () => {
+    const inputs = Array.from({ length: 8 }, (_, i) => deploy(i * 20, 2));
+    expect(tagsFor(inputs)).not.toContain('Rush');
+  });
+});

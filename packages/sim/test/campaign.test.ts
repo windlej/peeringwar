@@ -10,7 +10,7 @@ const BUDGET = { 1: 20000, 2: 35000, 3: 50000, 4: 60000, 5: 70000 } as const;
 interface Plan { army: Partial<Record<PayloadKind, number>>; ping: number[]; gap: number; delay?: number; syn?: number; amp?: number; min: number }
 const PLANS: Record<string, Plan> = {
   porch: { army: { ping: 4 }, ping: [2], gap: 10, min: 3 },
-  doors: { army: { ping: 4 }, ping: [2, 3], gap: 20, min: 3 },
+  doors: { army: { ping: 4 }, ping: [2, 3], gap: 30, min: 3 },
   watch: { army: { ping: 4 }, ping: [2, 3], gap: 20, min: 3 },
   closed: { army: { ping: 7 }, ping: [2], gap: 10, min: 3 },
   knock: { army: { ping: 7 }, ping: [2, 3], gap: 20, min: 3 },
@@ -49,4 +49,28 @@ describe('campaign', () => {
       expect(runToEnd(setup, inputsFor(plan), m0Balance).result.stars.count).toBeGreaterThanOrEqual(plan.min);
     });
   }
+
+  it('Two Doors: the guarded door scores lower than the unguarded door at every pacing', () => {
+    const net = CAMPAIGN.find((c) => c.key === 'doors')!;
+    const gaps = [15, 20, 30, 40, 50]; // 1.5 s to 5 s between squads
+    const run = (border: number, gap: number) => {
+      const plan: Plan = { army: { ping: 4 }, ping: [border], gap, min: 0 };
+      const setup = { simVersion: 't', balanceVersion: m0Balance.version, layout: net.layout, army: plan.army, seed: 1 };
+      return runToEnd(setup, inputsFor(plan), m0Balance).result;
+    };
+    const unguarded = gaps.map((gap) => run(2, gap));
+    const guarded = gaps.map((gap) => run(3, gap));
+    const counts = (results: typeof unguarded) => results.map((r) => r.stars.count);
+    expect(new Set(counts(unguarded)).size).toBe(1); // not a timing knife-edge
+    expect(new Set(counts(guarded)).size).toBe(1);
+    expect(Math.min(...counts(unguarded))).toBeGreaterThanOrEqual(2);
+    expect(Math.max(...counts(guarded))).toBeLessThan(Math.min(...counts(unguarded)));
+    const sensor = net.layout.nodes.find((n) => n.kind === 'ids')!;
+    expect(
+      guarded.every((r) => {
+        const d = r.perDefense.find((x) => x.node === sensor.id);
+        return (d?.damageDealt ?? 0) > 0 && (d?.kills ?? 0) > 0;
+      }),
+    ).toBe(true);
+  });
 });

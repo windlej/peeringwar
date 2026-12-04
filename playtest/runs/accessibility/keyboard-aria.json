@@ -1,0 +1,1102 @@
+{
+  "landing": {
+    "initialFocus": {
+      "tag": "BODY",
+      "text": "(focus on document body)"
+    },
+    "tabSequence": [
+      {
+        "tag": "A",
+        "role": null,
+        "label": null,
+        "text": "How it plays",
+        "href": "#how",
+        "rect": [
+          120,
+          100,
+          89,
+          21
+        ],
+        "outline": "solid 2px rgb(230, 230, 229)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "label": null,
+        "text": "The five Cores",
+        "href": "#cores",
+        "rect": [
+          245,
+          100,
+          105,
+          21
+        ],
+        "outline": "solid 2px rgb(230, 230, 229)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "label": null,
+        "text": "Dev log",
+        "href": "#log",
+        "rect": [
+          386,
+          100,
+          55,
+          21
+        ],
+        "outline": "solid 2px rgb(230, 230, 229)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "A",
+        "role": null,
+        "label": null,
+        "text": "Source",
+        "href": "https://github.com/windlej/peeringwar",
+        "rect": [
+          477,
+          100,
+          50,
+          21
+        ],
+        "outline": "solid 2px rgb(230, 230, 229)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "Play now",
+        "href": null,
+        "rect": [
+          1224,
+          93,
+          96,
+          36
+        ],
+        "outline": "solid 2px rgb(4, 4, 4)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "Play in your browser",
+        "href": null,
+        "rect": [
+          120,
+          594,
+          186,
+          43
+        ],
+        "outline": "solid 2px rgb(4, 4, 4)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "How routing works",
+        "href": null,
+        "rect": [
+          318,
+          594,
+          174,
+          43
+        ],
+        "outline": "solid 2px rgb(251, 249, 250)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "Play now",
+        "href": null,
+        "rect": [
+          120,
+          421,
+          152,
+          59
+        ],
+        "outline": "solid 2px rgb(251, 249, 250)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      }
+    ],
+    "aria": "- region \"Keep the lights on.\":\n  - text: Peering War Browser strategy · early prototype\n  - navigation \"Main\":\n    - list:\n      - listitem:\n        - link \"How it plays\":\n          - /url: \"#how\"\n      - listitem:\n        - link \"The five Cores\":\n          - /url: \"#cores\"\n      - listitem:\n        - link \"Dev log\":\n          - /url: \"#log\"\n      - listitem:\n        - link \"Source\":\n          - /url: https://github.com/windlej/peeringwar\n    - button \"Play now\"\n  - heading \"Keep the lights on.\" [level=1]\n  - paragraph: Build an ISP from a home lab to a backbone. Attack traffic follows your own routing table, so every cable you lay is part of the maze.\n  - button \"Play in your browser\"\n  - button \"How routing works\"\n  - paragraph: Free. No account. Your network saves to this browser.\n  - term: Cores to climb\n  - definition: \"5\"\n  - term: Networks to take down\n  - definition: \"15\"\n  - term: Attack types\n  - definition: \"3\"\n  - list \"Map legend\":\n    - listitem: Your light\n    - listitem: Hostile traffic\n    - listitem: Gone dark\n- region \"Two sides, one routing table.\":\n  - paragraph: How it plays\n  - heading \"Two sides, one routing table.\" [level=2]\n  - heading \"Attacking\" [level=3]\n  - list:\n    - listitem: Pick a door Every Border Router leads somewhere different.\n    - listitem: Ping Flood Swarms the nearest service it can reach.\n    - listitem: SYN Flood Breaks a firewall five times faster.\n    - listitem: Amplifier Floods the one cable that has no backup.\n    - listitem: Traceroute Reveals the hidden rules on one path.\n    - listitem: Stars Half dark, NOC dark, all dark.\n  - heading \"Defending\" [level=3]\n  - list:\n    - listitem: Lay cables Copper first. Fiber reaches further at Core 3.\n    - listitem: Set costs Drag attackers past your sensors.\n    - listitem: Add backups A cut cable should reroute, not black out.\n    - listitem: Write rules Choose what each firewall blocks.\n    - listitem: Fail open or closed Decide what a swamped gate does.\n    - listitem: Overnight Ghost attackers test what you built while you’re away.\n  - paragraph: Both lists read the same table. Every defense you build is a route someone else will walk.\n- region \"The buildings\":\n  - heading \"The buildings\" [level=2]\n  - list:\n    - listitem: NOC The heart. Lose it, lose two stars.\n    - listitem: Border Router Where all traffic gets in.\n    - listitem: Router Forwards along the cheapest path.\n    - listitem: Firewall A gate with rules.\n    - listitem: IDS Sensor Shoots what passes nearby.\n    - listitem: Customer Hub Homes that pay for the lights.\n  - paragraph: Every building is a light. Cut it off for ten seconds and the light goes out.\n- region \"What makes it different\":\n  - heading \"What makes it different\" [level=2]\n  - img \"The Maze network, with the real route a Ping swarm takes from the north border\"\n  - text: \"01\"\n  - heading \"Routing is the maze\" [level=3]\n  - paragraph:\n    - text: Attack traffic takes the cheapest path through\n    - emphasis: your\n    - text: cables. Raise a cable’s cost and the swarm walks the long way, past your sensors. The route in this picture is the one the game actually computes.\n  - 'img \"The Star network after four Amplifiers cut its weak cables: the cut-off side has gone dark\"'\n  - text: \"02\"\n  - heading \"Offline means dark\" [level=3]\n  - paragraph: You don’t have to destroy a building to win. Cut it off from every border for ten seconds and it goes dark, with its whole neighbourhood. Four Amplifiers did this to the Star network without touching a single building.\n  - list \"The five Cores\":\n    - listitem: Core 1 Home Lab\n    - listitem: Core 2 SOHO\n    - listitem: Core 3 Small ISP\n    - listitem: Core 4 Regional ISP\n    - listitem: Core 5 Metro Carrier\n  - text: \"03\"\n  - heading \"Climb five Cores\" [level=3]\n  - paragraph: \"You start with a home lab: two borders, one kind of attack, copper cables. Each Core adds one or two ideas, and the Map teaches each idea with a network built around it. Fifteen networks, three per Core.\"\n- region \"It runs in your browser.\":\n  - paragraph: Play\n  - heading \"It runs in your browser.\" [level=2]\n  - button \"Play now\"\n  - paragraph: \"Or run it yourself:\"\n  - code: npm install && npm run dev\n  - list:\n    - listitem: Desktop browser Chrome, Firefox or Safari, at 1280 × 720 or larger. Mouse and keyboard.\n    - listitem:\n      - text: Run locally Clone the\n      - link \"source\":\n        - /url: https://github.com/windlej/peeringwar\n      - text: \", then the command above. Opens on port 5173.\"\n    - listitem:\n      - text: Self-host\n      - code: npm run build\n      - text: makes plain static files. Any static host works.\n- region \"Notes from the build\":\n  - paragraph: Dev log\n  - heading \"Notes from the build\" [level=2]\n  - article:\n    - img \"The Two Fronts network at night\"\n    - time: 3 December 2026\n    - 'heading \"Lights on: a new look, and a climb\" [level=3]'\n    - paragraph: \"The sandbox is gone from the front door. You now start at Core 1 with a two-border network and one attack type, and every Core adds an idea. The look changed to match: your network is light, attackers are cold light, and anything offline goes dark.\"\n  - article:\n    - img \"The Knock First network\"\n    - time: 3 December 2026\n    - heading \"Fifteen networks, one idea each\" [level=3]\n    - paragraph: We simulated about 80,000 raids to find the best plan for every network on the Map, then set each chapter’s star requirement from what’s actually reachable.\n  - article:\n    - img \"The Night Watch network\"\n    - time: 3 December 2026\n    - 'heading \"M0: is routing a maze?\" [level=3]'\n    - paragraph: \"The first prototype: a deterministic, integer-only sim where attackers follow the defender’s routing. Every raid is a replay you can scrub.\"\n- region \"Your first network is two borders and a porch light.\":\n  - heading \"Your first network is two borders and a porch light.\" [level=2]\n  - paragraph: Keep it on through the night. Then go turn off someone else’s.\n  - button \"Play now\"\n  - button \"How it plays\"\n- contentinfo:\n  - text: Peering War\n  - paragraph: A hobby project. Free, no ads, no accounts.\n  - heading \"Play\" [level=4]\n  - list:\n    - listitem:\n      - button \"Your network\"\n    - listitem:\n      - button \"The Map\"\n    - listitem:\n      - button \"Sandbox\"\n  - heading \"Learn\" [level=4]\n  - list:\n    - listitem:\n      - button \"How it plays\"\n    - listitem:\n      - button \"The five Cores\"\n    - listitem:\n      - button \"Dev log\"\n  - heading \"Project\" [level=4]\n  - list:\n    - listitem:\n      - link \"Source\":\n        - /url: https://github.com/windlej/peeringwar\n    - listitem:\n      - link \"Design document\":\n        - /url: https://github.com/windlej/peeringwar/blob/main/docs/design/GDD.md\n    - listitem:\n      - link \"Progression plan\":\n        - /url: https://github.com/windlej/peeringwar/blob/main/docs/design/PROGRESSION.md\n  - text: © 2026 Peering War Private ASNs and abstract mechanics only. No real vendors, malware or companies.",
+    "play": {
+      "tabIndex": 5,
+      "focused": {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "Play now",
+        "href": null,
+        "rect": [
+          1224,
+          93,
+          96,
+          36
+        ],
+        "outline": "solid 2px rgb(4, 4, 4)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      }
+    },
+    "afterEnter": {
+      "state": {
+        "screen": "home",
+        "sandbox": false,
+        "core": 1,
+        "credits": 150,
+        "best": {},
+        "revenue": {
+          "pending": 0,
+          "rate": 32,
+          "storage": 150
+        },
+        "layout": {
+          "schema": 1,
+          "ecmp": false,
+          "nodes": [
+            {
+              "id": 1,
+              "kind": "noc",
+              "level": 1,
+              "x": 20,
+              "y": 20
+            },
+            {
+              "id": 2,
+              "kind": "border",
+              "level": 1,
+              "x": 7,
+              "y": 21
+            },
+            {
+              "id": 3,
+              "kind": "border",
+              "level": 1,
+              "x": 34,
+              "y": 21
+            },
+            {
+              "id": 10,
+              "kind": "router",
+              "level": 1,
+              "x": 14,
+              "y": 21
+            },
+            {
+              "id": 11,
+              "kind": "router",
+              "level": 1,
+              "x": 28,
+              "y": 21
+            },
+            {
+              "id": 40,
+              "kind": "hub",
+              "level": 1,
+              "x": 14,
+              "y": 14
+            },
+            {
+              "id": 60,
+              "kind": "dns",
+              "level": 1,
+              "x": 28,
+              "y": 14
+            }
+          ],
+          "links": [
+            {
+              "id": 100,
+              "a": 2,
+              "b": 10,
+              "tier": "copper",
+              "cost": 10
+            },
+            {
+              "id": 101,
+              "a": 10,
+              "b": 1,
+              "tier": "copper",
+              "cost": 10
+            },
+            {
+              "id": 102,
+              "a": 10,
+              "b": 40,
+              "tier": "copper",
+              "cost": 10
+            },
+            {
+              "id": 103,
+              "a": 3,
+              "b": 11,
+              "tier": "copper",
+              "cost": 10
+            },
+            {
+              "id": 104,
+              "a": 11,
+              "b": 1,
+              "tier": "copper",
+              "cost": 10
+            },
+            {
+              "id": 105,
+              "a": 11,
+              "b": 60,
+              "tier": "copper",
+              "cost": 10
+            }
+          ]
+        },
+        "issues": [
+          {
+            "code": "spof",
+            "severity": "warning",
+            "message": "2 link(s) are single points of failure (Amplifiers target these)",
+            "links": [
+              102,
+              105
+            ]
+          }
+        ],
+        "toasts": [],
+        "menu": null,
+        "selected": null,
+        "raid": null,
+        "helpOpen": false,
+        "resultOpen": false
+      },
+      "focus": {
+        "tag": "BODY",
+        "text": "(focus on document body)"
+      },
+      "url": "http://localhost:5199/"
+    },
+    "errors": "No console errors, page errors, or failed requests were captured."
+  },
+  "home": {
+    "initialFocus": {
+      "tag": "BODY",
+      "text": "(focus on document body)"
+    },
+    "aria": "- banner:\n  - 'button \"Peering War: back to the front page\"': Peering War\n  - text: ₵ 150 credits ★ 0 stars\n  - button \"+₵32/h of 150\" [disabled]\n  - button \"Help and controls\": \"?\"\n- main:\n  - region \"Core 1 Home Lab\":\n    - paragraph: Your network · AS65138\n    - heading \"Core 1 Home Lab\" [level=1]\n    - paragraph: 48 homes on 1 hub expect the lights to stay on.\n    - paragraph: \"Next: Core 2 · SOHO\"\n    - img \"0 of 5 stars\"\n    - paragraph: 0 of 5 stars from the Home Lab chapter\n    - list:\n      - listitem: SYN Flood Breaks firewalls five times faster\n      - listitem: Firewall rules Choose what each gate blocks\n      - listitem: Traceroute Reveal hidden rules on one path\n      - listitem: Level 2 buildings More health and damage\n    - button \"Upgrade to Core 2\" [disabled]\n    - paragraph: Earn 5 more stars on the Map to unlock.\n  - complementary \"A quiet night so far\":\n    - paragraph: Overnight\n    - heading \"A quiet night so far\" [level=2]\n    - paragraph: Win your first raid on the Map and other networks start to notice yours.\n  - complementary \"538 raids in the last hour\":\n    - paragraph: Global attack logSimulated\n    - heading \"538 raids in the last hour\" [level=2]\n    - list:\n      - listitem: AS64609 Northern Relay hit AS65461 Copperhead Net Every-border rush · 0s ago Held\n      - listitem: AS64762 Long Wire Co-op hit AS64776 Lowtide Fiber Paced Pings · 5s ago ★★ 58%\n      - listitem: AS65089 Driftwood Access hit AS65360 Glasshouse Fiber SYN through the firewall · 12s ago Held\n      - listitem: AS65242 Ember Peering hit AS64676 Rustbelt Metro SYN, then Pings · 21s ago ★★ 92%\n      - listitem: AS64568 Long Wire Co-op hit AS65259 Kestrel Backbone DNS snipe · 27s ago ★ 64%\n      - listitem: AS64894 Driftwood Access hit AS64842 Static Orchard Amplifiers, then Pings · 34s ago ★★ 51%\n      - listitem: AS65048 Ember Peering hit AS65158 Moth & Lamp ISP Ping swarm · 43s ago ★ 57%\n  - text: 100% Lights on 48 Homes served\n  - paragraph: \"Next on the Map: Porch Light · Click a border to send traffic in.\"\n  - button \"Edit network\"\n  - button \"Battle log\"\n  - button \"The Map\"\n  - button \"Attack\"\n  - status",
+    "canvas": {
+      "tabIndex": -1,
+      "role": null,
+      "ariaLabel": null,
+      "ariaHidden": null,
+      "w": 1440,
+      "h": 900
+    },
+    "focusables": [
+      "Peering War: back to the front page",
+      "+₵32/h of 150",
+      "Help and controls",
+      "Upgrade to Core 2",
+      "Edit network",
+      "Battle log",
+      "The Map",
+      "Attack"
+    ],
+    "help": {
+      "open": true,
+      "focus": {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "Got it",
+        "href": null,
+        "rect": [
+          947,
+          652,
+          84,
+          43
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": true,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      "aria": "- banner:\n  - 'button \"Peering War: back to the front page\"': Peering War\n  - text: ₵ 150 credits ★ 0 stars\n  - button \"+₵32/h of 150\" [disabled]\n  - button \"Help and controls\": \"?\"\n- main:\n  - region \"Core 1 Home Lab\":\n    - paragraph: Your network · AS65138\n    - heading \"Core 1 Home Lab\" [level=1]\n    - paragraph: 48 homes on 1 hub expect the lights to stay on.\n    - paragraph: \"Next: Core 2 · SOHO\"\n    - img \"0 of 5 stars\"\n    - paragraph: 0 of 5 stars from the Home Lab chapter\n    - list:\n      - listitem: SYN Flood Breaks firewalls five times faster\n      - listitem: Firewall rules Choose what each gate blocks\n      - listitem: Traceroute Reveal hidden rules on one path\n      - listitem: Level 2 buildings More health and damage\n    - button \"Upgrade to Core 2\" [disabled]\n    - paragraph: Earn 5 more stars on the Map to unlock.\n  - complementary \"A quiet night so far\":\n    - paragraph: Overnight\n    - heading \"A quiet night so far\" [level=2]\n    - paragraph: Win your first raid on the Map and other networks start to notice yours.\n  - complementary \"538 raids in the last hour\":\n    - paragraph: Global attack logSimulated\n    - heading \"538 raids in the last hour\" [level=2]\n    - list:\n      - listitem: AS64609 Northern Relay hit AS65461 Copperhead Net Every-border rush · 1s ago Held\n      - listitem: AS64762 Long Wire Co-op hit AS64776 Lowtide Fiber Paced Pings · 6s ago ★★ 58%\n      - listitem: AS65089 Driftwood Access hit AS65360 Glasshouse Fiber SYN through the firewall · 12s ago Held\n      - listitem: AS65242 Ember Peering hit AS64676 Rustbelt Metro SYN, then Pings · 22s ago ★★ 92%\n      - listitem: AS64568 Long Wire Co-op hit AS65259 Kestrel Backbone DNS snipe · 28s ago ★ 64%\n      - listitem: AS64894 Driftwood Access hit AS64842 Static Orchard Amplifiers, then Pings · 34s ago ★★ 51%\n      - listitem: AS65048 Ember Peering hit AS65158 Moth & Lamp ISP Ping swarm · 44s ago ★ 57%\n  - text: 100% Lights on 48 Homes served\n  - paragraph: \"Next on the Map: Porch Light · Click a border to send traffic in.\"\n  - button \"Edit network\"\n  - button \"Battle log\"\n  - button \"The Map\"\n  - button \"Attack\"\n  - status\n- dialog \"Keep your lights on. Turn theirs off.\":\n  - paragraph: How it plays\n  - heading \"Keep your lights on. Turn theirs off.\" [level=2]\n  - paragraph:\n    - text: \"The one rule: attack traffic follows the\"\n    - emphasis: defender’s\n    - text: routing. It takes the cheapest path through their cables.\n  - list:\n    - listitem: A building goes dark when it’s destroyed, or when it spends 10 seconds in total cut off from every Border Router.\n    - listitem: ★ half the network dark · ★★ the NOC dark · ★★★ everything dark.\n    - listitem: Ping Flood swarms the nearest service.\n    - listitem: Each Core you climb adds a new idea. The Map teaches each one with a network built around it.\n  - heading \"Raid\" [level=4]\n  - paragraph: Click a Border Router to send a squad, Shift+click for five · 1 2 3 payload · Space pause · F speed · Enter start early\n  - heading \"Editor\" [level=4]\n  - paragraph: 1–9 buildings · L cables · Del delete · ⌘Z undo · Esc back\n  - paragraph: Right-drag to pan, scroll to zoom, 0 to re-frame.\n  - button \"Got it\"",
+      "tabFromGotIt": [
+        {
+          "tag": "BODY",
+          "text": "(focus on document body)"
+        },
+        {
+          "tag": "BUTTON",
+          "role": null,
+          "label": "Peering War: back to the front page",
+          "text": "Peering War",
+          "href": null,
+          "rect": [
+            28,
+            17,
+            115,
+            38
+          ],
+          "outline": "solid 2px rgb(255, 197, 107)",
+          "inDialog": false,
+          "tabIndex": 0,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "role": null,
+          "label": "Help and controls",
+          "text": "?",
+          "href": null,
+          "rect": [
+            1372,
+            16,
+            40,
+            40
+          ],
+          "outline": "solid 2px rgb(255, 197, 107)",
+          "inDialog": false,
+          "tabIndex": 0,
+          "disabled": false
+        }
+      ],
+      "afterEscape": {
+        "open": false,
+        "focus": {
+          "tag": "BUTTON",
+          "role": null,
+          "label": "Help and controls",
+          "text": "?",
+          "href": null,
+          "rect": [
+            1372,
+            16,
+            40,
+            40
+          ],
+          "outline": "solid 2px rgb(255, 197, 107)",
+          "inDialog": false,
+          "tabIndex": 0,
+          "disabled": false
+        }
+      }
+    },
+    "tabCount": 0,
+    "reachEditNetwork": {
+      "tabs": 2,
+      "focus": {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "Edit network",
+        "href": null,
+        "rect": [
+          887,
+          809,
+          132,
+          43
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      "seen": [
+        "GLOBAL ATTACK LOGSIMULATED 538 raids in the last hour AS64609 Northern Relay hit",
+        "Edit network"
+      ]
+    },
+    "reachMap": {
+      "tabs": 6,
+      "focus": {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "The Map",
+        "href": null,
+        "rect": [
+          1149,
+          809,
+          106,
+          43
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      }
+    }
+  },
+  "editor": {
+    "afterEnterFocus": {
+      "tag": "BODY",
+      "text": "(focus on document body)"
+    },
+    "aria": "- banner:\n  - 'button \"Peering War: back to the front page\"': Peering War\n  - text: Editing your network ₵ 150 credits ★ 0 stars\n  - button \"Done\"\n  - button \"Help and controls\": \"?\"\n- main:\n  - heading \"Build\" [level=3]\n  - button \"Select\"\n  - button \"Cable\"\n  - paragraph: Copper cables only. Fiber arrives at Core 3.\n  - button \"NOC 0 left\" [disabled]:\n    - text: NOC\n    - emphasis: 0 left\n  - button \"Border Router 0 left · ₵80\" [disabled]:\n    - text: Border Router\n    - emphasis: 0 left · ₵80\n  - button \"Router 1 left · ₵30\":\n    - text: Router\n    - emphasis: 1 left · ₵30\n  - button \"Firewall 1 left · ₵60\":\n    - text: Firewall\n    - emphasis: 1 left · ₵60\n  - button \"IDS Sensor 1 left · ₵60\":\n    - text: IDS Sensor\n    - emphasis: 1 left · ₵60\n  - button \"Rate Limiter Core 4\" [disabled]:\n    - text: Rate Limiter\n    - emphasis: Core 4\n  - button \"Customer Hub 1 left · ₵50\":\n    - text: Customer Hub\n    - emphasis: 1 left · ₵50\n  - button \"Credit Vault Core 2\" [disabled]:\n    - text: Credit Vault\n    - emphasis: Core 2\n  - button \"DNS Server 0 left · ₵50\" [disabled]:\n    - text: DNS Server\n    - emphasis: 0 left · ₵50\n  - paragraph: Hover a building to learn about it. Right-click one on the map to edit it.\n  - button \"Auto-Cable\"\n  - heading \"Share\" [level=3]\n  - paragraph: Send your layout to a friend. Multiplayer will use the same file.\n  - button \"Export network\"\n  - heading \"Saved replays\" [level=3]\n  - paragraph: Finish a raid and save it to see it here.\n  - list\n  - button \"Import replay\"\n  - button \"Test-attack your network\"\n  - paragraph: \"Free. No stars, no credits: just see what breaks.\"\n  - heading \"Inspector\" [level=3]\n  - paragraph: Select a building or cable, or right-click one for its menu. Drag to move. L draws cables.\n  - heading \"Checks\" [level=3]\n  - paragraph: No problems to fix.\n  - list\n  - status",
+    "canvas": {
+      "tabIndex": -1,
+      "role": null,
+      "ariaLabel": null,
+      "ariaHidden": null,
+      "w": 872,
+      "h": 828
+    },
+    "focusableCount": 18,
+    "paletteTabs": {
+      "a": {
+        "tag": "BODY",
+        "text": "(focus on document body)"
+      },
+      "seen": [
+        {
+          "tag": "BODY",
+          "text": "(focus on document body)"
+        }
+      ],
+      "n": 1
+    },
+    "afterHotkey2": {
+      "tool": {
+        "t": "place",
+        "kind": "border"
+      },
+      "selected": null
+    },
+    "army": {
+      "dialog": 1,
+      "ariaModal": "true",
+      "focus": {
+        "tag": "BODY",
+        "text": "(focus on document body)"
+      },
+      "tabs": [
+        {
+          "tag": "BODY",
+          "text": "(focus on document body)"
+        },
+        {
+          "tag": "BODY",
+          "text": "(focus on document body)"
+        },
+        {
+          "tag": "BODY",
+          "text": "(focus on document body)"
+        },
+        {
+          "tag": "BODY",
+          "text": "(focus on document body)"
+        }
+      ],
+      "afterEscape": {
+        "screen": "editor",
+        "dialogCount": 1,
+        "focus": {
+          "tag": "BODY",
+          "text": "(focus on document body)"
+        }
+      }
+    }
+  },
+  "map": {
+    "afterEnterFocus": {
+      "tag": "BODY",
+      "text": "(focus on document body)"
+    },
+    "aria": "- banner:\n  - 'button \"Peering War: back to the front page\"': Peering War\n  - text: The Map ₵ 150 credits ★ 0 stars\n  - button \"Help and controls\": \"?\"\n- main:\n  - paragraph: Single player · 15 networks\n  - heading \"The Map\" [level=1]\n  - paragraph: Each network teaches one idea. Stars from your current chapter unlock the next Core.\n  - region \"Home LabYou are here\":\n    - paragraph: Core 1\n    - heading \"Home LabYou are here\" [level=2]\n    - paragraph: 0 of 9 stars · 5 unlock Core 2\n    - 'button \"1. Porch Light: Click a border to send traffic in. Best 0 of 3 stars.\"': 01 Porch Light Click a border to send traffic in.\n    - 'button \"2. Two Doors: Where you enter decides where you go. Best 0 of 3 stars.\"': 02 Two Doors Where you enter decides where you go.\n    - 'button \"3. Night Watch: An IDS sensor can only shoot one thing at a time. Best 0 of 3 stars.\"': 03 Night Watch An IDS sensor can only shoot one thing at a time.\n  - region \"SOHO\":\n    - paragraph: Core 2\n    - heading \"SOHO\" [level=2]\n    - paragraph: Reach Core 2 to open\n    - 'button \"4. Closed Door: Break the only gate and everything behind it goes dark. Best 0 of 3 stars. Locked.\" [disabled]': 04 Closed Door Break the only gate and everything behind it goes dark.\n    - 'button \"5. Knock First: Open the gate, then send the crowd. Best 0 of 3 stars. Locked.\" [disabled]': 05 Knock First Open the gate, then send the crowd.\n    - 'button \"6. Hidden Rules: Rules are hidden until you trace them. Best 0 of 3 stars. Locked.\" [disabled]': 06 Hidden Rules Rules are hidden until you trace them.\n  - region \"Small ISP\":\n    - paragraph: Core 3\n    - heading \"Small ISP\" [level=2]\n    - paragraph: Reach Core 3 to open\n    - 'button \"7. Star: A cable with no backup is a weak point. Best 0 of 3 stars. Locked.\" [disabled]': 07 Star A cable with no backup is a weak point.\n    - 'button \"8. Ring: Redundancy shrugs off a cut cable. Best 0 of 3 stars. Locked.\" [disabled]': 08 Ring Redundancy shrugs off a cut cable.\n    - 'button \"9. Maze: Link costs drag your traffic past the sensors. Best 0 of 3 stars. Locked.\" [disabled]': 09 Maze Link costs drag your traffic past the sensors.\n  - region \"Regional ISP\":\n    - paragraph: Core 4\n    - heading \"Regional ISP\" [level=2]\n    - paragraph: Reach Core 4 to open\n    - 'button \"10. Speed Bump: A Rate Limiter slows and grinds whatever passes it. Best 0 of 3 stars. Locked.\" [disabled]': 10 Speed Bump A Rate Limiter slows and grinds whatever passes it.\n    - 'button \"11. ECMP Split: Equal-cost paths split a swarm in two. Best 0 of 3 stars. Locked.\" [disabled]': 11 ECMP Split Equal-cost paths split a swarm in two.\n    - 'button \"12. Two Fronts: Split your army so no defense sees all of it. Best 0 of 3 stars. Locked.\" [disabled]': 12 Two Fronts Split your army so no defense sees all of it.\n  - region \"Metro Carrier\":\n    - paragraph: Core 5\n    - heading \"Metro Carrier\" [level=2]\n    - paragraph: Reach Core 5 to open\n    - 'button \"13. Fortress: Fail-closed gates cut off what’s behind them. Best 0 of 3 stars. Locked.\" [disabled]': 13 Fortress Fail-closed gates cut off what’s behind them.\n    - 'button \"14. Fail Open: Overload a fail-open gate and walk through. Best 0 of 3 stars. Locked.\" [disabled]': 14 Fail Open Overload a fail-open gate and walk through.\n    - 'button \"15. Backbone: Everything at once. Best 0 of 3 stars. Locked.\" [disabled]': 15 Backbone Everything at once.\n  - button \"Back to your network\"\n  - status",
+    "cardTabs": [
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": "1. Porch Light: Click a border to send traffic in. Best 0 of 3 stars.",
+        "text": "01 Porch Light Click a border to send traffic in. ★★★",
+        "href": null,
+        "rect": [
+          392,
+          389,
+          299,
+          332
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": "2. Two Doors: Where you enter decides where you go. Best 0 of 3 stars.",
+        "text": "02 Two Doors Where you enter decides where you go. ★★★",
+        "href": null,
+        "rect": [
+          707,
+          389,
+          299,
+          332
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": "3. Night Watch: An IDS sensor can only shoot one thing at a time. Best 0 of 3 stars.",
+        "text": "03 Night Watch An IDS sensor can only shoot one thing at a time. ★★★",
+        "href": null,
+        "rect": [
+          1021,
+          389,
+          299,
+          332
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      }
+    ],
+    "focusOnCard": {
+      "tag": "BUTTON",
+      "role": null,
+      "label": "3. Night Watch: An IDS sensor can only shoot one thing at a time. Best 0 of 3 stars.",
+      "text": "03 Night Watch An IDS sensor can only shoot one thing at a time. ★★★",
+      "href": null,
+      "rect": [
+        1021,
+        389,
+        299,
+        332
+      ],
+      "outline": "solid 2px rgb(255, 197, 107)",
+      "inDialog": false,
+      "tabIndex": 0,
+      "disabled": false
+    },
+    "army": {
+      "dialogs": 1,
+      "focus": {
+        "tag": "BUTTON",
+        "role": null,
+        "label": "3. Night Watch: An IDS sensor can only shoot one thing at a time. Best 0 of 3 stars.",
+        "text": "03 Night Watch An IDS sensor can only shoot one thing at a time. ★★★",
+        "href": null,
+        "rect": [
+          1021,
+          389,
+          299,
+          332
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      "tabs": [
+        {
+          "tag": "BUTTON",
+          "role": null,
+          "label": null,
+          "text": "Back to your network",
+          "href": null,
+          "rect": [
+            120,
+            777,
+            193,
+            43
+          ],
+          "outline": "solid 2px rgb(255, 197, 107)",
+          "inDialog": false,
+          "tabIndex": 0,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "role": null,
+          "label": "Fewer Ping Flood",
+          "text": "−",
+          "href": null,
+          "rect": [
+            851,
+            472,
+            34,
+            34
+          ],
+          "outline": "solid 2px rgb(255, 197, 107)",
+          "inDialog": true,
+          "tabIndex": 0,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "role": null,
+          "label": null,
+          "text": "Cancel",
+          "href": null,
+          "rect": [
+            750,
+            585,
+            93,
+            43
+          ],
+          "outline": "solid 2px rgb(255, 197, 107)",
+          "inDialog": true,
+          "tabIndex": 0,
+          "disabled": false
+        }
+      ],
+      "afterEscape": {
+        "screen": "home",
+        "dialogs": 1,
+        "focus": {
+          "tag": "BUTTON",
+          "role": null,
+          "label": null,
+          "text": "Cancel",
+          "href": null,
+          "rect": [
+            750,
+            585,
+            93,
+            43
+          ],
+          "outline": "solid 2px rgb(255, 197, 107)",
+          "inDialog": true,
+          "tabIndex": 0,
+          "disabled": false
+        }
+      }
+    }
+  },
+  "raid": {
+    "scoutFocus": {
+      "tag": "BODY",
+      "text": "(focus on document body)"
+    },
+    "aria": "- banner:\n  - 'button \"Peering War: back to the front page\"': Peering War\n  - button \"Help and controls\": \"?\"\n- main:\n  - text: Scouting · 30s 1. Porch Light 1:30 0% dark\n  - img \"0 of 3 stars\": ★★★\n  - text: ★ half dark ★ NOC dark ★ all dark\n  - button \"Ping Flood ×4\":\n    - text: Ping Flood\n    - emphasis: ×4\n  - button \"Start now ⏎\"\n  - button \"Back to the Map\"\n  - paragraph: \"Scouting: click a Border Router to see where each payload would go.\"\n  - status",
+    "scoutHud": {
+      "hudTop": [
+        300,
+        14,
+        840,
+        55
+      ],
+      "controls": [
+        {
+          "name": "Ping Flood ×4",
+          "rect": [
+            649,
+            758,
+            141,
+            41
+          ]
+        },
+        {
+          "name": "Start now ⏎",
+          "rect": [
+            585,
+            807,
+            134,
+            37
+          ]
+        },
+        {
+          "name": "Back to the Map",
+          "rect": [
+            727,
+            810,
+            128,
+            31
+          ]
+        }
+      ]
+    },
+    "scoutTabs": [
+      {
+        "tag": "BODY",
+        "text": "(focus on document body)"
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": "Peering War: back to the front page",
+        "text": "Peering War",
+        "href": null,
+        "rect": [
+          28,
+          17,
+          115,
+          38
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": "Help and controls",
+        "text": "?",
+        "href": null,
+        "rect": [
+          1372,
+          16,
+          40,
+          40
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "Ping Flood ×4",
+        "href": null,
+        "rect": [
+          649,
+          758,
+          141,
+          41
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "Start now ⏎",
+        "href": null,
+        "rect": [
+          585,
+          807,
+          134,
+          37
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "Back to the Map",
+        "href": null,
+        "rect": [
+          727,
+          810,
+          128,
+          31
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BODY",
+        "text": "(focus on document body)"
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": "Peering War: back to the front page",
+        "text": "Peering War",
+        "href": null,
+        "rect": [
+          28,
+          17,
+          115,
+          38
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      }
+    ],
+    "reachStartNow": {
+      "tabs": 3,
+      "focus": {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "Start now ⏎",
+        "href": null,
+        "rect": [
+          585,
+          807,
+          134,
+          37
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      }
+    },
+    "afterEnter": {
+      "phase": "attack",
+      "focus": {
+        "tag": "BODY",
+        "text": "(focus on document body)"
+      }
+    },
+    "attackTabs": [
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "Pause Space",
+        "href": null,
+        "rect": [
+          509,
+          811,
+          118,
+          33
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "1× F",
+        "href": null,
+        "rect": [
+          635,
+          811,
+          74,
+          33
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "End raid",
+        "href": null,
+        "rect": [
+          717,
+          812,
+          79,
+          31
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "Back to the Map",
+        "href": null,
+        "rect": [
+          803,
+          812,
+          128,
+          31
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BODY",
+        "text": "(focus on document body)"
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": "Peering War: back to the front page",
+        "text": "Peering War",
+        "href": null,
+        "rect": [
+          28,
+          17,
+          115,
+          38
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": "Help and controls",
+        "text": "?",
+        "href": null,
+        "rect": [
+          1372,
+          16,
+          40,
+          40
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "Ping Flood ×4",
+        "href": null,
+        "rect": [
+          649,
+          762,
+          141,
+          41
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      }
+    ],
+    "pause": {
+      "focus": {
+        "tag": "BUTTON",
+        "role": null,
+        "label": null,
+        "text": "Pause Space",
+        "href": null,
+        "rect": [
+          509,
+          811,
+          118,
+          33
+        ],
+        "outline": "solid 2px rgb(255, 197, 107)",
+        "inDialog": false,
+        "tabIndex": 0,
+        "disabled": false
+      },
+      "paused": true
+    },
+    "keyboardDeploy": {
+      "canvasTabIndex": -1,
+      "focusableInStage": 0,
+      "hotkeysInSource": "1/2/3 payload, Space pause, F speed, T traceroute, Enter start (src/ui/App.tsx:181-197); no deploy/select-node key"
+    },
+    "pausedState": true,
+    "result": {
+      "phase": "ended",
+      "endReason": "total",
+      "stars": 3,
+      "focus": {
+        "tag": "BODY",
+        "text": "(focus on document body)"
+      },
+      "resultDialogs": 1,
+      "ariaModal": null,
+      "tabbable": [
+        "Save replay",
+        "Attack again",
+        "Back to the Map"
+      ],
+      "aria": "- banner:\n  - 'button \"Peering War: back to the front page\"': Peering War\n  - button \"Help and controls\": \"?\"\n- main:\n  - text: Over 1. Porch Light 1:03 100% dark\n  - img \"3 of 3 stars\": ★★★\n  - text: ★ half dark ★ NOC dark ★ all dark\n  - button \"Ping Flood ×0\":\n    - text: Ping Flood\n    - emphasis: ×0\n  - button \"Back to the Map\"\n  - paragraph: Click a Border Router to send a squad. Shift+click sends five.\n  - dialog \"Total blackout\":\n    - paragraph: 1. Porch Light\n    - heading \"Total blackout\" [level=2]\n    - img \"3 of 3 stars\": ★★★\n    - paragraph: Your swarm flooded the cable from Border Router 2 to Router 10. 5 buildings behind it were cut off for 10 seconds and went dark.\n    - paragraph: 100.0% dark · everything went dark at 0:28\n    - paragraph: +₵180 · new best on this network\n    - heading \"Attackers\" [level=4]\n    - table:\n      - rowgroup:\n        - row \"Ping Flood 20 sent 0 lost\":\n          - cell \"Ping Flood\"\n          - cell \"20 sent\"\n          - cell \"0 lost\"\n    - heading \"Defenses\" [level=4]\n    - table:\n      - rowgroup:\n        - row \"None fired\":\n          - cell \"None fired\"\n    - heading \"Cut off and went dark\" [level=4]\n    - paragraph: NOC 1 at 0:23 · Customer Hub 41 at 0:23 · Router 10 at 0:28 · Customer Hub 40 at 0:28 · DNS Server 60 at 0:28\n    - button \"Save replay\"\n    - button \"Attack again\"\n    - button \"Back to the Map\"\n  - status: \"Routing changed around 1 cable Router 10 cut off: went dark Customer Hub 40 cut off: went dark DNS Server 60 cut off: went dark ★ Everything dark Raid over (total)\"",
+      "tabs": [
+        {
+          "tag": "BUTTON",
+          "role": null,
+          "label": null,
+          "text": "Ping Flood ×0",
+          "href": null,
+          "rect": [
+            649,
+            764,
+            141,
+            41
+          ],
+          "outline": "solid 2px rgb(255, 197, 107)",
+          "inDialog": false,
+          "tabIndex": 0,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "role": null,
+          "label": null,
+          "text": "Back to the Map",
+          "href": null,
+          "rect": [
+            656,
+            813,
+            128,
+            31
+          ],
+          "outline": "solid 2px rgb(255, 197, 107)",
+          "inDialog": false,
+          "tabIndex": 0,
+          "disabled": false
+        },
+        {
+          "tag": "BUTTON",
+          "role": null,
+          "label": null,
+          "text": "Save replay",
+          "href": null,
+          "rect": [
+            549,
+            562,
+            124,
+            43
+          ],
+          "outline": "solid 2px rgb(255, 197, 107)",
+          "inDialog": true,
+          "tabIndex": 0,
+          "disabled": false
+        }
+      ]
+    },
+    "errors": "No console errors, page errors, or failed requests were captured."
+  },
+  "errors": [],
+  "consoleErrors": []
+}

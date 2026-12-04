@@ -46,7 +46,7 @@ Deviations from GDD §5.1, and why:
 | # | Core | Network | The one idea |
 |---|---|---|---|
 | 1 | 1 | Porch Light | Click a border to send traffic. Pace your squads: a swarm jams its own copper cable |
-| 2 | 1 | Two Doors | Where you enter decides where you go. One door is guarded |
+| 2 | 1 | Two Doors | Where you enter decides where you go. The left door reaches the NOC; the right is a sensor-guarded dead end |
 | 3 | 1 | Night Watch | An IDS can only shoot one thing at a time: come from two sides |
 | 4 | 2 | Closed Door | Break the only gate and everything behind it goes dark |
 | 5 | 2 | Knock First | SYN opens the gate, then the Pings pour in |
@@ -65,7 +65,8 @@ Networks 7, 8, 9, 11 and 13 are the existing presets. The rest are new layouts i
 
 ### 3.1 Tuning from data (as built)
 A brute-force solver tried every army mix, border, delay and pacing (about 80,000 simulated raids) on each network at its chapter's budget. Findings that changed the plan:
-- **Pacing beats swarming on copper.** A full Ping swarm saturates its own entry cable. On Core 1 a paced plan gets 3★ where an all-at-once plan gets 1★. The Core 1 lessons now teach pacing honestly, rather than claiming that swarms win.
+- **Pacing beats swarming on copper.** A full Ping swarm saturates its own entry cable. On Porch Light a paced plan gets 3★ where an all-at-once plan gets 1★.
+- **Two Doors makes the door choice structural.** The left border reaches the NOC; the right one only reaches a sensor-guarded customer edge, so all-right tops out at 0★ while a paced all-left raid gets 2★. Splitting two squads each way reaches 3★. The right-hand sensor sits on an expensive spur, which keeps units from targeting it first, so it fires (3–6 kills) on every raid. Both single-door results are flat for gaps of 1.5–5 s between squads; only the 3★ split remains timing-sensitive.
 - **Blocked Pings kill single gates.** A firewall has 600k HP, and Pings deal 50% damage to it. A blocked swarm destroys a lone gate in about 2 seconds, and if that gate is the only path in, everything behind it breaches. So Closed Door teaches "break the only gate" rather than "rules stop Pings". Making rules matter more is a balance question for the playtest (STATUS D20).
 - **Best reachable stars:** Core 1: 3/3/3 · Core 2: 3/3/3 · Core 3: 2/2/2 · Core 4: 3/2/3 · Core 5: 2/3/2. Star requirements are set below these (5/6/4/5) so a good player doesn't need perfect play.
 - `packages/sim/test/campaign.test.ts` pins one winning plan per network. If a sim or balance change makes a network harder than its chapter assumes, that test fails.

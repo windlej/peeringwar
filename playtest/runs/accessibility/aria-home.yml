@@ -1,0 +1,42 @@
+- banner:
+  - 'button "Peering War: back to the front page"': Peering War
+  - text: ₵ 150 credits ★ 0 stars
+  - button "+₵32/h of 150" [disabled]
+  - button "Help and controls": "?"
+- main:
+  - region "Core 1 Home Lab":
+    - paragraph: Your network · AS65138
+    - heading "Core 1 Home Lab" [level=1]
+    - paragraph: 48 homes on 1 hub expect the lights to stay on.
+    - paragraph: "Next: Core 2 · SOHO"
+    - img "0 of 5 stars"
+    - paragraph: 0 of 5 stars from the Home Lab chapter
+    - list:
+      - listitem: SYN Flood Breaks firewalls five times faster
+      - listitem: Firewall rules Choose what each gate blocks
+      - listitem: Traceroute Reveal hidden rules on one path
+      - listitem: Level 2 buildings More health and damage
+    - button "Upgrade to Core 2" [disabled]
+    - paragraph: Earn 5 more stars on the Map to unlock.
+  - complementary "A quiet night so far":
+    - paragraph: Overnight
+    - heading "A quiet night so far" [level=2]
+    - paragraph: Win your first raid on the Map and other networks start to notice yours.
+  - complementary "538 raids in the last hour":
+    - paragraph: Global attack logSimulated
+    - heading "538 raids in the last hour" [level=2]
+    - list:
+      - listitem: AS64609 Northern Relay hit AS65461 Copperhead Net Every-border rush · 0s ago Held
+      - listitem: AS64762 Long Wire Co-op hit AS64776 Lowtide Fiber Paced Pings · 5s ago ★★ 58%
+      - listitem: AS65089 Driftwood Access hit AS65360 Glasshouse Fiber SYN through the firewall · 12s ago Held
+      - listitem: AS65242 Ember Peering hit AS64676 Rustbelt Metro SYN, then Pings · 21s ago ★★ 92%
+      - listitem: AS64568 Long Wire Co-op hit AS65259 Kestrel Backbone DNS snipe · 27s ago ★ 64%
+      - listitem: AS64894 Driftwood Access hit AS64842 Static Orchard Amplifiers, then Pings · 34s ago ★★ 51%
+      - listitem: AS65048 Ember Peering hit AS65158 Moth & Lamp ISP Ping swarm · 43s ago ★ 57%
+  - text: 100% Lights on 48 Homes served
+  - paragraph: "Next on the Map: Porch Light · Click a border to send traffic in."
+  - button "Edit network"
+  - button "Battle log"
+  - button "The Map"
+  - button "Attack"
+  - status

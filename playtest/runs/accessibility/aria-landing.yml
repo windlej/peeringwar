@@ -1,0 +1,155 @@
+- region "Keep the lights on.":
+  - text: Peering War Browser strategy · early prototype
+  - navigation "Main":
+    - list:
+      - listitem:
+        - link "How it plays":
+          - /url: "#how"
+      - listitem:
+        - link "The five Cores":
+          - /url: "#cores"
+      - listitem:
+        - link "Dev log":
+          - /url: "#log"
+      - listitem:
+        - link "Source":
+          - /url: https://github.com/windlej/peeringwar
+    - button "Play now"
+  - heading "Keep the lights on." [level=1]
+  - paragraph: Build an ISP from a home lab to a backbone. Attack traffic follows your own routing table, so every cable you lay is part of the maze.
+  - button "Play in your browser"
+  - button "How routing works"
+  - paragraph: Free. No account. Your network saves to this browser.
+  - term: Cores to climb
+  - definition: "5"
+  - term: Networks to take down
+  - definition: "15"
+  - term: Attack types
+  - definition: "3"
+  - list "Map legend":
+    - listitem: Your light
+    - listitem: Hostile traffic
+    - listitem: Gone dark
+- region "Two sides, one routing table.":
+  - paragraph: How it plays
+  - heading "Two sides, one routing table." [level=2]
+  - heading "Attacking" [level=3]
+  - list:
+    - listitem: Pick a door Every Border Router leads somewhere different.
+    - listitem: Ping Flood Swarms the nearest service it can reach.
+    - listitem: SYN Flood Breaks a firewall five times faster.
+    - listitem: Amplifier Floods the one cable that has no backup.
+    - listitem: Traceroute Reveals the hidden rules on one path.
+    - listitem: Stars Half dark, NOC dark, all dark.
+  - heading "Defending" [level=3]
+  - list:
+    - listitem: Lay cables Copper first. Fiber reaches further at Core 3.
+    - listitem: Set costs Drag attackers past your sensors.
+    - listitem: Add backups A cut cable should reroute, not black out.
+    - listitem: Write rules Choose what each firewall blocks.
+    - listitem: Fail open or closed Decide what a swamped gate does.
+    - listitem: Overnight Ghost attackers test what you built while you’re away.
+  - paragraph: Both lists read the same table. Every defense you build is a route someone else will walk.
+- region "The buildings":
+  - heading "The buildings" [level=2]
+  - list:
+    - listitem: NOC The heart. Lose it, lose two stars.
+    - listitem: Border Router Where all traffic gets in.
+    - listitem: Router Forwards along the cheapest path.
+    - listitem: Firewall A gate with rules.
+    - listitem: IDS Sensor Shoots what passes nearby.
+    - listitem: Customer Hub Homes that pay for the lights.
+  - paragraph: Every building is a light. Cut it off for ten seconds and the light goes out.
+- region "What makes it different":
+  - heading "What makes it different" [level=2]
+  - img "The Maze network, with the real route a Ping swarm takes from the north border"
+  - text: "01"
+  - heading "Routing is the maze" [level=3]
+  - paragraph:
+    - text: Attack traffic takes the cheapest path through
+    - emphasis: your
+    - text: cables. Raise a cable’s cost and the swarm walks the long way, past your sensors. The route in this picture is the one the game actually computes.
+  - 'img "The Star network after four Amplifiers cut its weak cables: the cut-off side has gone dark"'
+  - text: "02"
+  - heading "Offline means dark" [level=3]
+  - paragraph: You don’t have to destroy a building to win. Cut it off from every border for ten seconds and it goes dark, with its whole neighbourhood. Four Amplifiers did this to the Star network without touching a single building.
+  - list "The five Cores":
+    - listitem: Core 1 Home Lab
+    - listitem: Core 2 SOHO
+    - listitem: Core 3 Small ISP
+    - listitem: Core 4 Regional ISP
+    - listitem: Core 5 Metro Carrier
+  - text: "03"
+  - heading "Climb five Cores" [level=3]
+  - paragraph: "You start with a home lab: two borders, one kind of attack, copper cables. Each Core adds one or two ideas, and the Map teaches each idea with a network built around it. Fifteen networks, three per Core."
+- region "It runs in your browser.":
+  - paragraph: Play
+  - heading "It runs in your browser." [level=2]
+  - button "Play now"
+  - paragraph: "Or run it yourself:"
+  - code: npm install && npm run dev
+  - list:
+    - listitem: Desktop browser Chrome, Firefox or Safari, at 1280 × 720 or larger. Mouse and keyboard.
+    - listitem:
+      - text: Run locally Clone the
+      - link "source":
+        - /url: https://github.com/windlej/peeringwar
+      - text: ", then the command above. Opens on port 5173."
+    - listitem:
+      - text: Self-host
+      - code: npm run build
+      - text: makes plain static files. Any static host works.
+- region "Notes from the build":
+  - paragraph: Dev log
+  - heading "Notes from the build" [level=2]
+  - article:
+    - img "The Two Fronts network at night"
+    - time: 3 December 2026
+    - 'heading "Lights on: a new look, and a climb" [level=3]'
+    - paragraph: "The sandbox is gone from the front door. You now start at Core 1 with a two-border network and one attack type, and every Core adds an idea. The look changed to match: your network is light, attackers are cold light, and anything offline goes dark."
+  - article:
+    - img "The Knock First network"
+    - time: 3 December 2026
+    - heading "Fifteen networks, one idea each" [level=3]
+    - paragraph: We simulated about 80,000 raids to find the best plan for every network on the Map, then set each chapter’s star requirement from what’s actually reachable.
+  - article:
+    - img "The Night Watch network"
+    - time: 3 December 2026
+    - 'heading "M0: is routing a maze?" [level=3]'
+    - paragraph: "The first prototype: a deterministic, integer-only sim where attackers follow the defender’s routing. Every raid is a replay you can scrub."
+- region "Your first network is two borders and a porch light.":
+  - heading "Your first network is two borders and a porch light." [level=2]
+  - paragraph: Keep it on through the night. Then go turn off someone else’s.
+  - button "Play now"
+  - button "How it plays"
+- contentinfo:
+  - text: Peering War
+  - paragraph: A hobby project. Free, no ads, no accounts.
+  - heading "Play" [level=4]
+  - list:
+    - listitem:
+      - button "Your network"
+    - listitem:
+      - button "The Map"
+    - listitem:
+      - button "Sandbox"
+  - heading "Learn" [level=4]
+  - list:
+    - listitem:
+      - button "How it plays"
+    - listitem:
+      - button "The five Cores"
+    - listitem:
+      - button "Dev log"
+  - heading "Project" [level=4]
+  - list:
+    - listitem:
+      - link "Source":
+        - /url: https://github.com/windlej/peeringwar
+    - listitem:
+      - link "Design document":
+        - /url: https://github.com/windlej/peeringwar/blob/main/docs/design/GDD.md
+    - listitem:
+      - link "Progression plan":
+        - /url: https://github.com/windlej/peeringwar/blob/main/docs/design/PROGRESSION.md
+  - text: © 2026 Peering War Private ASNs and abstract mechanics only. No real vendors, malware or companies.

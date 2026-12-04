@@ -1,0 +1,14 @@
+- banner:
+  - 'button "Peering War: back to the front page"': Peering War
+  - button "Help and controls": "?"
+- main:
+  - text: Scouting · 30s 1. Porch Light 1:30 0% dark
+  - img "0 of 3 stars": ★★★
+  - text: ★ half dark ★ NOC dark ★ all dark
+  - button "Ping Flood ×4":
+    - text: Ping Flood
+    - emphasis: ×4
+  - button "Start now ⏎"
+  - button "Back to the Map"
+  - paragraph: "Scouting: click a Border Router to see where each payload would go."
+  - status

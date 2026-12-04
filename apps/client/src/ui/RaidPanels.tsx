@@ -1,5 +1,7 @@
+import { useMemo } from 'react';
 import { CAMPAIGN, PREVIEW_PROFILES, type PayloadKind, type TargetProfile } from '@peeringwar/sim';
 import { BAL, KIND_NAME, PAYLOAD_NAME, PROFILE_NAME, game } from '../game';
+import { raidEvents, rootCause } from '../postmortem';
 
 const END: Record<string, string> = { time: 'time ran out', total: 'everything went dark', exhausted: 'the army was spent', surrender: 'you called it off' };
 const fmt = (ticks: number) => {
@@ -41,6 +43,7 @@ export function RaidHud() {
   const replay = !!r.replay;
   const pays = (['ping', 'syn', 'amp'] as PayloadKind[]).filter((k) => (r.setup.army[k] ?? 0) > 0);
   const trace = game.features.traceroute && !replay;
+  const hasFirewall = r.setup.layout.nodes.some((n) => n.kind === 'firewall');
   return (
     <div className="hud">
       <div className="hud-top">
@@ -100,7 +103,7 @@ export function RaidHud() {
         </div>
         <p className="hint">
           {replay ? 'Replaying a recorded raid.' : r.phase === 'scout'
-            ? 'Scouting: click a Border Router to see where each payload would go. Firewall rules stay hidden until something hits them.'
+            ? `Scouting: click a Border Router to see where each payload would go.${hasFirewall ? ' Firewall rules stay hidden until something hits them.' : ''}`
             : 'Click a Border Router to send a squad. Shift+click sends five.'}
         </p>
       </div>
@@ -135,6 +138,10 @@ function ResultPanel() {
   const s = r.sim;
   const label = (id: number) => `${KIND_NAME[s.world.kind[s.world.idx.get(id)!]]} ${id}`;
   const yours = r.ctx.kind === 'overnight' || r.ctx.kind === 'range';
+  const cause = useMemo(
+    () => rootCause(raidEvents(r.setup, r.replay ? r.replay.file.inputs : r.inputs), r.setup.layout),
+    [res],
+  );
   const title = yours
     ? res.stars.count === 0 ? 'Your network held' : res.stars.sev1 ? 'Your network went fully dark' : 'Your network was hit'
     : res.stars.sev1 ? 'Total blackout' : res.stars.count === 2 ? 'Major outage' : res.stars.count === 1 ? 'Outage caused' : 'Attack repelled';
@@ -144,6 +151,7 @@ function ResultPanel() {
       <p className="eyebrow">{raidTitle()}</p>
       <h2 id="result-h">{title}</h2>
       <Stars count={res.stars.count} />
+      {cause.length > 0 && <p className="result-line">{cause.join(' ')}</p>}
       <p className="result-line"><b>{(res.outageBp / 100).toFixed(1)}%</b> dark · {END[res.endReason] ?? res.endReason} at {fmt(res.ticks)}</p>
       {rw && (
         <p className="reward">

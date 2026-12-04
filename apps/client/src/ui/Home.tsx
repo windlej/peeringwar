@@ -21,6 +21,7 @@ export function Home({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
   const homes = hubs.reduce((s, n) => s + 34 + 14 * n.level, 0);
   const errors = game.ed.issues.filter((i) => i.severity === 'error').length;
   const weak = game.ed.spofLinks.size;
+  const amp = core.payloads.includes('amp');
   const unseen = p.overnight.filter((r) => !r.seen).length;
 
   return (
@@ -103,7 +104,7 @@ export function Home({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
           <div className="stat"><b>100%</b><span>Lights on</span></div>
         )}
         <div className="stat"><b>{homes}</b><span>Homes served</span></div>
-        <div className="stat"><b>{weak}</b><span>{weak === 1 ? 'Weak cable' : 'Weak cables'}</span></div>
+        {amp && <div className="stat"><b>{weak}</b><span>{weak === 1 ? 'Weak cable' : 'Weak cables'}</span></div>}
       </div>
 
       <div className="home-go">

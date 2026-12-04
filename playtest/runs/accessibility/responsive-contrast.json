@@ -1,0 +1,2383 @@
+{
+  "min1280": {
+    "home": {
+      "vw": 1280,
+      "vh": 720,
+      "htmlScrollW": 1280,
+      "bodyScrollW": 1280,
+      "overflowX": 0,
+      "canvas": [
+        0,
+        0,
+        1280,
+        720
+      ],
+      "panels": [
+        null,
+        null
+      ],
+      "hudTop": null,
+      "smallTargets": {
+        "count": 7,
+        "total": 8,
+        "samples": [
+          {
+            "name": "Peering War: back to the front page",
+            "w": 115,
+            "h": 38
+          },
+          {
+            "name": "+₵32/h of 150",
+            "w": 172,
+            "h": 43
+          },
+          {
+            "name": "Help and controls",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "name": "Upgrade to Core 2",
+            "w": 174,
+            "h": 43
+          },
+          {
+            "name": "Edit network",
+            "w": 132,
+            "h": 43
+          },
+          {
+            "name": "Battle log",
+            "w": 111,
+            "h": 43
+          },
+          {
+            "name": "The Map",
+            "w": 106,
+            "h": 43
+          }
+        ]
+      },
+      "offenders": [
+        {
+          "tag": "BUTTON",
+          "cls": "btn primary",
+          "name": "Upgrade to Core 2",
+          "rect": [
+            40,
+            683,
+            174,
+            43
+          ]
+        }
+      ]
+    },
+    "contrast": [
+      {
+        "sel": ".eyebrow",
+        "text": "YOUR NETWORK · AS64650",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(8, 20, 38)",
+        "fontPx": 12,
+        "weight": "600",
+        "ratio": 12.81
+      },
+      {
+        "sel": ".eyebrow",
+        "text": "NEXT: CORE 2 · SOHO",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(8, 20, 38)",
+        "fontPx": 12,
+        "weight": "600",
+        "ratio": 12.81
+      },
+      {
+        "sel": ".eyebrow",
+        "text": "OVERNIGHT",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(14, 26, 44)",
+        "fontPx": 12,
+        "weight": "600",
+        "ratio": 12.17
+      },
+      {
+        "sel": ".muted",
+        "text": "Win your first raid on the Map and other netw",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(14, 26, 44)",
+        "fontPx": 14,
+        "weight": "400",
+        "ratio": 12.17
+      },
+      {
+        "sel": ".muted",
+        "text": "hit",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(14, 26, 44)",
+        "fontPx": 13,
+        "weight": "400",
+        "ratio": 12.17
+      },
+      {
+        "sel": ".muted",
+        "text": "hit",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(14, 26, 44)",
+        "fontPx": 13,
+        "weight": "400",
+        "ratio": 12.17
+      },
+      {
+        "sel": ".lock-note",
+        "text": "Earn 5 more stars on the Map to unlock.",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(8, 20, 38)",
+        "fontPx": 14,
+        "weight": "400",
+        "ratio": 12.81
+      },
+      {
+        "sel": ".home-core .lede",
+        "text": "48 homes on 1 hub expect the lights to stay o",
+        "color": "rgb(230, 230, 229)",
+        "bg": "rgb(8, 20, 38)",
+        "fontPx": 16,
+        "weight": "400",
+        "ratio": 14.77
+      },
+      {
+        "sel": ".chip small",
+        "text": "credits",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(13, 25, 44)",
+        "fontPx": 12,
+        "weight": "500",
+        "ratio": 12.22
+      },
+      {
+        "sel": ".chip small",
+        "text": "stars",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(13, 25, 44)",
+        "fontPx": 12,
+        "weight": "500",
+        "ratio": 12.22
+      },
+      {
+        "sel": ".chip small",
+        "text": "of 150",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(13, 25, 44)",
+        "fontPx": 12,
+        "weight": "500",
+        "ratio": 12.22
+      },
+      {
+        "sel": ".stat span",
+        "text": "Lights on",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(8, 20, 38)",
+        "fontPx": 13,
+        "weight": "400",
+        "ratio": 12.81
+      },
+      {
+        "sel": ".stat span",
+        "text": "Homes served",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(8, 20, 38)",
+        "fontPx": 13,
+        "weight": "400",
+        "ratio": 12.81
+      },
+      {
+        "sel": ".feed-list small",
+        "text": "DNS snipe · 4s ago",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(14, 26, 44)",
+        "fontPx": 12,
+        "weight": "400",
+        "ratio": 12.17
+      },
+      {
+        "sel": ".feed-list small",
+        "text": "Amplifiers, then Pings · 10s ago",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(14, 26, 44)",
+        "fontPx": 12,
+        "weight": "400",
+        "ratio": 12.17
+      },
+      {
+        "sel": ".feed-list small",
+        "text": "Ping swarm · 15s ago",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(14, 26, 44)",
+        "fontPx": 12,
+        "weight": "400",
+        "ratio": 12.17
+      },
+      {
+        "sel": ".btn:disabled",
+        "text": "Upgrade to Core 2",
+        "color": "rgb(174, 182, 195)",
+        "bg": "rgb(19, 34, 56)",
+        "fontPx": 15,
+        "weight": "600",
+        "ratio": 7.82
+      },
+      {
+        "sel": ".pips i:not(.on)",
+        "text": "",
+        "color": "rgb(251, 249, 250)",
+        "bg": "rgb(19, 34, 56)",
+        "fontPx": 15,
+        "weight": "400",
+        "ratio": 15.25
+      },
+      {
+        "sel": ".pips i:not(.on)",
+        "text": "",
+        "color": "rgb(251, 249, 250)",
+        "bg": "rgb(19, 34, 56)",
+        "fontPx": 15,
+        "weight": "400",
+        "ratio": 15.25
+      },
+      {
+        "sel": ".pips i:not(.on)",
+        "text": "",
+        "color": "rgb(251, 249, 250)",
+        "bg": "rgb(19, 34, 56)",
+        "fontPx": 15,
+        "weight": "400",
+        "ratio": 15.25
+      }
+    ],
+    "editor": {
+      "m": {
+        "vw": 1280,
+        "vh": 720,
+        "htmlScrollW": 1280,
+        "bodyScrollW": 1280,
+        "overflowX": 0,
+        "canvas": [
+          272,
+          72,
+          712,
+          648
+        ],
+        "panels": [
+          [
+            0,
+            72,
+            272,
+            648
+          ],
+          [
+            984,
+            72,
+            296,
+            648
+          ]
+        ],
+        "hudTop": null,
+        "smallTargets": {
+          "count": 9,
+          "total": 18,
+          "samples": [
+            {
+              "name": "Peering War: back to the front page",
+              "w": 115,
+              "h": 38
+            },
+            {
+              "name": "Done",
+              "w": 71,
+              "h": 36
+            },
+            {
+              "name": "Help and controls",
+              "w": 40,
+              "h": 40
+            },
+            {
+              "name": "Select",
+              "w": 113,
+              "h": 34
+            },
+            {
+              "name": "Cable",
+              "w": 113,
+              "h": 34
+            },
+            {
+              "name": "Auto-Cable",
+              "w": 98,
+              "h": 31
+            },
+            {
+              "name": "Export network",
+              "w": 121,
+              "h": 31
+            },
+            {
+              "name": "Import replay",
+              "w": 110,
+              "h": 31
+            }
+          ]
+        },
+        "offenders": [
+          {
+            "tag": "BUTTON",
+            "cls": "btn tool",
+            "name": "Export network",
+            "rect": [
+              18,
+              742,
+              121,
+              31
+            ]
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "btn tool",
+            "name": "Import replay",
+            "rect": [
+              18,
+              868,
+              110,
+              31
+            ]
+          }
+        ]
+      },
+      "contrast": [
+        {
+          "sel": ".panel h3",
+          "text": "BUILD",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgb(8, 20, 38)",
+          "fontPx": 12,
+          "weight": "600",
+          "ratio": 12.81
+        },
+        {
+          "sel": ".panel h3",
+          "text": "SHARE",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgb(8, 20, 38)",
+          "fontPx": 12,
+          "weight": "600",
+          "ratio": 12.81
+        },
+        {
+          "sel": ".panel h3",
+          "text": "SAVED REPLAYS",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgb(8, 20, 38)",
+          "fontPx": 12,
+          "weight": "600",
+          "ratio": 12.81
+        },
+        {
+          "sel": ".palette .kind em",
+          "text": "0 left",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgb(14, 26, 45)",
+          "fontPx": 12,
+          "weight": "500",
+          "ratio": 12.11
+        },
+        {
+          "sel": ".palette .kind em",
+          "text": "0 left · ₵80",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgb(14, 26, 45)",
+          "fontPx": 12,
+          "weight": "500",
+          "ratio": 12.11
+        },
+        {
+          "sel": ".palette .kind em",
+          "text": "1 left · ₵30",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgb(14, 26, 45)",
+          "fontPx": 12,
+          "weight": "500",
+          "ratio": 12.11
+        },
+        {
+          "sel": ".muted.small",
+          "text": "Copper cables only. Fiber arrives at Core 3.",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgb(8, 20, 38)",
+          "fontPx": 13,
+          "weight": "400",
+          "ratio": 12.81
+        },
+        {
+          "sel": ".muted.small",
+          "text": "Hover a building to learn about it. Right-cli",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgb(8, 20, 38)",
+          "fontPx": 13,
+          "weight": "400",
+          "ratio": 12.81
+        },
+        {
+          "sel": ".muted.small",
+          "text": "Send your layout to a friend. Multiplayer wil",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgb(8, 20, 38)",
+          "fontPx": 13,
+          "weight": "400",
+          "ratio": 12.81
+        },
+        {
+          "sel": ".ok",
+          "text": "No problems to fix.",
+          "color": "rgb(230, 230, 229)",
+          "bg": "rgb(8, 20, 38)",
+          "fontPx": 15,
+          "weight": "400",
+          "ratio": 14.77
+        },
+        {
+          "sel": ".btn.tool",
+          "text": "Auto-Cable",
+          "color": "rgb(230, 230, 229)",
+          "bg": "rgb(19, 34, 56)",
+          "fontPx": 13,
+          "weight": "500",
+          "ratio": 12.8
+        },
+        {
+          "sel": ".btn.tool",
+          "text": "Export network",
+          "color": "rgb(230, 230, 229)",
+          "bg": "rgb(19, 34, 56)",
+          "fontPx": 13,
+          "weight": "500",
+          "ratio": 12.8
+        },
+        {
+          "sel": ".btn.tool",
+          "text": "Import replay",
+          "color": "rgb(230, 230, 229)",
+          "bg": "rgb(19, 34, 56)",
+          "fontPx": 13,
+          "weight": "500",
+          "ratio": 12.8
+        }
+      ]
+    }
+  },
+  "helpFocusRestore": {
+    "onOpen": {
+      "inDialog": true,
+      "text": "Got it"
+    },
+    "onEscape": {
+      "tag": "BODY",
+      "label": null,
+      "text": "Peering War\n₵ 150\ncredits\n★\n0\nstars\n+₵32/h\nof 150\n?\n\nYOUR NETWORK · AS64650\n\nCore 1\nHome Lab\n\n48 homes on 1 hub expect the lights to stay on.\n\nNEXT: CORE 2 · SOHO\n\n0 of 5 stars from the Home Lab chapter\n\nSYN Flood\nBreaks firewalls five times faster\nFirewall rules\nChoose what each gate blocks\nTraceroute\nReveal hidden rules on one path\nLevel 2 buildings\nMore health and damage\nUpgrade to Core 2\n\nEarn 5 more stars on the Map to unlock.\n\nOVERNIGHT\n\nA quiet night so far\n\nWin your first raid on the Map and other networks start to notice yours.\n\nGLOBAL ATTACK LOGSIMULATED\n\n543 raids in the last hour\nAS65296 Ninebit Transit hit AS64666 Rustbelt Metro\nDNS snipe · 4s ago\n★ 60%\nAS64622 Dead Air Labs hit AS65249 Kestrel Backbone\nAmplifiers, then Pings · 11s ago\n★★ 89%\nAS64776 Northern Relay hit AS64565 Saltmarsh ISP\nPing swarm · 16s ago\n★ 53%\nAS65102 Ninebit Transit hit AS65148 Moth & Lamp ISP\nEvery-border rush · 22s ago\n★★ 79%\nAS65428 Dead Air Labs hit AS64732 Ember Peering\nSYN, then Pings · 33s ago\nHeld\nAS64581 Northern Relay hit AS65048 Quietwater Labs\nSlow bleed · 38s ago\n★★ 68%\nAS64907 Ninebit Transit hit AS64631 Long Wire Co-op\nAmplifier on a weak cable · 44s ago\nHeld\n100%\nLights on\n48\nHomes served\n\nNext on the Map: Porch Light · Click a border to send traffic in.\n\nEdit network\nBattle log\nThe Map\nAttack",
+      "inDialog": false
+    }
+  },
+  "zoom200": {
+    "home": {
+      "vw": 720,
+      "vh": 450,
+      "htmlScrollW": 720,
+      "bodyScrollW": 720,
+      "overflowX": 0,
+      "canvas": [
+        0,
+        0,
+        720,
+        450
+      ],
+      "panels": [
+        null,
+        null
+      ],
+      "hudTop": null,
+      "smallTargets": {
+        "count": 7,
+        "total": 8,
+        "samples": [
+          {
+            "name": "Peering War: back to the front page",
+            "w": 115,
+            "h": 38
+          },
+          {
+            "name": "+₵32/h of 150",
+            "w": 172,
+            "h": 43
+          },
+          {
+            "name": "Help and controls",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "name": "Upgrade to Core 2",
+            "w": 174,
+            "h": 43
+          },
+          {
+            "name": "Edit network",
+            "w": 132,
+            "h": 43
+          },
+          {
+            "name": "Battle log",
+            "w": 111,
+            "h": 43
+          },
+          {
+            "name": "The Map",
+            "w": 106,
+            "h": 43
+          }
+        ]
+      },
+      "offenders": [
+        {
+          "tag": "BUTTON",
+          "cls": "btn primary",
+          "name": "Upgrade to Core 2",
+          "rect": [
+            40,
+            683,
+            174,
+            43
+          ]
+        }
+      ]
+    },
+    "homeOverlap": {
+      "overlap": true,
+      "w": 233,
+      "h": 14,
+      "a": [
+        40,
+        108,
+        360,
+        220
+      ],
+      "b": [
+        167,
+        315,
+        513,
+        96
+      ]
+    },
+    "map": {
+      "vw": 720,
+      "vh": 450,
+      "htmlScrollW": 720,
+      "bodyScrollW": 720,
+      "overflowX": 0,
+      "canvas": [
+        0,
+        0,
+        720,
+        450
+      ],
+      "panels": [
+        null,
+        null
+      ],
+      "hudTop": null,
+      "smallTargets": {
+        "count": 3,
+        "total": 18,
+        "samples": [
+          {
+            "name": "Peering War: back to the front page",
+            "w": 115,
+            "h": 38
+          },
+          {
+            "name": "Help and controls",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "name": "Back to your network",
+            "w": 193,
+            "h": 43
+          }
+        ]
+      },
+      "offenders": [
+        {
+          "tag": "H2",
+          "cls": "",
+          "name": "Home Lab",
+          "rect": [
+            24,
+            413,
+            672,
+            42
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "1. Porch Light: Click a border to send traffi",
+          "rect": [
+            24,
+            500,
+            672,
+            332
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "net-art",
+          "name": "",
+          "rect": [
+            25,
+            501,
+            670,
+            170
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "2. Two Doors: Where you enter decides where y",
+          "rect": [
+            24,
+            847,
+            672,
+            332
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "net-art",
+          "name": "",
+          "rect": [
+            25,
+            848,
+            670,
+            170
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "3. Night Watch: An IDS sensor can only shoot ",
+          "rect": [
+            24,
+            1195,
+            672,
+            332
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "net-art",
+          "name": "",
+          "rect": [
+            25,
+            1196,
+            670,
+            170
+          ]
+        },
+        {
+          "tag": "H2",
+          "cls": "",
+          "name": "SOHO",
+          "rect": [
+            24,
+            1631,
+            672,
+            42
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "4. Closed Door: Break the only gate and every",
+          "rect": [
+            24,
+            1718,
+            672,
+            332
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "net-art",
+          "name": "",
+          "rect": [
+            25,
+            1719,
+            670,
+            170
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "5. Knock First: Open the gate, then send the ",
+          "rect": [
+            24,
+            2066,
+            672,
+            332
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "net-art",
+          "name": "",
+          "rect": [
+            25,
+            2067,
+            670,
+            170
+          ]
+        }
+      ]
+    },
+    "editor": {
+      "m": {
+        "vw": 720,
+        "vh": 450,
+        "htmlScrollW": 720,
+        "bodyScrollW": 720,
+        "overflowX": 0,
+        "canvas": [
+          272,
+          72,
+          152,
+          378
+        ],
+        "panels": [
+          [
+            0,
+            72,
+            272,
+            378
+          ],
+          [
+            424,
+            72,
+            296,
+            378
+          ]
+        ],
+        "hudTop": null,
+        "smallTargets": {
+          "count": 8,
+          "total": 18,
+          "samples": [
+            {
+              "name": "Done",
+              "w": 71,
+              "h": 36
+            },
+            {
+              "name": "Help and controls",
+              "w": 39,
+              "h": 40
+            },
+            {
+              "name": "Select",
+              "w": 113,
+              "h": 34
+            },
+            {
+              "name": "Cable",
+              "w": 113,
+              "h": 34
+            },
+            {
+              "name": "Auto-Cable",
+              "w": 98,
+              "h": 31
+            },
+            {
+              "name": "Export network",
+              "w": 121,
+              "h": 31
+            },
+            {
+              "name": "Import replay",
+              "w": 110,
+              "h": 31
+            },
+            {
+              "name": "Test-attack your network",
+              "w": 259,
+              "h": 43
+            }
+          ]
+        },
+        "offenders": [
+          {
+            "tag": "BUTTON",
+            "cls": "kind  ",
+            "name": "Customer Hub 1 left · ₵50",
+            "rect": [
+              18,
+              413,
+              115,
+              60
+            ]
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "kind locked",
+            "name": "Credit Vault Core 2",
+            "rect": [
+              139,
+              413,
+              115,
+              60
+            ]
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "kind  spent",
+            "name": "DNS Server 0 left · ₵50",
+            "rect": [
+              18,
+              479,
+              115,
+              60
+            ]
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "btn tool",
+            "name": "Auto-Cable",
+            "rect": [
+              18,
+              591,
+              98,
+              31
+            ]
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "btn tool",
+            "name": "Export network",
+            "rect": [
+              18,
+              742,
+              121,
+              31
+            ]
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "btn tool",
+            "name": "Import replay",
+            "rect": [
+              18,
+              868,
+              110,
+              31
+            ]
+          }
+        ]
+      },
+      "overlap": {
+        "overlap": false,
+        "w": 0,
+        "h": 378,
+        "a": [
+          0,
+          72,
+          272,
+          378
+        ],
+        "b": [
+          424,
+          72,
+          296,
+          378
+        ]
+      }
+    },
+    "raid": {
+      "m": {
+        "vw": 720,
+        "vh": 450,
+        "htmlScrollW": 720,
+        "bodyScrollW": 720,
+        "overflowX": 0,
+        "canvas": [
+          0,
+          0,
+          720,
+          450
+        ],
+        "panels": [
+          null,
+          null
+        ],
+        "hudTop": [
+          -60,
+          14,
+          840,
+          55
+        ],
+        "smallTargets": {
+          "count": 5,
+          "total": 5,
+          "samples": [
+            {
+              "name": "Peering War: back to the front page",
+              "w": 115,
+              "h": 38
+            },
+            {
+              "name": "Help and controls",
+              "w": 40,
+              "h": 40
+            },
+            {
+              "name": "Ping Flood ×2",
+              "w": 141,
+              "h": 41
+            },
+            {
+              "name": "Start now ⏎",
+              "w": 134,
+              "h": 37
+            },
+            {
+              "name": "Back to the Map",
+              "w": 128,
+              "h": 31
+            }
+          ]
+        },
+        "offenders": [
+          {
+            "tag": "DIV",
+            "cls": "hud-top",
+            "name": "SCOUTING · 30S 1. Porch Light 1:30 0% dark ★★",
+            "rect": [
+              -60,
+              14,
+              840,
+              55
+            ]
+          }
+        ]
+      },
+      "scrollX": 0,
+      "hudRect": [
+        -60,
+        14,
+        840,
+        55
+      ]
+    },
+    "result": {
+      "vw": 720,
+      "vh": 450,
+      "htmlScrollW": 720,
+      "bodyScrollW": 720,
+      "overflowX": 0,
+      "canvas": [
+        0,
+        0,
+        720,
+        450
+      ],
+      "panels": [
+        null,
+        null
+      ],
+      "hudTop": [
+        -65,
+        14,
+        850,
+        55
+      ],
+      "smallTargets": {
+        "count": 7,
+        "total": 7,
+        "samples": [
+          {
+            "name": "Peering War: back to the front page",
+            "w": 115,
+            "h": 38
+          },
+          {
+            "name": "Help and controls",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "name": "Ping Flood ×0",
+            "w": 141,
+            "h": 41
+          },
+          {
+            "name": "Back to the Map",
+            "w": 128,
+            "h": 31
+          },
+          {
+            "name": "Save replay",
+            "w": 124,
+            "h": 43
+          },
+          {
+            "name": "Attack again",
+            "w": 133,
+            "h": 43
+          },
+          {
+            "name": "Back to the Map",
+            "w": 159,
+            "h": 43
+          }
+        ]
+      },
+      "offenders": [
+        {
+          "tag": "DIV",
+          "cls": "hud-top",
+          "name": "OVER 1. Porch Light 0:54 100% dark ★★★ ★ half",
+          "rect": [
+            -65,
+            14,
+            850,
+            55
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "btn secondary",
+          "name": "Save replay",
+          "rect": [
+            189,
+            562,
+            124,
+            43
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "btn secondary",
+          "name": "Attack again",
+          "rect": [
+            321,
+            562,
+            133,
+            43
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "btn primary",
+          "name": "Back to the Map",
+          "rect": [
+            462,
+            562,
+            159,
+            43
+          ]
+        }
+      ]
+    }
+  },
+  "phone": {
+    "landing": {
+      "vw": 390,
+      "vh": 844,
+      "htmlScrollW": 390,
+      "bodyScrollW": 390,
+      "overflowX": 0,
+      "canvas": null,
+      "panels": [
+        null,
+        null
+      ],
+      "hudTop": null,
+      "smallTargets": {
+        "count": 15,
+        "total": 16,
+        "samples": [
+          {
+            "name": "Play now",
+            "w": 96,
+            "h": 36
+          },
+          {
+            "name": "Play in your browser",
+            "w": 342,
+            "h": 43
+          },
+          {
+            "name": "How routing works",
+            "w": 342,
+            "h": 43
+          },
+          {
+            "name": "source",
+            "w": 45,
+            "h": 20
+          },
+          {
+            "name": "Play now",
+            "w": 108,
+            "h": 43
+          },
+          {
+            "name": "How it plays",
+            "w": 129,
+            "h": 43
+          },
+          {
+            "name": "Your network",
+            "w": 91,
+            "h": 23
+          },
+          {
+            "name": "The Map",
+            "w": 60,
+            "h": 23
+          }
+        ]
+      },
+      "offenders": [
+        {
+          "tag": "CANVAS",
+          "cls": "hero-art",
+          "name": "",
+          "rect": [
+            0,
+            0,
+            390,
+            1066
+          ]
+        },
+        {
+          "tag": "H2",
+          "cls": "",
+          "name": "Two sides, one routing table.",
+          "rect": [
+            24,
+            1183,
+            342,
+            82
+          ]
+        },
+        {
+          "tag": "H2",
+          "cls": "sr-only",
+          "name": "The buildings",
+          "rect": [
+            24,
+            2671,
+            1,
+            1
+          ]
+        },
+        {
+          "tag": "H2",
+          "cls": "sr-only",
+          "name": "What makes it different",
+          "rect": [
+            24,
+            3427,
+            1,
+            1
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "feat-art",
+          "name": "The Maze network, with the real route a Ping ",
+          "rect": [
+            24,
+            3453,
+            342,
+            214
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "feat-art",
+          "name": "The Star network after four Amplifiers cut it",
+          "rect": [
+            24,
+            4037,
+            342,
+            214
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "strip-art",
+          "name": "",
+          "rect": [
+            24,
+            4723,
+            64,
+            110
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "strip-art",
+          "name": "",
+          "rect": [
+            94,
+            4693,
+            64,
+            140
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "strip-art",
+          "name": "",
+          "rect": [
+            163,
+            4663,
+            64,
+            170
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "strip-art",
+          "name": "",
+          "rect": [
+            233,
+            4633,
+            64,
+            200
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "strip-art",
+          "name": "",
+          "rect": [
+            302,
+            4603,
+            64,
+            230
+          ]
+        },
+        {
+          "tag": "H2",
+          "cls": "",
+          "name": "It runs in your browser.",
+          "rect": [
+            24,
+            5335,
+            342,
+            82
+          ]
+        }
+      ]
+    },
+    "landingTargets": [
+      {
+        "sel": ".landing .lede",
+        "text": "Build an ISP from a home lab to a backbone. A",
+        "color": "rgb(230, 230, 229)",
+        "bg": "rgb(8, 20, 38)",
+        "fontPx": 18,
+        "weight": "400",
+        "ratio": 14.77
+      },
+      {
+        "sel": ".landing .caption",
+        "text": "Free. No account. Your network saves to this ",
+        "color": "rgb(215, 215, 214)",
+        "bg": "rgb(8, 20, 38)",
+        "fontPx": 14,
+        "weight": "400",
+        "ratio": 12.81
+      },
+      {
+        "sel": ".landing .caption",
+        "text": "Every building is a light. Cut it off for ten",
+        "color": "rgb(202, 203, 208)",
+        "bg": "rgb(8, 20, 38)",
+        "fontPx": 14,
+        "weight": "400",
+        "ratio": 11.39
+      },
+      {
+        "sel": ".landing .caption",
+        "text": "Or run it yourself:",
+        "color": "rgb(202, 203, 208)",
+        "bg": "rgb(8, 20, 38)",
+        "fontPx": 14,
+        "weight": "400",
+        "ratio": 11.39
+      }
+    ],
+    "home": {
+      "vw": 390,
+      "vh": 844,
+      "htmlScrollW": 390,
+      "bodyScrollW": 390,
+      "overflowX": 0,
+      "canvas": [
+        0,
+        0,
+        390,
+        844
+      ],
+      "panels": [
+        null,
+        null
+      ],
+      "hudTop": null,
+      "smallTargets": {
+        "count": 5,
+        "total": 8,
+        "samples": [
+          {
+            "name": "Help and controls",
+            "w": 22,
+            "h": 40
+          },
+          {
+            "name": "Upgrade to Core 2",
+            "w": 174,
+            "h": 43
+          },
+          {
+            "name": "Edit network",
+            "w": 132,
+            "h": 43
+          },
+          {
+            "name": "Battle log",
+            "w": 111,
+            "h": 43
+          },
+          {
+            "name": "The Map",
+            "w": 106,
+            "h": 43
+          }
+        ]
+      },
+      "offenders": [
+        {
+          "tag": "BUTTON",
+          "cls": "chip revenue ",
+          "name": "+₵32/h of 150",
+          "rect": [
+            358,
+            4,
+            148,
+            65
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "round",
+          "name": "Help and controls",
+          "rect": [
+            518,
+            16,
+            22,
+            40
+          ]
+        },
+        {
+          "tag": "SECTION",
+          "cls": "home-core",
+          "name": "YOUR NETWORK · AS64631 Core 1 Home Lab 48 hom",
+          "rect": [
+            40,
+            108,
+            360,
+            614
+          ]
+        },
+        {
+          "tag": "H1",
+          "cls": "",
+          "name": "Core 1 Home Lab",
+          "rect": [
+            40,
+            138,
+            360,
+            108
+          ]
+        },
+        {
+          "tag": "DIV",
+          "cls": "home-go",
+          "name": "Next on the Map: Porch Light · Click a border",
+          "rect": [
+            -163,
+            709,
+            513,
+            96
+          ]
+        },
+        {
+          "tag": "DIV",
+          "cls": "row",
+          "name": "Edit network Battle log The Map Attack",
+          "rect": [
+            -163,
+            745,
+            513,
+            59
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "btn secondary",
+          "name": "Edit network",
+          "rect": [
+            -163,
+            753,
+            132,
+            43
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "btn secondary",
+          "name": "Battle log",
+          "rect": [
+            -22,
+            753,
+            111,
+            43
+          ]
+        }
+      ]
+    },
+    "map": {
+      "vw": 390,
+      "vh": 844,
+      "htmlScrollW": 390,
+      "bodyScrollW": 390,
+      "overflowX": 0,
+      "canvas": [
+        0,
+        0,
+        390,
+        844
+      ],
+      "panels": [
+        null,
+        null
+      ],
+      "hudTop": null,
+      "smallTargets": {
+        "count": 2,
+        "total": 18,
+        "samples": [
+          {
+            "name": "Help and controls",
+            "w": 22,
+            "h": 40
+          },
+          {
+            "name": "Back to your network",
+            "w": 193,
+            "h": 43
+          }
+        ]
+      },
+      "offenders": [
+        {
+          "tag": "BUTTON",
+          "cls": "round",
+          "name": "Help and controls",
+          "rect": [
+            415,
+            16,
+            22,
+            40
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "1. Porch Light: Click a border to send traffi",
+          "rect": [
+            24,
+            527,
+            342,
+            332
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "2. Two Doors: Where you enter decides where y",
+          "rect": [
+            24,
+            874,
+            342,
+            332
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "net-art",
+          "name": "",
+          "rect": [
+            25,
+            875,
+            340,
+            170
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "3. Night Watch: An IDS sensor can only shoot ",
+          "rect": [
+            24,
+            1222,
+            342,
+            332
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "net-art",
+          "name": "",
+          "rect": [
+            25,
+            1223,
+            340,
+            170
+          ]
+        },
+        {
+          "tag": "H2",
+          "cls": "",
+          "name": "SOHO",
+          "rect": [
+            24,
+            1658,
+            342,
+            42
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "4. Closed Door: Break the only gate and every",
+          "rect": [
+            24,
+            1745,
+            342,
+            332
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "net-art",
+          "name": "",
+          "rect": [
+            25,
+            1746,
+            340,
+            170
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "5. Knock First: Open the gate, then send the ",
+          "rect": [
+            24,
+            2093,
+            342,
+            332
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "net-art",
+          "name": "",
+          "rect": [
+            25,
+            2094,
+            340,
+            170
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "6. Hidden Rules: Rules are hidden until you t",
+          "rect": [
+            24,
+            2440,
+            342,
+            332
+          ]
+        }
+      ]
+    },
+    "editor": {
+      "m": {
+        "vw": 390,
+        "vh": 844,
+        "htmlScrollW": 390,
+        "bodyScrollW": 390,
+        "overflowX": 0,
+        "canvas": [
+          187,
+          72,
+          390,
+          772
+        ],
+        "panels": [
+          [
+            0,
+            72,
+            187,
+            772
+          ],
+          [
+            187,
+            72,
+            203,
+            772
+          ]
+        ],
+        "hudTop": null,
+        "smallTargets": {
+          "count": 8,
+          "total": 18,
+          "samples": [
+            {
+              "name": "Done",
+              "w": 71,
+              "h": 36
+            },
+            {
+              "name": "Help and controls",
+              "w": 22,
+              "h": 40
+            },
+            {
+              "name": "Select",
+              "w": 70,
+              "h": 34
+            },
+            {
+              "name": "Cable",
+              "w": 70,
+              "h": 34
+            },
+            {
+              "name": "Auto-Cable",
+              "w": 98,
+              "h": 31
+            },
+            {
+              "name": "Export network",
+              "w": 121,
+              "h": 31
+            },
+            {
+              "name": "Import replay",
+              "w": 110,
+              "h": 31
+            },
+            {
+              "name": "Test-attack your network",
+              "w": 166,
+              "h": 43
+            }
+          ]
+        },
+        "offenders": [
+          {
+            "tag": "BUTTON",
+            "cls": "btn primary sm",
+            "name": "Done",
+            "rect": [
+              440,
+              18,
+              71,
+              36
+            ]
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "round",
+            "name": "Help and controls",
+            "rect": [
+              524,
+              16,
+              22,
+              40
+            ]
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "btn tool",
+            "name": "Export network",
+            "rect": [
+              18,
+              949,
+              121,
+              31
+            ]
+          },
+          {
+            "tag": "BUTTON",
+            "cls": "btn tool",
+            "name": "Import replay",
+            "rect": [
+              18,
+              1094,
+              110,
+              31
+            ]
+          },
+          {
+            "tag": "CANVAS",
+            "cls": "",
+            "name": "",
+            "rect": [
+              187,
+              72,
+              390,
+              772
+            ]
+          }
+        ]
+      },
+      "overlap": {
+        "overlap": false,
+        "w": 0,
+        "h": 772,
+        "a": [
+          0,
+          72,
+          187,
+          772
+        ],
+        "b": [
+          187,
+          72,
+          203,
+          772
+        ]
+      },
+      "contrast": [
+        {
+          "sel": ".panel h3",
+          "text": "BUILD",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgb(8, 20, 38)",
+          "fontPx": 12,
+          "weight": "600",
+          "ratio": 12.81
+        },
+        {
+          "sel": ".panel h3",
+          "text": "SHARE",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgb(8, 20, 38)",
+          "fontPx": 12,
+          "weight": "600",
+          "ratio": 12.81
+        },
+        {
+          "sel": ".panel h3",
+          "text": "SAVED REPLAYS",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgb(8, 20, 38)",
+          "fontPx": 12,
+          "weight": "600",
+          "ratio": 12.81
+        },
+        {
+          "sel": ".muted.small",
+          "text": "Copper cables only. Fiber arrives at Core 3.",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgb(8, 20, 38)",
+          "fontPx": 13,
+          "weight": "400",
+          "ratio": 12.81
+        },
+        {
+          "sel": ".muted.small",
+          "text": "Hover a building to learn about it. Right-cli",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgb(8, 20, 38)",
+          "fontPx": 13,
+          "weight": "400",
+          "ratio": 12.81
+        },
+        {
+          "sel": ".muted.small",
+          "text": "Send your layout to a friend. Multiplayer wil",
+          "color": "rgb(215, 215, 214)",
+          "bg": "rgb(8, 20, 38)",
+          "fontPx": 13,
+          "weight": "400",
+          "ratio": 12.81
+        },
+        {
+          "sel": ".btn.tool",
+          "text": "Auto-Cable",
+          "color": "rgb(230, 230, 229)",
+          "bg": "rgb(19, 34, 56)",
+          "fontPx": 13,
+          "weight": "500",
+          "ratio": 12.8
+        },
+        {
+          "sel": ".btn.tool",
+          "text": "Export network",
+          "color": "rgb(230, 230, 229)",
+          "bg": "rgb(19, 34, 56)",
+          "fontPx": 13,
+          "weight": "500",
+          "ratio": 12.8
+        },
+        {
+          "sel": ".btn.tool",
+          "text": "Import replay",
+          "color": "rgb(230, 230, 229)",
+          "bg": "rgb(19, 34, 56)",
+          "fontPx": 13,
+          "weight": "500",
+          "ratio": 12.8
+        }
+      ]
+    },
+    "raid": {
+      "vw": 390,
+      "vh": 844,
+      "htmlScrollW": 390,
+      "bodyScrollW": 390,
+      "overflowX": 0,
+      "canvas": [
+        0,
+        0,
+        390,
+        844
+      ],
+      "panels": [
+        null,
+        null
+      ],
+      "hudTop": [
+        -225,
+        14,
+        840,
+        55
+      ],
+      "smallTargets": {
+        "count": 5,
+        "total": 5,
+        "samples": [
+          {
+            "name": "Peering War: back to the front page",
+            "w": 115,
+            "h": 38
+          },
+          {
+            "name": "Help and controls",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "name": "Ping Flood ×2",
+            "w": 141,
+            "h": 41
+          },
+          {
+            "name": "Start now ⏎",
+            "w": 134,
+            "h": 37
+          },
+          {
+            "name": "Back to the Map",
+            "w": 128,
+            "h": 31
+          }
+        ]
+      },
+      "offenders": [
+        {
+          "tag": "DIV",
+          "cls": "hud-top",
+          "name": "SCOUTING · 30S 1. Porch Light 1:30 0% dark ★★",
+          "rect": [
+            -225,
+            14,
+            840,
+            55
+          ]
+        }
+      ]
+    },
+    "result": {
+      "vw": 390,
+      "vh": 844,
+      "htmlScrollW": 390,
+      "bodyScrollW": 390,
+      "overflowX": 0,
+      "canvas": [
+        0,
+        0,
+        390,
+        844
+      ],
+      "panels": [
+        null,
+        null
+      ],
+      "hudTop": [
+        -230,
+        14,
+        850,
+        55
+      ],
+      "smallTargets": {
+        "count": 7,
+        "total": 7,
+        "samples": [
+          {
+            "name": "Peering War: back to the front page",
+            "w": 115,
+            "h": 38
+          },
+          {
+            "name": "Help and controls",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "name": "Ping Flood ×0",
+            "w": 141,
+            "h": 41
+          },
+          {
+            "name": "Back to the Map",
+            "w": 128,
+            "h": 31
+          },
+          {
+            "name": "Save replay",
+            "w": 124,
+            "h": 43
+          },
+          {
+            "name": "Attack again",
+            "w": 133,
+            "h": 43
+          },
+          {
+            "name": "Back to the Map",
+            "w": 159,
+            "h": 43
+          }
+        ]
+      },
+      "offenders": [
+        {
+          "tag": "DIV",
+          "cls": "hud-top",
+          "name": "OVER 1. Porch Light 0:54 100% dark ★★★ ★ half",
+          "rect": [
+            -230,
+            14,
+            850,
+            55
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "btn secondary",
+          "name": "Save replay",
+          "rect": [
+            -87,
+            623,
+            124,
+            43
+          ]
+        }
+      ]
+    },
+    "errors": []
+  },
+  "tablet": {
+    "home": {
+      "vw": 768,
+      "vh": 1024,
+      "htmlScrollW": 768,
+      "bodyScrollW": 768,
+      "overflowX": 0,
+      "canvas": [
+        0,
+        0,
+        768,
+        1024
+      ],
+      "panels": [
+        null,
+        null
+      ],
+      "hudTop": null,
+      "smallTargets": {
+        "count": 7,
+        "total": 8,
+        "samples": [
+          {
+            "name": "Peering War: back to the front page",
+            "w": 115,
+            "h": 38
+          },
+          {
+            "name": "+₵32/h of 150",
+            "w": 172,
+            "h": 43
+          },
+          {
+            "name": "Help and controls",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "name": "Upgrade to Core 2",
+            "w": 174,
+            "h": 43
+          },
+          {
+            "name": "Edit network",
+            "w": 132,
+            "h": 43
+          },
+          {
+            "name": "Battle log",
+            "w": 111,
+            "h": 43
+          },
+          {
+            "name": "The Map",
+            "w": 106,
+            "h": 43
+          }
+        ]
+      },
+      "offenders": []
+    },
+    "editor": {
+      "m": {
+        "vw": 768,
+        "vh": 1024,
+        "htmlScrollW": 768,
+        "bodyScrollW": 768,
+        "overflowX": 0,
+        "canvas": [
+          272,
+          72,
+          200,
+          952
+        ],
+        "panels": [
+          [
+            0,
+            72,
+            272,
+            952
+          ],
+          [
+            472,
+            72,
+            296,
+            952
+          ]
+        ],
+        "hudTop": null,
+        "smallTargets": {
+          "count": 9,
+          "total": 18,
+          "samples": [
+            {
+              "name": "Peering War: back to the front page",
+              "w": 115,
+              "h": 38
+            },
+            {
+              "name": "Done",
+              "w": 71,
+              "h": 36
+            },
+            {
+              "name": "Help and controls",
+              "w": 40,
+              "h": 40
+            },
+            {
+              "name": "Select",
+              "w": 113,
+              "h": 34
+            },
+            {
+              "name": "Cable",
+              "w": 113,
+              "h": 34
+            },
+            {
+              "name": "Auto-Cable",
+              "w": 98,
+              "h": 31
+            },
+            {
+              "name": "Export network",
+              "w": 121,
+              "h": 31
+            },
+            {
+              "name": "Import replay",
+              "w": 110,
+              "h": 31
+            }
+          ]
+        },
+        "offenders": []
+      }
+    },
+    "map": {
+      "vw": 768,
+      "vh": 1024,
+      "htmlScrollW": 768,
+      "bodyScrollW": 768,
+      "overflowX": 0,
+      "canvas": [
+        0,
+        0,
+        768,
+        1024
+      ],
+      "panels": [
+        null,
+        null
+      ],
+      "hudTop": null,
+      "smallTargets": {
+        "count": 3,
+        "total": 18,
+        "samples": [
+          {
+            "name": "Peering War: back to the front page",
+            "w": 115,
+            "h": 38
+          },
+          {
+            "name": "Help and controls",
+            "w": 40,
+            "h": 40
+          },
+          {
+            "name": "Back to your network",
+            "w": 193,
+            "h": 43
+          }
+        ]
+      },
+      "offenders": [
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "2. Two Doors: Where you enter decides where y",
+          "rect": [
+            24,
+            847,
+            720,
+            332
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "3. Night Watch: An IDS sensor can only shoot ",
+          "rect": [
+            24,
+            1195,
+            720,
+            332
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "net-art",
+          "name": "",
+          "rect": [
+            25,
+            1196,
+            718,
+            170
+          ]
+        },
+        {
+          "tag": "H2",
+          "cls": "",
+          "name": "SOHO",
+          "rect": [
+            24,
+            1631,
+            720,
+            42
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "4. Closed Door: Break the only gate and every",
+          "rect": [
+            24,
+            1718,
+            720,
+            332
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "net-art",
+          "name": "",
+          "rect": [
+            25,
+            1719,
+            718,
+            170
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "5. Knock First: Open the gate, then send the ",
+          "rect": [
+            24,
+            2066,
+            720,
+            332
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "net-art",
+          "name": "",
+          "rect": [
+            25,
+            2067,
+            718,
+            170
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "6. Hidden Rules: Rules are hidden until you t",
+          "rect": [
+            24,
+            2413,
+            720,
+            332
+          ]
+        },
+        {
+          "tag": "CANVAS",
+          "cls": "net-art",
+          "name": "",
+          "rect": [
+            25,
+            2414,
+            718,
+            170
+          ]
+        },
+        {
+          "tag": "H2",
+          "cls": "",
+          "name": "Small ISP",
+          "rect": [
+            24,
+            2850,
+            720,
+            42
+          ]
+        },
+        {
+          "tag": "BUTTON",
+          "cls": "net-card",
+          "name": "7. Star: A cable with no backup is a weak poi",
+          "rect": [
+            24,
+            2937,
+            720,
+            332
+          ]
+        }
+      ]
+    }
+  },
+  "reducedMotion": {
+    "styles": [
+      {
+        "sel": ".feed-list li",
+        "animationName": "none",
+        "animationDuration": "0s",
+        "transitionDuration": "0s",
+        "transitionProperty": "none"
+      },
+      {
+        "sel": ".btn",
+        "animationName": "none",
+        "animationDuration": "0s",
+        "transitionDuration": "0s",
+        "transitionProperty": "none"
+      },
+      {
+        "sel": ".overnight",
+        "animationName": "none",
+        "animationDuration": "0s",
+        "transitionDuration": "0s",
+        "transitionProperty": "none"
+      },
+      null,
+      {
+        "sel": "body",
+        "animationName": "none",
+        "animationDuration": "0s",
+        "transitionDuration": "0s",
+        "transitionProperty": "none"
+      }
+    ],
+    "toast": {
+      "animationName": "none",
+      "animationDuration": "0s",
+      "transitionDuration": "0s"
+    },
+    "canvasLoop": {
+      "exists": true,
+      "note": "Pixi Application ticker keeps rendering; globals only in dev"
+    }
+  }
+}

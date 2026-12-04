@@ -173,6 +173,20 @@ export class Stage {
     }
   }
 
+  /** Dev-only: canvas-local CSS pixel for a world-space point. */
+  toScreen(wx: number, wy: number) {
+    return { x: this.cam.x + wx * this.cam.scale, y: this.cam.y + wy * this.cam.scale };
+  }
+  /** Dev-only: canvas-local CSS pixel for the centre of tile (tx, ty). */
+  tileScreen(tx: number, ty: number) {
+    return this.toScreen(tx * TILE, ty * TILE);
+  }
+  /** Dev-only: canvas-local CSS pixel for the centre of node `id` (editor or raid). */
+  nodeScreen(id: number) {
+    const n = this.model().nodes.find((q) => q.id === id);
+    return n ? this.toScreen(n.cx, n.cy) : null;
+  }
+
   fit() {
     const w = this.app.screen.width;
     const h = this.app.screen.height;

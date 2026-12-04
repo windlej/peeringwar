@@ -18,6 +18,7 @@ export function BattleLog() {
   const list = filter === 'all' ? all : all.filter((b) => b.role === filter);
   const mine = useMemo(() => tendencies(all.filter((b) => b.role === 'attack')), [all]);
   const theirs = useMemo(() => tendencies(all.filter((b) => b.role === 'defense')), [all]);
+  const won = Object.values(game.profile.best).some((s) => s > 0);
 
   return (
     <div className="map log">
@@ -30,7 +31,9 @@ export function BattleLog() {
 
         <div className="tendencies">
           <TendencyCard title="How you attack" t={mine} empty="Attack a network on the Map to start your record." attacker />
-          <TendencyCard title="How you get attacked" t={theirs} empty="No raids on your network yet. Ghost ASNs come after your first Map win." />
+          <TendencyCard title="How you get attacked" t={theirs} empty={won
+            ? 'No raids on your network yet. Ghost ASNs raid your saved network after about 20 minutes away.'
+            : 'No raids on your network yet. Win a Map network first: Ghost ASNs come after that.'} />
         </div>
 
         <div className="log-bar">
@@ -82,7 +85,7 @@ function TendencyCard({ title, t, empty, attacker }: { title: string; t: Tendenc
             {t.firstDarkKind && <li>First to go dark, most often: <b>{BATTLE_KIND_NAME[t.firstDarkKind.kind]}</b> ({t.firstDarkKind.n}×)</li>}
             {t.topDefenseKind && <li>{attacker ? 'What kills your units' : 'Your best defender'}: <b>{BATTLE_KIND_NAME[t.topDefenseKind.kind]}</b> ({t.topDefenseKind.kills} kills)</li>}
           </ul>
-          <p className="advice">{advice(t, !!attacker)}</p>
+          <p className="advice">{advice(t, !!attacker, game.core.payloads)}</p>
         </>
       )}
     </section>
@@ -90,10 +93,15 @@ function TendencyCard({ title, t, empty, attacker }: { title: string; t: Tendenc
 }
 
 /** One plain sentence of "so what": a nudge, not a rule. */
-function advice(t: Tendencies, attacker: boolean): string {
+function advice(t: Tendencies, attacker: boolean, payloads: readonly string[]): string {
   const tags = t.topTags.map((x) => x.tag);
   if (attacker) {
-    if (tags.includes('Rush') && t.avgStars < 1.5) return 'Your rushes stall. Try sending a SYN or Amplifier first, then the swarm.';
+    if (tags.includes('Rush') && t.avgStars < 1.5) {
+      const openers = [payloads.includes('syn') && 'SYN', payloads.includes('amp') && 'Amplifier'].filter(Boolean);
+      return openers.length
+        ? `Your rushes stall. Try opening with ${openers.join(' or ')}, then the swarm.`
+        : 'Your rushes stall. Try pacing squads out, or hitting two borders so their defenses split.';
+    }
     if (tags.includes('Single front')) return 'You usually commit to one door. A second front splits their defenses.';
     if (tags.includes('Held back')) return 'You often finish with squads unsent. Spend the whole army.';
     return t.avgStars >= 2 ? 'Whatever you are doing is working. Push for the third star.' : 'Mix tempos: one squad to scout the path, then commit.';

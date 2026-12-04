@@ -159,8 +159,11 @@ function Replays() {
 
 export function EditorRight({ onAttack }: { onAttack: () => void }) {
   const ed = game.ed;
+  const amp = game.core.payloads.includes('amp');
   const errors = ed.issues.filter((i) => i.severity === 'error');
-  const warnings = ed.issues.filter((i) => i.severity === 'warning');
+  // Weak cables only matter once Amplifiers (Core 3) can target them.
+  const warnings = ed.issues.filter((i) => i.severity === 'warning' && (amp || i.code !== 'spof'));
+  const issues = [...errors, ...warnings];
   return (
     <div className="panel right">
       <section>
@@ -182,9 +185,9 @@ export function EditorRight({ onAttack }: { onAttack: () => void }) {
       )}
       <section>
         <h3>Checks</h3>
-        {ed.issues.length === 0 && <p className="ok">No problems. Every cable has a backup.</p>}
+        {issues.length === 0 && <p className="ok">{ed.issues.length === 0 ? 'No problems. Every cable has a backup.' : 'No problems to fix.'}</p>}
         <ul className="issues">
-          {[...errors, ...warnings].map((i, k) => (
+          {issues.map((i, k) => (
             <li key={k}>
               <button className={i.severity} onClick={() => {
                 if (i.nodes?.length) ed.selected = { type: 'node', id: i.nodes[0] };
@@ -202,6 +205,7 @@ export function EditorRight({ onAttack }: { onAttack: () => void }) {
 function Inspector() {
   const sel = game.ed.selected;
   const f = game.features;
+  const amp = game.core.payloads.includes('amp');
   if (!sel) return (
     <section>
       <h3>Inspector</h3>
@@ -230,7 +234,7 @@ function Inspector() {
         ) : (
           <p className="muted small">Cable costs unlock at Core 3. Until then every cable of a type costs the same.</p>
         )}
-        {game.ed.spofLinks.has(l.id) && <p className="hostile small">Weak cable: no backup path. Amplifiers will target it.</p>}
+        {amp && game.ed.spofLinks.has(l.id) && <p className="hostile small">Weak cable: no backup path. Amplifiers will target it.</p>}
         <button className="btn tool" onClick={() => game.deleteSelection()}>Delete cable</button>
       </section>
     );

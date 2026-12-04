@@ -1,0 +1,37 @@
+- banner:
+  - 'button "Peering War: back to the front page"': Peering War
+  - button "Help and controls": "?"
+- main:
+  - text: Over 1. Porch Light 1:03 100% dark
+  - img "3 of 3 stars": ★★★
+  - text: ★ half dark ★ NOC dark ★ all dark
+  - button "Ping Flood ×0":
+    - text: Ping Flood
+    - emphasis: ×0
+  - button "Back to the Map"
+  - paragraph: Click a Border Router to send a squad. Shift+click sends five.
+  - dialog "Total blackout":
+    - paragraph: 1. Porch Light
+    - heading "Total blackout" [level=2]
+    - img "3 of 3 stars": ★★★
+    - paragraph: Your swarm flooded the cable from Border Router 2 to Router 10. 5 buildings behind it were cut off for 10 seconds and went dark.
+    - paragraph: 100.0% dark · everything went dark at 0:28
+    - paragraph: +₵180 · new best on this network
+    - heading "Attackers" [level=4]
+    - table:
+      - rowgroup:
+        - row "Ping Flood 20 sent 0 lost":
+          - cell "Ping Flood"
+          - cell "20 sent"
+          - cell "0 lost"
+    - heading "Defenses" [level=4]
+    - table:
+      - rowgroup:
+        - row "None fired":
+          - cell "None fired"
+    - heading "Cut off and went dark" [level=4]
+    - paragraph: NOC 1 at 0:23 · Customer Hub 41 at 0:23 · Router 10 at 0:28 · Customer Hub 40 at 0:28 · DNS Server 60 at 0:28
+    - button "Save replay"
+    - button "Attack again"
+    - button "Back to the Map"
+  - status: "Routing changed around 1 cable Router 10 cut off: went dark Customer Hub 40 cut off: went dark DNS Server 60 cut off: went dark ★ Everything dark Raid over (total)"

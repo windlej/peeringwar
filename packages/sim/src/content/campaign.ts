@@ -33,14 +33,16 @@ const porchLight = place(
   [[2, 10], [10, 1], [10, 40], [10, 60], [1, 41]],
 );
 
+// Two Doors: the left door reaches the NOC; the right one only reaches a sensor-guarded
+// customer edge. The expensive spur keeps the IDS alive long enough to be a real deterrent.
 const twoDoors = place(
   [
     [1, 'noc', 22, 22], [2, 'border', 8.5, 22.5], [3, 'border', 35.5, 22.5],
     [10, 'router', 15, 22], [11, 'router', 29, 22],
-    [30, 'ids', 15, 28, { level: 2 }], [31, 'ids', 22, 16, { level: 2 }],
-    [40, 'hub', 15, 15], [41, 'hub', 29, 15], [60, 'dns', 29, 29],
+    [30, 'ids', 32, 18, { level: 2 }],
+    [40, 'hub', 10, 15], [41, 'hub', 29, 15], [61, 'dns', 12, 29],
   ],
-  [[2, 10], [10, 1], [10, 40], [10, 30], [3, 11], [11, 1], [11, 41], [11, 60], [1, 31]],
+  [[2, 10], [10, 1], [2, 40], [2, 61], [3, 11], [11, 41], [11, 30, 'copper', 20]],
 );
 
 const nightWatch = place(
@@ -170,7 +172,7 @@ export interface CampaignNetwork {
 
 export const CAMPAIGN: CampaignNetwork[] = [
   { key: 'porch', num: 1, core: 1, name: 'Porch Light', idea: 'Click a border to send traffic in.', hint: 'Send squads one at a time. Too many at once jam the cable.', layout: porchLight },
-  { key: 'doors', num: 2, core: 1, name: 'Two Doors', idea: 'Where you enter decides where you go.', hint: 'Scout both borders. One leads past a sensor first. Using both works too.', layout: twoDoors },
+  { key: 'doors', num: 2, core: 1, name: 'Two Doors', idea: 'Where you enter decides where you go.', hint: 'The left door reaches the NOC. The right one only reaches a sensor-guarded side site: a few squads there can earn the last star.', layout: twoDoors },
   { key: 'watch', num: 3, core: 1, name: 'Night Watch', idea: 'An IDS sensor can only shoot one thing at a time.', hint: 'Come in from two sides so it can’t cover both.', layout: nightWatch },
   { key: 'closed', num: 4, core: 2, name: 'Closed Door', idea: 'Break the only gate and everything behind it goes dark.', hint: 'Blocked traffic attacks the firewall. SYN Floods break it five times faster.', layout: closedDoor },
   { key: 'knock', num: 5, core: 2, name: 'Knock First', idea: 'Open the gate, then send the crowd.', hint: 'SYN first, wait a few seconds, then the Pings.', layout: knockFirst },

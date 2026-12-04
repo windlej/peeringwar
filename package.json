@@ -11,10 +11,13 @@
     "build": "npm run build -w @peeringwar/client",
     "test": "vitest run",
     "bench": "vitest run packages/sim/test/bench.test.ts",
-    "typecheck": "tsc -p packages/sim && tsc -p packages/sim/test && tsc -p apps/client"
+    "typecheck": "tsc -p packages/sim && tsc -p packages/sim/test && tsc -p apps/client",
+    "playtest:server": "npm run dev -w @peeringwar/client -- --port 5199 --strictPort",
+    "playtest:smoke": "node playtest/smoke.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",
+    "playwright": "^1.65.2",
     "typescript": "^7.0.2",
     "vitest": "^3.2.7"
   }

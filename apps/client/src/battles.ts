@@ -120,10 +120,19 @@ export function readStyle(layout: Layout, inputs: Input[], army: Partial<Record<
   if (deploys.length === 0) return { tags: ['No attack'], fronts, firstPayload: null, firstDeployTick: null, squads: 0, reserve: brought, mix };
 
   const t0 = deploys[0].tick;
-  const inFirst10s = deploys.filter((d) => d.tick - t0 <= 100).length / deploys.length;
   const span = deploys[deploys.length - 1].tick - t0;
-  if (inFirst10s >= 0.7) tags.push('Rush');
-  else if (span >= 300) tags.push('Paced waves');
+  // A rush is a dump, not just a fast start: most of the army lands within a couple of seconds,
+  // or several squads hit one tick at the same border. Alternating borders every few seconds is
+  // a paced plan even when the first squad goes in early.
+  const inFirst2s = deploys.filter((d) => d.tick - t0 <= 20).length / deploys.length;
+  const perTickBorder = new Map<string, number>();
+  for (const d of deploys) {
+    const key = `${d.tick}:${d.border}`;
+    perTickBorder.set(key, (perTickBorder.get(key) ?? 0) + 1);
+  }
+  const bunch = Math.max(...perTickBorder.values());
+  if (inFirst2s >= 0.6 || bunch >= 3) tags.push('Rush');
+  else if (span >= 100) tags.push('Paced waves');
   else tags.push('Steady');
 
   const borders = layout.nodes.filter((n) => n.kind === 'border').length;
