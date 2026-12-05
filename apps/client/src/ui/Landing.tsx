@@ -119,7 +119,11 @@ export function Landing() {
     return {
       // Hero: Backbone with its east side just gone dark, hostile traffic coming in through the fail-open gate
       // and on to the NOC. One path, so the moving traffic reads as a single stream.
-      hero: { seed: 3, haze: 1.1, packet: 1.3, box: matchMedia('(max-width: 760px)').matches ? { x: 0.02, y: 0.06, w: 0.96, h: 0.36 } : innerWidth < 1100 ? { x: 0.5, y: 0.14, w: 0.52, h: 0.74 } : { x: 0.4, y: 0.08, w: 0.62, h: 0.9 }, dark: new Set([22, 13, 41, 50]), attacks: [{ path: [4, 22, 11, 1], units: 7 }] } as ArtOpts,
+      hero: { seed: 3, haze: 1.1, packet: 1.3, box: matchMedia('(max-width: 760px)').matches ? { x: 0.02, y: 0.06, w: 0.96, h: 0.36 } : innerWidth < 1100 ? { x: 0.5, y: 0.14, w: 0.52, h: 0.74 } : { x: 0.4, y: 0.08, w: 0.62, h: 0.9 }, dark: new Set([22, 13, 41, 50]), attacks: [{ path: [4, 22, 11, 1], units: 7 }],
+        // The raid loops: the gate shuts, the firewall stutters back on and its neighbours follow, then the
+        // traffic returns and overloads it, and the east side goes dark again. t = 0 is the still above.
+        loop: { period: 16, calm: [4.5, 10.5], nodes: [{ id: 22, on: 7.4, off: 13.6, flicker: true }, { id: 13, on: 7.9, off: 14.3 }, { id: 41, on: 8.1, off: 14.7 }, { id: 50, on: 8.1, off: 14.7 }] },
+        idle: true } as ArtOpts,
       maze,
       mazeOpts: { seed: 9, costs: true, packet: 1.35, attacks: [{ path: pingRoute(maze, 4), units: 5 }] } as ArtOpts,
       star,
@@ -130,7 +134,6 @@ export function Landing() {
   return (
     <div className="landing" ref={root}>
       <section className="hero" aria-labelledby="hero-h">
-        <Art layout={byKey('backbone')} opts={art.hero} className="hero-art" />
         <div className="wrap">
           <div className="brandrow">
             <span className="mark"><i />Peering War</span>
@@ -168,6 +171,8 @@ export function Landing() {
             </ul>
           </div>
         </div>
+        {/* Last, so a screen reader reaches the headline first; it still sits under the copy (.wrap has z-index 1). */}
+        <Art layout={byKey('backbone')} opts={art.hero} className="hero-art" label="Backbone, the last network on the Map, under attack: cold traffic comes in through its east gate and heads for the NOC, and the buildings around that gate have gone dark." />
       </section>
 
       <section className="band" id="how" aria-labelledby="how-h">
