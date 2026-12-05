@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { admits, lightness, type Loop } from '../src/nightArt';
+import { admits, lightness, pointAt, pulse, type Loop } from '../src/nightArt';
 
 // The hero's loop, as Landing.tsx passes it.
 const HERO: Loop = {
@@ -60,5 +60,17 @@ describe('admits: the border shuts during the calm', () => {
     expect(admits(HERO, 4.5)).toBe(false);
     expect(admits(HERO, 10.49)).toBe(false);
     expect(admits(HERO, 10.5)).toBe(true);
+  });
+});
+
+describe('pointAt and pulse: hover juice is safe on any canvas', () => {
+  it('does nothing on a canvas with no animated scene (a Map thumbnail, a still picture)', () => {
+    const canvas = {} as HTMLCanvasElement;
+    expect(() => {
+      pointAt(canvas, 120, 80);
+      pointAt(canvas, null, 0);
+      pulse(canvas);
+      pulse(canvas, 1);
+    }).not.toThrow();
   });
 });

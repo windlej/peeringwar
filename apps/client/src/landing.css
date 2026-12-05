@@ -107,6 +107,13 @@
 .closing > * { position: relative; }
 .closing h2 { max-width: 18ch; }
 .closing h2 + p { color: var(--ink-2); font-size: 19px; max-width: 48ch; margin: 20px 0 32px; }
+/* The climb under the button: fifteen networks, three per Core, dark until Play is hovered or focused,
+   then they come on in order (each light's delay is set inline). */
+.teaser { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 22px 0 28px; color: var(--ink); font-size: 17px; font-weight: 600; text-wrap: balance; }
+.climb { display: flex; gap: 12px; }
+.climb span { display: flex; gap: 5px; }
+.climb i { width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; background: #16233a; border: 1px solid #8c9cb8; transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.btn.primary:hover ~ .teaser .climb i, .btn.primary:focus-visible ~ .teaser .climb i { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 10px var(--amber); }
 
 .foot { padding: 64px 0 48px; border-top: 1px solid var(--line); }
 .foot-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; }

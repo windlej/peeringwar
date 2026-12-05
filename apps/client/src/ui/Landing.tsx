@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useRef, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, type PointerEvent, type ReactNode } from 'react';
 import { CAMPAIGN, PRESETS, SIM_VERSION, createRaid, m0Balance, previewPaths, runToEnd, type Layout } from '@peeringwar/sim';
 import { game } from '../game';
-import { drawLayout, stopLayout, type ArtOpts } from '../nightArt';
+import { drawLayout, pointAt, pulse, stopLayout, type ArtOpts } from '../nightArt';
 import { CORES, starterHome } from '../progress';
 import '../landing.css';
 
@@ -112,6 +112,17 @@ export function Landing() {
   const play = () => game.go('home');
   const jump = (id: string) => root.current?.querySelector(`#${id}`)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
 
+  // The hero art answers a mouse: a lit building under the pointer lights its cables, and the Play button
+  // sends a ring out of the NOC. Not on touch, and nightArt ignores both under reduced motion.
+  const mouse = useMemo(() => matchMedia('(hover: hover) and (pointer: fine)'), []);
+  const heroArt = () => root.current?.querySelector<HTMLCanvasElement>('.hero-art');
+  const point = (e: PointerEvent, away = false) => {
+    const c = heroArt();
+    const over = !away && mouse.matches && e.pointerType !== 'touch' && !(e.target as Element).closest('a, button');
+    if (c) pointAt(c, over ? e.clientX : null, e.clientY);
+  };
+  const beat = () => { const c = heroArt(); if (c) pulse(c); };
+
   // Computed once: the art options feed canvas effects, and two of them run the sim.
   const art = useMemo(() => {
     const maze = PRESETS.find((p) => p.key === 'maze')!.layout;
@@ -136,7 +147,7 @@ export function Landing() {
 
   return (
     <div className="landing" ref={root}>
-      <section className="hero" aria-labelledby="hero-h">
+      <section className="hero" aria-labelledby="hero-h" onPointerMove={(e) => point(e)} onPointerLeave={(e) => point(e, true)}>
         <div className="wrap">
           <div className="brandrow">
             <span className="mark"><i />Peering War</span>
@@ -157,7 +168,7 @@ export function Landing() {
           <h1 id="hero-h">Keep the<br />lights on.</h1>
           <p className="lede">You run a network. Raid rival ISPs and put their lights out: their own routing steers your attack, so every network is a maze to read. Learn their tricks, defend your own, and climb the Cores.</p>
           <div className="actions">
-            <button className="btn primary big" onClick={play}>Play now</button>
+            <button className="btn primary big" onClick={play} onPointerEnter={beat} onFocus={beat}>Play now</button>
             <a className="link more" href="#how" onClick={(e) => { e.preventDefault(); jump('how'); }}>How a raid works</a>
           </div>
           <p className="caption">Free. No account. Your network saves to this browser.</p>
@@ -219,6 +230,16 @@ export function Landing() {
             <h2 id="play-h">Someone else’s lights are still on.</h2>
             <p>Your first target is one Border Router and a porch light. Turn it off. Then keep your own lights on through the night.</p>
             <button className="btn primary big" onClick={play}>Play now</button>
+            <p className="teaser">
+              <span className="climb" aria-hidden="true">
+                {CORES.map((c) => (
+                  <span key={c.level}>
+                    {CAMPAIGN.filter((n) => n.core === c.level).map((n) => <i key={n.key} style={{ transitionDelay: `${CAMPAIGN.indexOf(n) * 40}ms` }} />)}
+                  </span>
+                ))}
+              </span>
+              {CAMPAIGN.length} networks. {CORES.length} Cores. How far can you climb?
+            </p>
             <p className="caption">Free. No account. No download. Your network saves to this browser.</p>
             <p className="caption">Plays best in Chrome, Firefox or Safari on a desktop, at 1280 × 720 or larger, with a mouse and keyboard.</p>
           </div>

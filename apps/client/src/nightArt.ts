@@ -385,6 +385,8 @@ export function drawLayout(canvas: HTMLCanvasElement, layout: Layout, o: ArtOpts
     below: below.canvas, above: above.canvas, tracks, dpr, sprite: packetSprite(pr, dpr, o.packet ?? 1), r: pr,
     visible: prev?.visible ?? true, clock: prev?.clock ?? 0, redraw: () => drawLayout(canvas, layout, o),
     loop, lamps, fill: later.length ? () => later.forEach((f) => f()) : undefined, overlay: patch && [patch, PX, PY], breath, twinkles,
+    nodes: layout.nodes.map((n) => [n.id, ...centre(n.id), size(n.kind) * k * 0.3]), links: layout.links.map((l) => [l.a, l.b]),
+    dark, s, noc: layout.nodes.find((n) => n.kind === 'noc')?.id,
   };
   scenes.set(canvas, scene);
   io?.observe(canvas);
@@ -420,6 +422,16 @@ interface Scene {
   breath?: Sprite;
   /** [hub id, x, y, size, period, phase] */
   twinkles: number[][];
+  /** For pointing at the art: [id, x, y, glyph radius] per building (CSS px), [a, b] per cable. */
+  nodes: number[][];
+  links: number[][];
+  dark: Set<number>;
+  s: number;
+  noc?: number;
+  /** The building pointed at, since scene time `at`, let go at `out`. */
+  hover?: { id: number; at: number; out?: number };
+  /** [building id, scene time it started] */
+  pulse?: number[];
 }
 
 /** Every animated canvas on the page, driven by one shared requestAnimationFrame loop. */
@@ -542,6 +554,7 @@ function paintFrame(canvas: HTMLCanvasElement, sc: Scene, time: number | null) {
       g.fillRect(x - d * 0.3, y - d * 0.3, d * 1.6, d * 1.6);
     }
   }
+  if (time !== null) paintHover(g, sc, time);
   const S = sc.sprite.width / sc.dpr;
   const dot = (x: number, y: number, size: number, alpha: number) => {
     g.globalAlpha = alpha;
@@ -573,4 +586,96 @@ function paintFrame(canvas: HTMLCanvasElement, sc: Scene, time: number | null) {
     if (lit && lights[i] > 0) blit(lit, lights[i]);
   });
   blit([sc.above, 0, 0], 1);
+}
+
+// ---------------------------------------------------------------- hover
+const RING = 1.2; // a pointed-at building sends out a ring this often (s)
+const PULSE = 0.9;
+
+/**
+ * Point at the art with client coordinates (null: the pointer left). A lit building within 18 px lights
+ * its cables to lit neighbours and sends out a slow ring; a dark one doesn't answer. Only while the scene
+ * is animating (on screen, tab visible, motion allowed); letting go always works.
+ */
+export function pointAt(canvas: HTMLCanvasElement, x: number | null, y: number) {
+  const sc = scenes.get(canvas);
+  if (!sc) return;
+  let id: number | undefined;
+  if (x !== null && raf && sc.visible) {
+    const r = canvas.getBoundingClientRect();
+    let best = 18;
+    for (const [n, nx, ny] of sc.nodes) {
+      const d = Math.hypot(nx + r.left - x, ny + r.top - y);
+      if (d < best) [best, id] = [d, n];
+    }
+  }
+  const h = sc.hover;
+  if (id !== undefined) {
+    if (h?.id !== id || h.out !== undefined) sc.hover = { id, at: sc.clock };
+  } else if (h && h.out === undefined) h.out = sc.clock;
+}
+
+/** One ring out of building `id` (the NOC by default), as the Play button is hovered or focused. */
+export function pulse(canvas: HTMLCanvasElement, id?: number) {
+  const sc = scenes.get(canvas);
+  const at = id ?? sc?.noc;
+  if (sc?.visible && raf && at !== undefined && !(sc.pulse && sc.clock - sc.pulse[1] < PULSE)) sc.pulse = [at, sc.clock];
+}
+
+/** Drawn under the traffic and the buildings, with no shadows, so it stays a few strokes a frame. */
+function paintHover(g: CanvasRenderingContext2D, sc: Scene, t: number) {
+  const node = (id: number) => sc.nodes.find((n) => n[0] === id);
+  const lit = (id: number) => (sc.dark.has(id) ? (sc.loop ? lightness(sc.loop, id, t) : 0) : 1) >= 0.5;
+  const ring = (n: number[], p: number, alpha: number) => {
+    g.globalAlpha = alpha * (1 - p);
+    g.lineWidth = 1.2 * sc.s;
+    g.beginPath();
+    g.arc(n[1], n[2], n[3] + 22 * sc.s * (1 - (1 - p) ** 2), 0, 7);
+    g.stroke();
+  };
+  g.strokeStyle = rgba(AMBER, 1);
+  g.lineCap = 'round';
+  const h = sc.hover;
+  const n = h && node(h.id);
+  if (h && n) {
+    // Fades in fast and out a little slower, so passing over a building never pops.
+    const a = Math.min(1, (t - h.at) / 0.15, h.out === undefined ? 1 : 1 - (t - h.out) / 0.25);
+    if (a <= 0) sc.hover = undefined;
+    else if (lit(h.id)) {
+      const ends: number[][] = [];
+      g.globalAlpha = 0.85 * a;
+      g.lineWidth = 2.6 * sc.s;
+      g.beginPath();
+      for (const [p, q] of sc.links) {
+        const m = p === h.id ? node(q) : q === h.id ? node(p) : undefined;
+        if (!m || !lit(m[0])) continue;
+        g.moveTo(n[1], n[2]);
+        g.lineTo(m[1], m[2]);
+        ends.push(m);
+      }
+      g.stroke();
+      // The attack track stays on top of a lit cable: cold light over warm.
+      const end = (u: readonly number[], v: readonly number[]) => u[0] === n[1] && u[1] === n[2] && ends.some((m) => m[1] === v[0] && m[2] === v[1]);
+      g.globalAlpha = a;
+      g.strokeStyle = rgba(ICE, 0.3);
+      g.lineWidth = 1.1 * sc.s;
+      g.beginPath();
+      for (const { pts } of sc.tracks) {
+        for (let j = 1; j < pts.length; j++) {
+          if (!end(pts[j - 1], pts[j]) && !end(pts[j], pts[j - 1])) continue;
+          g.moveTo(...pts[j - 1]);
+          g.lineTo(...pts[j]);
+        }
+      }
+      g.stroke();
+      g.strokeStyle = rgba(AMBER, 1);
+      ring(n, ((t - h.at) % RING) / RING, 0.6 * a);
+    }
+  }
+  if (sc.pulse) {
+    const p = (t - sc.pulse[1]) / PULSE;
+    const m = node(sc.pulse[0]);
+    if (p >= 1) sc.pulse = undefined;
+    else if (m && lit(m[0])) ring(m, p, 0.6);
+  }
 }
