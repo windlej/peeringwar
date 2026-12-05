@@ -149,10 +149,10 @@ export function Landing() {
         </div>
         <div className="wrap copy">
           <h1 id="hero-h">Keep the<br />lights on.</h1>
-          <p className="lede">Raid rival ISPs. Jam their cables, cut them off, and watch their lights go dark. Attack traffic follows the defender’s own routing, so every network is a maze you read before you strike.</p>
+          <p className="lede">You run a network. Raid rival ISPs and put their lights out: their own routing steers your attack, so every network is a maze to read. Learn their tricks, defend your own, and climb the Cores.</p>
           <div className="actions">
-            <button className="btn primary" onClick={play}>Play now</button>
-            <button className="btn secondary" onClick={() => jump('how')}>How a raid works</button>
+            <button className="btn primary big" onClick={play}>Play now</button>
+            <a className="link more" href="#how" onClick={(e) => { e.preventDefault(); jump('how'); }}>How a raid works</a>
           </div>
           <p className="caption">Free. No account. Your network saves to this browser.</p>
           <div className="numbers">
