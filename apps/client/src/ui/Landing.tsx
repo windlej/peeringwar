@@ -134,7 +134,7 @@ export function Landing() {
         <div className="wrap">
           <div className="brandrow">
             <span className="mark"><i />Peering War</span>
-            <span className="note">Raid rival ISPs. Keep your own online.</span>
+            <span className="note">A browser strategy game in early access.</span>
           </div>
           <nav aria-label="Main">
             <ul>
@@ -219,20 +219,15 @@ export function Landing() {
         </div>
       </section>
 
-      <section className="band" ref={fadeFrom} aria-labelledby="play-h">
-        <div className="wrap play">
-          <div className="play-main">
+      <section className="band" id="play" ref={fadeFrom} aria-labelledby="play-h">
+        <div className="wrap">
+          <div className="closing">
             <p className="eyebrow">Play</p>
             <h2 id="play-h">Someone else’s lights are still on.</h2>
+            <p>Your first target is one Border Router and a porch light. Turn it off. Then keep your own lights on through the night.</p>
             <button className="btn primary big" onClick={play}>Play now</button>
             <p className="caption">Free. No account. No download. Your network saves to this browser.</p>
-          </div>
-          <div>
-            <ul className="ways">
-              <li><b>Desktop browser</b><span>Chrome, Firefox or Safari.</span></li>
-              <li><b>1280 × 720 or larger</b><span>Mouse and keyboard.</span></li>
-            </ul>
-            <p className="caption">Want to run it yourself? It’s <a href={SOURCE}>on GitHub</a>.</p>
+            <p className="caption">Plays best in Chrome, Firefox or Safari on a desktop, at 1280 × 720 or larger, with a mouse and keyboard.</p>
           </div>
         </div>
       </section>
@@ -247,37 +242,21 @@ export function Landing() {
             <time dateTime="2026-12-03">3 December 2026</time>
             <h3>Lights on: a new look, and a climb</h3>
             <p>The sandbox is gone from the front door. You now start at Core 1 with a two-border network and one attack type, and every Core adds an idea. The look changed to match: your network is light, attackers are cold light, and anything offline goes dark.</p>
-            <ul className="doc-links" aria-label="Project documents">
-              <li><a href={SOURCE}>Source</a></li>
-              <li><a href={`${SOURCE}/blob/main/docs/design/GDD.md`}>Design document</a></li>
-              <li><a href={`${SOURCE}/blob/main/docs/design/PROGRESSION.md`}>Progression plan</a></li>
-            </ul>
           </article>
         </div>
       </section>
 
-      <section className="band" aria-labelledby="close-h">
-        <div className="wrap">
-          <div className="closing">
-            <h2 id="close-h">Your first target is one Border Router and a porch light.</h2>
-            <p>Turn it off. Then keep your own lights on through the night.</p>
-            <div className="actions">
-              <button className="btn primary" onClick={play}>Play now</button>
-              <button className="btn secondary" onClick={() => jump('how')}>How it plays</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <footer className="foot">
+      <footer className="foot" aria-labelledby="foot-h">
+        <h2 id="foot-h" className="sr-only">Site links</h2>
         <div className="wrap foot-grid">
           <div className="foot-brand">
             <span className="mark"><i />Peering War</span>
             <p>A hobby project. Free, no ads, no accounts.</p>
+            <p>Want to run it yourself? It’s <a href={SOURCE}>on GitHub</a>.</p>
           </div>
           <FootCol title="Play" links={[['Your network', play], ['The Map', () => game.go('map')], ['Sandbox', () => { location.href = '?sandbox'; }]]} />
-          <FootCol title="Learn" links={[['How it plays', () => jump('how')], ['The five Cores', () => jump('cores')], ['Dev log', () => jump('log')]]} />
-          <FootCol title="Project" links={[['Source', SOURCE], ['Design document', `${SOURCE}/blob/main/docs/design/GDD.md`], ['Progression plan', `${SOURCE}/blob/main/docs/design/PROGRESSION.md`]]} />
+          <FootCol title="Learn" links={[['How it plays', () => jump('how')], ['The five Cores', () => jump('cores')]]} />
+          <FootCol title="Project" links={[['Dev log', () => jump('log')], ['Source', SOURCE], ['Design document', `${SOURCE}/blob/main/docs/design/GDD.md`], ['Progression plan', `${SOURCE}/blob/main/docs/design/PROGRESSION.md`]]} />
         </div>
         <div className="wrap foot-base">
           <span>© 2026 Peering War</span>
@@ -330,7 +309,7 @@ function CoreLadder() {
 function FootCol({ title, links }: { title: string; links: [string, string | (() => void)][] }) {
   return (
     <div className="foot-col">
-      <h4>{title}</h4>
+      <h3>{title}</h3>
       <ul>
         {links.map(([label, to]) => (
           <li key={label}>{typeof to === 'string' ? <a href={to}>{label}</a> : <button className="link" onClick={to}>{label}</button>}</li>
