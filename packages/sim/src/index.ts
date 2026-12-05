@@ -20,10 +20,11 @@ export {
   nextHops,
   distRow,
   chooseTarget,
+  destroyForPreview,
   indexInputs,
   type SimState,
 } from './sim';
-export { previewPaths, previewProfile, PREVIEW_PROFILES, type PreviewPath } from './preview';
+export { previewChain, previewPaths, previewProfile, PREVIEW_PROFILES, type ChainStep, type PreviewPath } from './preview';
 export { hashState, serializeState } from './hash';
 
 /** Run a whole raid headlessly (replays, golden tests, future server). */

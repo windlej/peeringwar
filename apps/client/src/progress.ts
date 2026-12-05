@@ -1,4 +1,4 @@
-import { CAMPAIGN, CHAPTER_STARS_TO_ADVANCE, type Layout, type NodeKind, type PayloadKind } from '@peeringwar/sim';
+import { CAMPAIGN, CHAPTER_STARS_TO_ADVANCE, m0Balance, type Layout, type NodeKind, type PayloadKind } from '@peeringwar/sim';
 import type { ReplayFile } from './storage';
 
 /**
@@ -34,6 +34,9 @@ export interface CoreDef {
 }
 export type Icon = 'payload' | 'cable' | 'route' | 'building' | 'rule' | 'level' | 'gate';
 
+/** Army size in Ping squads (5 Pings each), for copy: players count squads, never Gbps. */
+const pingSquads = (mbps: number) => Math.floor(mbps / (m0Balance.payloads.ping.housing * m0Balance.payloads.ping.squad));
+
 const NONE: Features = { acl: false, traceroute: false, fiber: false, costs: false, preview: false, ecmp: false, failMode: false };
 
 export const CORES: CoreDef[] = [
@@ -42,7 +45,7 @@ export const CORES: CoreDef[] = [
     caps: { noc: 1, border: 2, router: 3, firewall: 1, ids: 1, ratelimiter: 0, hub: 2, vault: 0, dns: 1 },
     features: NONE,
     unlocks: [
-      { name: 'Ping Flood', what: 'Swarms the nearest service', icon: 'payload' },
+      { name: 'Ping Flood', what: 'Heads for the nearest service and jams thin cables on the way.', icon: 'payload' },
       { name: 'Copper cables', what: 'Short, thin links', icon: 'cable' },
       { name: 'Auto-Cable', what: 'Wires your buildings for you', icon: 'route' },
     ],
@@ -76,7 +79,7 @@ export const CORES: CoreDef[] = [
     unlocks: [
       { name: 'Rate Limiter', what: 'An aura that slows and grinds traffic', icon: 'building' },
       { name: 'Level 3 buildings', what: 'Firewalls get a second rule slot', icon: 'level' },
-      { name: 'Bigger army', what: '60 Gbps of attack capacity', icon: 'payload' },
+      { name: 'Bigger army', what: `Room for ${pingSquads(60000)} Ping squads (was ${pingSquads(50000)})`, icon: 'payload' },
     ],
   },
   {
@@ -85,7 +88,7 @@ export const CORES: CoreDef[] = [
     features: { acl: true, traceroute: true, fiber: true, costs: true, preview: true, ecmp: true, failMode: true },
     unlocks: [
       { name: 'Fail open or closed', what: 'Decide what a swamped gate does', icon: 'gate' },
-      { name: 'Full army', what: '70 Gbps of attack capacity', icon: 'payload' },
+      { name: 'Full army', what: `Room for ${pingSquads(70000)} Ping squads, the most there is`, icon: 'payload' },
     ],
   },
 ];
@@ -96,7 +99,8 @@ export const SANDBOX_CORE: CoreDef = { ...CORES[4], title: 'Sandbox', starCredit
 
 export const coreDef = (c: CoreLevel) => CORES[c - 1];
 export const BUILDING_LEVEL_COST: Record<2 | 3, number> = { 2: 100, 3: 250 };
-export const REPEAT_STAR_PCT = 15; // replaying a network you've already starred pays a little
+/** Replaying a network: stars you already had pay this share of their first-time price. */
+export const REPEAT_STAR_PCT = 15;
 
 // ------------------------------------------------------------ economy
 /** Credits to place a building. The NOC comes with the network. */

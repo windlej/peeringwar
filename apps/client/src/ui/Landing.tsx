@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { CAMPAIGN, PRESETS, SIM_VERSION, createRaid, m0Balance, previewPaths, runToEnd, type Layout } from '@peeringwar/sim';
 import { game } from '../game';
-import { drawLayout, type ArtOpts } from '../nightArt';
+import { drawLayout, stopLayout, type ArtOpts } from '../nightArt';
 import { CORES } from '../progress';
 import '../landing.css';
 
@@ -38,7 +38,7 @@ function Art({ layout, opts, className, label }: { layout: Layout; opts?: ArtOpt
     document.fonts.ready.then(draw);
     const ro = new ResizeObserver(draw);
     ro.observe(c);
-    return () => ro.disconnect();
+    return () => { ro.disconnect(); stopLayout(c); };
   }, [layout, opts]);
   return <canvas ref={ref} className={className} role={label ? 'img' : undefined} aria-label={label} aria-hidden={label ? undefined : true} />;
 }
@@ -117,15 +117,13 @@ export function Landing() {
     const maze = PRESETS.find((p) => p.key === 'maze')!.layout;
     const star = PRESETS.find((p) => p.key === 'star')!.layout;
     return {
-      // Hero: Backbone with its east side just gone dark, hostile traffic coming in through the fail-open gate.
-      hero: { seed: 3, haze: 1.1, box: innerWidth < 760 ? { x: 0.02, y: 0.06, w: 0.96, h: 0.36 } : { x: 0.4, y: 0.08, w: 0.62, h: 0.9 }, dark: new Set([22, 13, 41, 50]), attacks: [{ path: [4, 22, 13], units: 6 }, { path: [4, 22, 11, 1], units: 8 }] } as ArtOpts,
+      // Hero: Backbone with its east side just gone dark, hostile traffic coming in through the fail-open gate
+      // and on to the NOC. One path, so the moving traffic reads as a single stream.
+      hero: { seed: 3, haze: 1.1, packet: 1.3, box: matchMedia('(max-width: 760px)').matches ? { x: 0.02, y: 0.06, w: 0.96, h: 0.36 } : innerWidth < 1100 ? { x: 0.5, y: 0.14, w: 0.52, h: 0.74 } : { x: 0.4, y: 0.08, w: 0.62, h: 0.9 }, dark: new Set([22, 13, 41, 50]), attacks: [{ path: [4, 22, 11, 1], units: 7 }] } as ArtOpts,
       maze,
-      mazeOpts: { seed: 9, costs: true, attacks: [{ path: pingRoute(maze, 4), units: 7 }] } as ArtOpts,
+      mazeOpts: { seed: 9, costs: true, packet: 1.35, attacks: [{ path: pingRoute(maze, 4), units: 5 }] } as ArtOpts,
       star,
       starOpts: { seed: 5, dark: starBlackout() } as ArtOpts,
-      fronts: { seed: 21, haze: 1.2 } as ArtOpts,
-      knock: { seed: 4 } as ArtOpts,
-      watch: { seed: 8 } as ArtOpts,
     };
   }, []);
 
@@ -151,10 +149,10 @@ export function Landing() {
         </div>
         <div className="wrap copy">
           <h1 id="hero-h">Keep the<br />lights on.</h1>
-          <p className="lede">Build an ISP from a home lab to a backbone. Attack traffic follows your own routing table, so every cable you lay is part of the maze.</p>
+          <p className="lede">Knock rival ISPs offline by jamming their cables and cutting them off. Attack traffic follows the defender’s own routing, so every network is a maze you read before you raid. Your own network grows alongside, from a home lab to a backbone.</p>
           <div className="actions">
             <button className="btn primary" onClick={play}>Play now</button>
-            <button className="btn secondary" onClick={() => jump('how')}>How routing works</button>
+            <button className="btn secondary" onClick={() => jump('how')}>How a raid works</button>
           </div>
           <p className="caption">Free. No account. Your network saves to this browser.</p>
           <div className="numbers">
@@ -164,8 +162,8 @@ export function Landing() {
               <div><dt>Attack types</dt><dd>3</dd></div>
             </dl>
             <ul className="legend" aria-label="Map legend">
-              <li><i className="lit" />Your light</li>
-              <li><i className="hostile" />Hostile traffic</li>
+              <li><i className="lit" />Online</li>
+              <li><i className="hostile" />Attack traffic</li>
               <li><i className="dark" />Gone dark</li>
             </ul>
           </div>
@@ -175,17 +173,18 @@ export function Landing() {
       <section className="band" id="how" aria-labelledby="how-h">
         <div className="wrap">
           <p className="eyebrow">How it plays</p>
-          <h2 id="how-h">Two sides, one routing table.</h2>
+          <h2 id="how-h">Raid first. Build when you’re ready.</h2>
           <div className="compare">
             <List title="Attacking" items={[
               ['Pick a door', 'Every Border Router leads somewhere different.'],
-              ['Ping Flood', 'Swarms the nearest service it can reach.'],
+              ['Ping Flood', 'Heads for the nearest service and jams thin cables on the way.'],
               ['SYN Flood', 'Breaks a firewall five times faster.'],
               ['Amplifier', 'Floods the one cable that has no backup.'],
               ['Traceroute', 'Reveals the hidden rules on one path.'],
-              ['Stars', 'Half dark, NOC dark, all dark.'],
+              ['Stars', '50% outage, NOC dark, all dark.'],
             ]} />
-            <List title="Defending" items={[
+            <List title="Your own network, alongside" items={[
+              ['Edit network', 'Opens from Home whenever you want it. Not needed for your first raid.'],
               ['Lay cables', 'Copper first. Fiber reaches further at Core 3.'],
               ['Set costs', 'Drag attackers past your sensors.'],
               ['Add backups', 'A cut cable should reroute, not black out.'],
@@ -194,14 +193,9 @@ export function Landing() {
               ['Overnight', 'Ghost attackers test what you built while you’re away.'],
             ]} />
           </div>
-          <p className="note-line">Both lists read the same table. Every defense you build is a route someone else will walk.</p>
-        </div>
-      </section>
-
-      <section className="band tight" aria-labelledby="cast-h">
-        <div className="wrap">
-          <h2 id="cast-h" className="sr-only">The buildings</h2>
-          <ul className="cast">
+          <p className="note-line">You start by raiding networks on the Map. Every raid teaches you something your own network will need: each defense you build is a route someone else will walk.</p>
+          <h3 id="cast-h" className="sr-only">The buildings</h3>
+          <ul className="cast" aria-labelledby="cast-h">
             {CAST.map(([name, role, glyph]) => (
               <li key={name}>{glyph}<b>{name}</b><span>{role}</span></li>
             ))}
@@ -214,13 +208,13 @@ export function Landing() {
         <div className="wrap">
           <h2 id="feat-h" className="sr-only">What makes it different</h2>
           <Feature n="01" title="Routing is the maze" art={<Art layout={art.maze} className="feat-art" opts={art.mazeOpts} label="The Maze network, with the real route a Ping swarm takes from the north border" />}>
-            Attack traffic takes the cheapest path through <em>your</em> cables. Raise a cable’s cost and the swarm walks the long way, past your sensors. The route in this picture is the one the game actually computes.
+            Attack traffic takes the cheapest path through the <em>defender’s</em> cables. Read their routing and you know where your swarm will go; later, set your own cable costs and walk theirs past your sensors. The route in this picture is the one the game actually computes.
           </Feature>
           <Feature n="02" flip title="Offline means dark" art={<Art layout={art.star} className="feat-art" opts={art.starOpts} label="The Star network after four Amplifiers cut its weak cables: the cut-off side has gone dark" />}>
             You don’t have to destroy a building to win. Cut it off from every border for ten seconds and it goes dark, with its whole neighbourhood. Four Amplifiers did this to the Star network without touching a single building.
           </Feature>
-          <Feature n="03" id="cores" title="Climb five Cores" art={<CoreStrip />}>
-            You start with a home lab: two borders, one kind of attack, copper cables. Each Core adds one or two ideas, and the Map teaches each idea with a network built around it. Fifteen networks, three per Core.
+          <Feature n="03" id="cores" title="Climb five Cores" art={<CoreLadder />}>
+            You start at Core 1 with one kind of attack and a home lab of your own. Each Core adds one or two ideas, and the Map teaches each idea with a network to raid that’s built around it. Fifteen networks, three per Core.
           </Feature>
         </div>
       </section>
@@ -243,39 +237,29 @@ export function Landing() {
       </section>
 
       <section className="band" id="log" ref={fadeTo} aria-labelledby="log-h">
-        <div className="wrap">
-          <p className="eyebrow">Dev log</p>
-          <h2 id="log-h">Notes from the build</h2>
-          <article className="post featured">
-            <Art layout={byKey('fronts')} className="post-art" opts={art.fronts} label="The Two Fronts network at night" />
-            <div className="post-body">
-              <time dateTime="2026-12-03">3 December 2026</time>
-              <h3>Lights on: a new look, and a climb</h3>
-              <p>The sandbox is gone from the front door. You now start at Core 1 with a two-border network and one attack type, and every Core adds an idea. The look changed to match: your network is light, attackers are cold light, and anything offline goes dark.</p>
-            </div>
-          </article>
-          <div className="posts">
-            <article className="post">
-              <Art layout={byKey('knock')} className="post-art small" opts={art.knock} label="The Knock First network" />
-              <time dateTime="2026-12-03">3 December 2026</time>
-              <h3>Fifteen networks, one idea each</h3>
-              <p>We simulated about 80,000 raids to find the best plan for every network on the Map, then set each chapter’s star requirement from what’s actually reachable.</p>
-            </article>
-            <article className="post">
-              <Art layout={byKey('watch')} className="post-art small" opts={art.watch} label="The Night Watch network" />
-              <time dateTime="2026-12-03">3 December 2026</time>
-              <h3>M0: is routing a maze?</h3>
-              <p>The first prototype: a deterministic, integer-only sim where attackers follow the defender’s routing. Every raid is a replay you can scrub.</p>
-            </article>
+        <div className="wrap notes">
+          <div>
+            <p className="eyebrow">Dev log</p>
+            <h2 id="log-h">Notes from the build</h2>
           </div>
+          <article className="post">
+            <time dateTime="2026-12-03">3 December 2026</time>
+            <h3>Lights on: a new look, and a climb</h3>
+            <p>The sandbox is gone from the front door. You now start at Core 1 with a two-border network and one attack type, and every Core adds an idea. The look changed to match: your network is light, attackers are cold light, and anything offline goes dark.</p>
+            <ul className="doc-links" aria-label="Project documents">
+              <li><a href={SOURCE}>Source</a></li>
+              <li><a href={`${SOURCE}/blob/main/docs/design/GDD.md`}>Design document</a></li>
+              <li><a href={`${SOURCE}/blob/main/docs/design/PROGRESSION.md`}>Progression plan</a></li>
+            </ul>
+          </article>
         </div>
       </section>
 
       <section className="band" aria-labelledby="close-h">
         <div className="wrap">
           <div className="closing">
-            <h2 id="close-h">Your first network is two borders and a porch light.</h2>
-            <p>Keep it on through the night. Then go turn off someone else’s.</p>
+            <h2 id="close-h">Your first target is one Border Router and a porch light.</h2>
+            <p>Turn it off. Then keep your own lights on through the night.</p>
             <div className="actions">
               <button className="btn primary" onClick={play}>Play now</button>
               <button className="btn secondary" onClick={() => jump('how')}>How it plays</button>
@@ -325,16 +309,17 @@ function Feature({ n, title, art, flip, id, children }: { n: string; title: stri
   );
 }
 
-const STRIP = ['porch', 'closed', 'star', 'bump', 'backbone'];
-const STRIP_OPTS: ArtOpts[] = STRIP.map((_, i) => ({ seed: i + 2, homes: 30 }));
-function CoreStrip() {
+/** The climb as type: each Core, the three networks on the Map that teach it, and how much of the five is lit. */
+function CoreLadder() {
   return (
-    <ol className="core-strip" aria-label="The five Cores">
-      {CORES.map((c, i) => (
+    <ol className="core-ladder" aria-label="The five Cores">
+      {CORES.map((c) => (
         <li key={c.level}>
-          <Art layout={byKey(STRIP[i])} className="strip-art" opts={STRIP_OPTS[i]} />
-          <b>Core {c.level}</b>
-          <span>{c.title}</span>
+          <span className="core-lights" aria-hidden="true">
+            {CORES.map((q) => <i key={q.level} className={q.level <= c.level ? 'lit' : 'dark'} />)}
+          </span>
+          <b>Core {c.level} · {c.title}</b>
+          <span className="core-nets">{CAMPAIGN.filter((n) => n.core === c.level).map((n) => n.name).join(' · ')}</span>
         </li>
       ))}
     </ol>
@@ -356,7 +341,7 @@ function FootCol({ title, links }: { title: string; links: [string, string | (()
 
 const g = (children: ReactNode) => <svg viewBox="0 0 40 40" className="cast-glyph" aria-hidden="true">{children}</svg>;
 const CAST: [string, string, ReactNode][] = [
-  ['NOC', 'The heart. Lose it, lose two stars.', g(<rect x="11" y="11" width="18" height="18" rx="4" className="fill" />)],
+  ['NOC', 'The heart. Take it dark for a star of its own.', g(<rect x="11" y="11" width="18" height="18" rx="4" className="fill" />)],
   ['Border Router', 'Where all traffic gets in.', g(<><rect x="11" y="11" width="18" height="18" rx="4" className="line" /><circle cx="20" cy="20" r="3" className="fill" /></>)],
   ['Router', 'Forwards along the cheapest path.', g(<circle cx="20" cy="20" r="6" className="fill" />)],
   ['Firewall', 'A gate with rules.', g(<rect x="17" y="8" width="6" height="24" rx="3" className="fill" />)],

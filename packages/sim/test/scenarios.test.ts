@@ -54,6 +54,11 @@ describe('golden scenarios', () => {
     expect(log.events.some((e) => e.t === 'unitDied' && e.by !== 'drop')).toBe(true); // …but died in time
     expect(s.endReason).toBe('exhausted');
     expect(log.events.filter((e) => e.t === 'breach')).toEqual([]);
+    // The raid waits for the cable to converge back up before ending (no cut-off clock left running).
+    const lastRc = log.events.filter((e) => e.t === 'routingChanged').pop()!;
+    const death = log.events.find((e) => e.t === 'unitDied')!;
+    expect(lastRc.tick).toBeGreaterThan(death.tick);
+    expect(log.events.find((e) => e.t === 'end')!.tick).toBe(lastRc.tick);
     expect(hashState(s)).toMatchSnapshot();
   });
 
@@ -181,6 +186,47 @@ describe('end conditions', () => {
     const g = golden(lineBase({ ids: true, rl: true }), { ping: 1 }, [deploy(0, 'ping', 1)], long);
     expect(['exhausted', 'total']).toContain(g.result.endReason);
   });
+  it('does not end "exhausted" while a building is cut off by DNS loss: the hubs get to breach', () => {
+    // A lone SYN Flood dies to the IDS within a second; the hub is cut off (DNS down) much longer.
+    const s = raid(lineBase({ ids: true }), { syn: 1 });
+    s.nodes[idx(s, 5)].hp = 0; // DNS destroyed at tick 0: every hub is cut off and on its clock
+    const log = run(s, [deploy(0, 'syn', 1)]);
+    const lastDeath = log.events.filter((e) => e.t === 'unitDied').pop();
+    const hubBreach = log.events.find((e) => e.t === 'breach' && e.node === 4);
+    expect(lastDeath).toBeDefined();
+    expect(hubBreach).toBeDefined(); // the old rule ended the raid right at lastDeath, before this
+    expect(lastDeath!.tick).toBeLessThan(hubBreach!.tick); // the army was gone before the hub went dark
+    expect(s.nodes[idx(s, 4)].alive).toBe(true); // breached by the cut-off, not destroyed
+    const end = log.events.find((e) => e.t === 'end')!;
+    expect(end.tick).toBeGreaterThanOrEqual(hubBreach!.tick);
+    expect(['exhausted', 'total', 'time']).toContain(s.endReason);
+    expect(hashState(s)).toMatchSnapshot();
+  });
+
+  it('does not end "exhausted" when a building falls on the same tick the last unit dies', () => {
+    const layout = lineBase({ ids: true });
+    // Dry run: the lone SYN dies to the IDS and the raid ends exhausted on that very tick.
+    const dry = raid(layout, { syn: 1 });
+    const dryLog = run(dry, [deploy(0, 'syn', 1)]);
+    expect(dry.endReason).toBe('exhausted');
+    const lastTick = dryLog.events.find((e) => e.t === 'unitDied')!.tick;
+    expect(dryLog.events.find((e) => e.t === 'end')!.tick).toBe(lastTick);
+    // Replay, and destroy R1 on that same tick: the NOC, hub and DNS behind it are cut off, but no
+    // cable has started converging yet when the tick is scored.
+    const s = raid(layout, { syn: 1 });
+    const log = run(s, [deploy(0, 'syn', 1)], (st) => st.tick === lastTick);
+    expect(s.ended).toBe(false);
+    s.nodes[idx(s, 2)].hp = 0;
+    run(s, [], undefined, 1800, log);
+    expect(log.events.some((e) => e.t === 'nodeDestroyed' && e.node === 2 && e.tick === lastTick)).toBe(true);
+    expect(log.events.some((e) => e.t === 'unitDied' && e.tick === lastTick)).toBe(true);
+    const nocBreach = log.events.find((e) => e.t === 'breach' && e.node === 3);
+    expect(nocBreach).toBeDefined(); // the old rule ended the raid at lastTick, before any breach
+    expect(s.stars.sev2).toBe(true);
+    expect(log.events.find((e) => e.t === 'end')!.tick).toBeGreaterThanOrEqual(nocBreach!.tick);
+    expect(hashState(s)).toMatchSnapshot();
+  });
+
   it('ends at the time limit when nothing is deployed', () => {
     const g = golden(lineBase(), {}, []);
     expect(g.result.endReason).toBe('time');

@@ -24,6 +24,29 @@ export function cableName(layout: Layout, id: number): string {
   return l ? `${nodeName(layout, l.a)}–${nodeName(layout, l.b)} cable` : 'a cable';
 }
 
+/**
+ * Canonical short cable label: "Border Router 2 → Router 10". A Border Router end is named first
+ * (that is the way squads come in); otherwise the cable's own a → b order. Prose form:
+ * "the cable from Border Router 2 to Router 10" (see `cableFromTo`).
+ */
+export function cableLabel(layout: Layout, id: number): string {
+  const ends = cableEnds(layout, id);
+  return ends ? `${nodeName(layout, ends[0])} → ${nodeName(layout, ends[1])}` : 'a cable';
+}
+
+/** "the cable from Border Router 2 to Router 10" (same end order as `cableLabel`). */
+export function cableFromTo(layout: Layout, id: number): string {
+  const ends = cableEnds(layout, id);
+  return ends ? `the cable from ${nodeName(layout, ends[0])} to ${nodeName(layout, ends[1])}` : 'a cable';
+}
+
+function cableEnds(layout: Layout, id: number): [number, number] | null {
+  const l = layout.links.find((x) => x.id === id);
+  if (!l) return null;
+  const isBorder = (n: number) => layout.nodes.some((x) => x.id === n && x.kind === 'border');
+  return isBorder(l.b) && !isBorder(l.a) ? [l.b, l.a] : [l.a, l.b];
+}
+
 /** True when the cable touches a Border Router (the squads' entry cable). */
 export function isEntryCable(layout: Layout, id: number): boolean {
   const l = layout.links.find((x) => x.id === id);

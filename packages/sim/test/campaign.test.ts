@@ -13,15 +13,15 @@ const PLANS: Record<string, Plan> = {
   doors: { army: { ping: 4 }, ping: [2, 3], gap: 30, min: 3 },
   watch: { army: { ping: 4 }, ping: [2, 3], gap: 20, min: 3 },
   closed: { army: { ping: 7 }, ping: [2], gap: 10, min: 3 },
-  knock: { army: { ping: 7 }, ping: [2, 3], gap: 20, min: 3 },
-  hidden: { army: { ping: 7 }, ping: [2, 3], gap: 40, min: 3 },
+  knock: { army: { ping: 6, syn: 1 }, ping: [2, 3], gap: 30, syn: 2, min: 3 },
+  hidden: { army: { ping: 7 }, ping: [2, 3], gap: 50, min: 3 },
   star: { army: { ping: 6, syn: 3, amp: 2 }, ping: [4], gap: 10, delay: 60, syn: 2, amp: 2, min: 2 },
   ring: { army: { ping: 8, syn: 3 }, ping: [4], gap: 10, syn: 3, min: 2 },
   maze: { army: { ping: 6, amp: 4 }, ping: [4], gap: 10, amp: 3, min: 2 },
   bump: { army: { ping: 12 }, ping: [3, 4], gap: 10, min: 3 },
   ecmp: { army: { ping: 10, syn: 3 }, ping: [4], gap: 10, syn: 2, min: 2 },
   fronts: { army: { ping: 12 }, ping: [2, 3], gap: 10, min: 3 },
-  fortress: { army: { ping: 12, syn: 3 }, ping: [2, 3], gap: 20, syn: 3, min: 2 },
+  fortress: { army: { ping: 13, syn: 2 }, ping: [2, 4], gap: 10, syn: 3, min: 2 },
   failopen: { army: { ping: 14 }, ping: [3, 4], gap: 10, min: 3 },
   backbone: { army: { ping: 10, amp: 4 }, ping: [2, 4], gap: 10, amp: 2, min: 2 },
 };
@@ -40,6 +40,11 @@ describe('campaign', () => {
     for (const core of [1, 2, 3, 4, 5]) expect(CAMPAIGN.filter((c) => c.core === core)).toHaveLength(3);
   });
   for (const c of CAMPAIGN) {
+    it(`#${c.num} ${c.name}: the Known opening's army and stars are the pinned plan's`, () => {
+      expect(c.opening, `${c.name} has no opening`).toBeTruthy();
+      expect(PLANS[c.key].army).toEqual(c.opening!.army);
+      expect(PLANS[c.key].min).toBe(c.opening!.stars);
+    });
     it(`#${c.num} ${c.name}: valid, and its known plan still reaches its stars within the chapter budget`, () => {
       expect(validateLayout(c.layout, m0Balance).filter((i) => i.severity === 'error')).toEqual([]);
       const plan = PLANS[c.key];

@@ -1,4 +1,4 @@
-import { chooseTarget, nextHops, type SimState } from './sim';
+import { chooseTarget, createRaid, destroyForPreview, nextHops, type SimState } from './sim';
 import type { NodeId, LinkId, TargetProfile } from './types';
 
 export interface PreviewPath {
@@ -64,4 +64,52 @@ export function previewProfile(s: SimState, fromId: NodeId, profile: TargetProfi
 
 export function previewPaths(s: SimState, fromId: NodeId): PreviewPath[] {
   return PREVIEW_PROFILES.map((p) => previewProfile(s, fromId, p));
+}
+
+export interface ChainStep {
+  /** The building targeted at this step (id). */
+  node: NodeId;
+  /** 'service' (weighted, not a router/firewall/border), 'infra' (router or firewall), or 'border'. */
+  tier: 'service' | 'infra' | 'border';
+  /** Firewalls the squads pass through (not target) on the way to this step. */
+  via: NodeId[];
+}
+
+/**
+ * Route chain ("where does this door lead?"): the order in which squads sent into `fromId` pick
+ * their targets *if every target falls*. Same targeting rule and next-hop forwarding as the live
+ * sim (`chooseTarget`, `nextHops`), replayed on a private fresh copy of the raid: each target is
+ * marked destroyed (cables converged down) and the next one is chosen from the door again, exactly
+ * as a fresh squad sent there would choose. Read-only: `s` is never touched.
+ *
+ * What it cannot know (and the UI says so): whether squads survive defenses, hidden firewall rules
+ * that stop them at a gate, and buildings that go dark by being cut off rather than destroyed.
+ * Only for node-targeting profiles ('any', 'firewall_then_any'); 'spof_link' returns [].
+ */
+export function previewChain(s: SimState, fromId: NodeId, profile: TargetProfile = 'any', max = 64): ChainStep[] {
+  if (profile === 'spof_link') return [];
+  const c = createRaid(s.setup, s.bal);
+  const w = c.world;
+  const start = w.idx.get(fromId);
+  if (start === undefined) return [];
+  const at = start;
+  const out: ChainStep[] = [];
+  for (let k = 0; k < max; k++) {
+    const t = chooseTarget(c, profile, at, -1);
+    if (t.node < 0) break;
+    const via: NodeId[] = [];
+    let u = at;
+    for (let hop = 0; hop < 128 && u !== t.node; hop++) {
+      const h = nextHops(c, u, t.node);
+      if (!h.length) break;
+      u = h[0].node;
+      if (u !== t.node && w.fw[u] && !via.includes(w.ids[u])) via.push(w.ids[u]);
+    }
+    const kind = w.kind[t.node];
+    const tier = kind === 'border' ? 'border' : kind === 'router' || kind === 'firewall' ? 'infra' : 'service';
+    out.push({ node: w.ids[t.node], tier, via });
+    destroyForPreview(c, t.node);
+    if (t.node === start) break; // the door itself fell: nothing more comes in here
+  }
+  return out;
 }

@@ -1,8 +1,8 @@
 # Peering War
 
-A browser strategy game where you build an ISP's network as a graph, and attack traffic follows **your own routing table**: OSPF costs are the maze, redundancy is the armor.
+A browser strategy game where you raid ISP networks, knocking them offline by jamming their cables, and attack traffic follows **the defender's own routing table**: OSPF costs are the maze, redundancy is the armor. Alongside the raids you build and defend a network of your own.
 
-This repo is at **M0.5**: a browser-only prototype with a Clash of Clans–style climb. You start at Core 1 with a two-border network and one attack type; each of five Cores unlocks new ideas, and a single-player Map of 15 networks teaches them. Ghost ASNs raid your saved network while you're away, groundwork for async multiplayer.
+This repo is at **M0.5**: a browser-only prototype with a Clash of Clans–style climb. You start at Core 1 with one attack type, raiding the first network on a single-player Map of 15; each of five Cores unlocks new ideas, and the Map teaches each one. Your own two-border network is there from the start (**Edit network** on Home), but the first session is about raiding. Ghost ASNs raid your saved network while you're away, groundwork for async multiplayer.
 
 The look is **"Lights on"**: your network is amber light on a night ground, attackers are cold light, and anything offline goes dark.
 

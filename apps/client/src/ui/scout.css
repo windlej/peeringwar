@@ -1,0 +1,53 @@
+/* Scout report (ui/ScoutPanel.tsx). Lives in the HUD's left column (.hud-side, ~300px, scrolls). */
+.scout-panel {
+  background: rgba(14, 26, 45, .92);
+  border: 1px solid var(--hairline);
+  border-radius: var(--r-surface);
+  padding: 10px 14px;
+  color: var(--ink-2);
+  font-size: 13px;
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.scout-panel p { margin: 0; }
+.scout-panel b { color: var(--ink); font-weight: 600; }
+.scout-panel .sp-title { margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-3); }
+.scout-panel .sp-head { font-size: 14px; }
+.scout-panel .sp-jam { color: var(--ink-2); }
+.scout-panel .sp-out b { color: var(--amber); }
+.scout-panel .sp-dark, .scout-panel .sp-alt { color: var(--ink-3); }
+.scout-panel .sp-nodef { color: var(--ice); }
+.scout-panel .sp-doors { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; padding-top: 8px; border-top: 1px solid var(--hairline); }
+.scout-panel .sp-sub { margin: 0; font-size: 12px; font-weight: 600; color: var(--ink-3); }
+.scout-panel .sp-sub span { font-weight: 400; }
+.scout-panel .sp-door {
+  display: flex; flex-direction: column; gap: 2px; width: 100%; text-align: left;
+  background: var(--surface-2); color: var(--ink-2); font: inherit; font-size: 12px;
+  border: 1px solid var(--hairline); border-radius: 10px; padding: 6px 10px; cursor: pointer;
+}
+.scout-panel .sp-door:hover { border-color: var(--ink-3); }
+.scout-panel .sp-door:focus-visible { outline: 2px solid var(--action); outline-offset: 2px; }
+.scout-panel .sp-door.on { border-color: var(--amber); }
+.scout-panel .sp-door-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.scout-panel .sp-door-score { color: var(--amber); white-space: nowrap; }
+.scout-panel .sp-door-line { color: var(--ink-3); }
+/* Route chain: first target → then → final destination (ScoutPanel RouteChain). */
+.scout-panel .sp-route { list-style: none; margin: 0; padding: 0 0 0 10px; border-left: 2px solid var(--hairline); display: flex; flex-direction: column; gap: 2px; }
+.scout-panel .sp-route li { margin: 0; }
+.scout-panel .sp-k { color: var(--ink-3); font-size: 11px; letter-spacing: .02em; }
+.scout-panel .sp-final b { color: var(--amber); }
+.scout-panel .sp-more, .scout-panel .sp-assume, .scout-panel .sp-fw { color: var(--ink-3); font-size: 12px; }
+.scout-panel .sp-final-note { color: var(--coral, var(--ink-2)); }
+.scout-panel .sp-door-line.sp-noc { color: var(--ink-2); }
+.scout-panel .sp-legend { margin: 4px 0 0; padding-top: 8px; border-top: 1px solid var(--hairline); display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--ink-3); }
+.scout-panel .sp-legend div { display: block; }
+.scout-panel .sp-legend dt { display: inline; color: var(--ink-2); font-weight: 600; }
+.scout-panel .sp-legend dt::after { content: ' — '; font-weight: 400; color: var(--ink-3); }
+.scout-panel .sp-legend dd { display: inline; margin: 0; }
+/* Defenses in the plan (predict.ts lossesText), ECMP fork (ecmpSplit), per-door top killer. */
+.scout-panel .sp-loss { color: var(--coral, var(--ink-2)); }
+.scout-panel .sp-loss.sp-loss-none { color: var(--ice); }
+.scout-panel .sp-split { color: var(--ink-2); font-size: 12px; padding-left: 10px; border-left: 2px solid var(--amber); }
+.scout-panel .sp-door-line.sp-door-loss { color: var(--coral, var(--ink-3)); }

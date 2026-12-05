@@ -1,12 +1,16 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
+exports[`end conditions > does not end "exhausted" when a building falls on the same tick the last unit dies 1`] = `"b673fb6ee3a15edc"`;
+
+exports[`end conditions > does not end "exhausted" while a building is cut off by DNS loss: the hubs get to breach 1`] = `"57e6f7304b898ae3"`;
+
 exports[`golden scenarios > 1. ping squads vs an IDS line: the IDS kills pings 1`] = `"77a4b134dbff6bae"`;
 
 exports[`golden scenarios > 2. SYN flood breaks a firewall (x5 vs state tables) 1`] = `"e878e73f0d0b94a5"`;
 
 exports[`golden scenarios > 3. amplifier on a copper SPOF isolates the network; breach after ~10 s 1`] = `"2b38359f61fc9d44"`;
 
-exports[`golden scenarios > 4. amplifier killed by defenses: link recovers before anything breaches 1`] = `"9b4e08180bf44a12"`;
+exports[`golden scenarios > 4. amplifier killed by defenses: link recovers before anything breaches 1`] = `"b67773056be5f715"`;
 
 exports[`golden scenarios > 5. ECMP splits units across equal-cost paths 1`] = `"55114fe7130ee6de"`;
 

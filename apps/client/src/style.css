@@ -234,9 +234,6 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 13px; margin:
 .outage-bar .fill { height: 100%; background: var(--ice); box-shadow: 0 0 10px var(--ice); transition: width .2s; }
 .outage-bar .mark { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(251, 249, 250, .5); }
 .hud .stars i { font-size: 22px; }
-.sev { display: flex; gap: 6px; font-size: 12px; }
-.sev span { padding: 3px 9px; border-radius: var(--r-pill); border: 1px solid var(--hairline); color: var(--ink-3); }
-.sev span.on { border-color: transparent; background: var(--amber); color: #040404; font-weight: 600; }
 .hud-bottom { position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; background: rgba(14, 26, 45, .92); border: 1px solid var(--hairline); border-radius: var(--r-surface); padding: 12px 16px; max-width: calc(100% - 32px); }
 .payloads, .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; justify-content: center; }
 .pay { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: var(--r-pill); background: var(--ground); border: 1px solid var(--hairline); color: var(--ink); font-weight: 600; font-size: 14px; }
@@ -263,7 +260,13 @@ details summary { cursor: pointer; color: var(--ink-2); font-size: 13px; margin:
 .result td.num { text-align: right; color: var(--ink-2); }
 .result h4 { margin: 14px 0 6px; font-size: 13px; color: var(--ink-3); font-weight: 600; text-align: left; }
 .result > p.muted { text-align: left; }
+.result .dark-timeline { text-align: left; margin: 0; padding-left: 18px; columns: 2; column-gap: 18px; }
+.result .dark-timeline li { break-inside: avoid; margin: 0 0 2px; }
+.result .key-event b { color: var(--ink); font-weight: 600; }
 .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; text-align: left; }
+.result .cols:not(.keys) { grid-template-columns: 1fr; gap: 10px; }
+.result .cols:not(.keys) td { white-space: nowrap; }
+.result .cols:not(.keys) td:last-child { white-space: normal; }
 
 .toasts { position: absolute; top: 84px; right: 24px; display: flex; flex-direction: column; gap: 6px; pointer-events: none; z-index: 5; }
 .screen-editor .toasts { right: 312px; top: 12px; }
@@ -456,10 +459,6 @@ main:focus, h1[tabindex="-1"]:focus, .modal[tabindex="-1"]:focus { outline: none
 .hud-exit { display: inline-flex; gap: 8px; margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--hairline); }
 .hud-exit .btn.danger { background: rgba(255, 155, 140, .08); }
 .hud-exit .btn.danger:hover:not(:disabled) { background: rgba(255, 155, 140, .16); color: var(--coral); border-color: var(--coral); }
-.scout-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; justify-content: center; font-size: 13px; color: var(--ink-2); }
-.scout-legend .from { color: var(--ink-3); font-weight: 600; }
-.scout-legend .legend { margin: 0; }
-.scout-legend .legend b { color: var(--ink); font-weight: 600; }
 .modal.abandon-confirm { width: 440px; }
 .modal.abandon-confirm h2 { font-size: 24px; }
 .modal.abandon-confirm .row { margin-top: 18px; gap: 10px; }
@@ -517,7 +516,6 @@ main:focus, h1[tabindex="-1"]:focus, .modal[tabindex="-1"]:focus { outline: none
 /* ── 3B a11y ── */
 /* Keyboard Border Router targets in a raid: one compact row under the payload picker. */
 .border-list { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; justify-content: center; font-size: 12px; }
-.border-list-label { color: var(--ink-3); font-weight: 600; }
 .border-btn { padding: 4px 10px; font-size: 12px; }
 .border-btn small { color: var(--ink-3); font-weight: 500; }
 .border-btn.on { border-color: var(--ice); box-shadow: 0 0 0 1px var(--ice) inset; }
@@ -552,4 +550,45 @@ main:focus, h1[tabindex="-1"]:focus, .modal[tabindex="-1"]:focus { outline: none
   .hud-top { width: auto; padding: 8px 76px 8px 164px; top: 8px; flex-wrap: wrap; justify-content: center; white-space: normal; gap: 8px 16px; }
   .hud-title { text-align: center; }
   .screen-raid .toasts { top: 108px; }
+}
+
+/* ── Clarity pass: start and deploy ── */
+/* The phase banner: one sentence saying what phase this is and what a click does. Cream on dark,
+   gold rule on the left like the other teaching notes; it leads the bottom tray. */
+.phase-banner { margin: 0; padding: 7px 14px; max-width: 72ch; border-left: 3px solid var(--amber); border-radius: 0 8px 8px 0; background: rgba(255, 197, 107, .07); color: var(--action); font-size: 15px; font-weight: 600; line-height: 1.35; text-align: left; }
+.phase-banner.scout { border-left-color: var(--ice); background: rgba(168, 220, 255, .07); }
+.phase-banner.spent { border-left-color: var(--ink-3); background: rgba(251, 249, 250, .05); color: var(--ink-2); }
+.phase-banner.idle { color: var(--ink-2); }
+/* Squads left: the count is part of the label; a spent payload reads as off. */
+.pay em { font-variant-numeric: tabular-nums; }
+.pay.empty { border-style: dashed; color: var(--ink-3); background: transparent; cursor: not-allowed; }
+.pay.empty:hover { border-color: var(--hairline); }
+.pay.empty .unit { background: var(--empty-mark); box-shadow: none; }
+.pay.empty.on { box-shadow: none; border-color: var(--empty-mark); }
+/* Border Router buttons are the deploy controls in an attack: full-size, cream, and glowing gold
+   until the first squad is sent. In scouting they stay quiet preview toggles. */
+.border-list { font-size: 13px; }
+.border-list.deploy .border-btn { padding: 7px 14px; font-size: 13px; font-weight: 600; color: var(--ink); border-color: rgba(255, 197, 107, .45); }
+.border-list.deploy .border-btn:hover:not(:disabled) { border-color: var(--amber); color: var(--ink); }
+.border-list.waiting .border-btn { box-shadow: 0 0 0 1px var(--amber) inset, 0 0 16px -2px rgba(255, 197, 107, .55); animation: deploy-glow 1.6s ease-in-out infinite; }
+@keyframes deploy-glow { 50% { box-shadow: 0 0 0 1px var(--amber) inset, 0 0 4px -2px rgba(255, 197, 107, .2); } }
+.btn.begin { padding: 8px 16px; font-size: 14px; }
+.btn.begin kbd { margin-left: 4px; }
+/* Side column for the scout report / at-risk list and the map legend: top-left, under the
+   brand, clear of the top HUD (centre), toasts (right) and bottom tray. */
+.hud-side { position: absolute; top: 76px; left: 16px; bottom: 236px; width: 300px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; pointer-events: none; }
+.hud-side > * { pointer-events: auto; flex: 0 0 auto; }
+.hud-side:empty { display: none; }
+@media (max-width: 1100px) {
+  .hud-side { top: 116px; width: 260px; bottom: 260px; }
+}
+@media (max-width: 900px) {
+  /* Narrow: the board needs the room. The side column becomes a short scrollable strip. */
+  .hud-side { left: 8px; right: 8px; width: auto; top: 128px; bottom: auto; max-height: 30vh; }
+  .phase-banner { font-size: 13px; padding: 5px 10px; }
+}
+
+/* Clarity pass: below 1400px the raid top bar (with live star chips) would cover the brand. */
+@media (max-width: 1400px) and (min-width: 1101px) {
+  .hud-top { gap: 14px; padding: 10px 16px; left: calc(50% + 28px); }
 }

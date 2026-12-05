@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { Layout, ValidationIssue } from '@peeringwar/sim';
+import { CAMPAIGN, SIM_VERSION, createRaid, m0Balance, type Layout, type ValidationIssue } from '@peeringwar/sim';
 import { boardSummary, borderList } from '../src/ui/BoardA11y';
+import { borderAction, borderTag } from '../src/raidControls';
 
 const layout: Layout = {
   schema: 1,
@@ -51,5 +52,34 @@ describe('borderList', () => {
   });
   it('is empty without borders', () => {
     expect(borderList({ ...layout, nodes: layout.nodes.filter((n) => n.kind !== 'border') })).toEqual([]);
+  });
+});
+
+describe('border buttons', () => {
+  it('label each border as a deploy control in attack and a preview control in scout', () => {
+    const names = borderList(layout).map((b) => b.name);
+    expect(names.map((n) => borderAction('attack', false, n))).toEqual([
+      'Send squad from Border Router 2', 'Send squad from Border Router 9', 'Send squad from Border Router 7',
+    ]);
+    expect(borderAction('scout', false, names[0])).toBe('Preview Border Router 2');
+  });
+});
+
+describe('border status tag', () => {
+  const fronts = CAMPAIGN.find((c) => c.key === 'fronts')!.layout;
+  const raid = () => createRaid({ simVersion: SIM_VERSION, balanceVersion: m0Balance.version, layout: fronts, army: { ping: 1 }, seed: 1 }, m0Balance);
+  it('shows nothing for a standing border with a way in', () => {
+    expect(borderTag(raid(), 2)).toBeNull();
+  });
+  it('says "destroyed" (never "offline") for a fallen Border Router', () => {
+    const s = raid();
+    s.nodes[s.world.idx.get(2)!].alive = false;
+    expect(borderTag(s, 2)).toBe('destroyed');
+  });
+  it('says "dead end" when everything cabled to a standing border is destroyed', () => {
+    const s = raid();
+    s.nodes[s.world.idx.get(20)!].alive = false;
+    expect(borderTag(s, 2)).toBe('dead end');
+    expect(borderTag(s, 3)).toBeNull();
   });
 });

@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ATTACK_CLASSES, type AttackClass } from '@peeringwar/sim';
-import { BAL, KIND_NAME, game } from '../game';
+import { BAL, game } from '../game';
 import { buildingIncome } from '../progress';
 import { isOnlyNoc } from '../placement';
+import { nodeName } from '../raidToasts';
 
 const CLASS_LABEL: Record<AttackClass, string> = { volumetric: 'Volumetric', protocol: 'Protocol', application: 'Application', intrusion: 'Intrusion' };
 
@@ -70,8 +71,8 @@ function NodeItems({ id, act }: { id: number; act: Act }) {
   return (
     <>
       <div className="ctx-head">
-        <b>{KIND_NAME[n.kind]} {n.id}</b>
-        <span>L{n.level}{!game.sandbox && buildingIncome(n.kind, n.level) ? ` · ₵${buildingIncome(n.kind, n.level)}/h` : ''} · cables {game.portsUsed(id)}/{game.maxPorts(id)}</span>
+        <b>{nodeName(game.ed.layout, n.id)}</b>
+        <span>L{n.level}{!game.sandbox && buildingIncome(n.kind, n.level) ? ` · earns ₵${buildingIncome(n.kind, n.level)}/h` : ''} · cables {game.portsUsed(id)}/{game.maxPorts(id)}</span>
       </div>
       {canLevel && (
         <button role="menuitem" disabled={!game.sandbox && levelCost > game.profile.credits} onClick={act(() => game.setNodeLevel(id, next))}>

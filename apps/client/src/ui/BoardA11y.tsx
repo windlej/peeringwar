@@ -8,6 +8,7 @@ import type { KeyboardEvent, MouseEvent } from 'react';
 import type { Layout, NodeKind, ValidationIssue } from '@peeringwar/sim';
 import type { Game } from '../game';
 import { nodeName } from '../raidToasts';
+import { borderAction, borderTag, deadEndText, noWayInText, wouldHold } from '../raidControls';
 
 const PLURAL: Record<NodeKind, [string, string]> = {
   noc: ['NOC', 'NOCs'],
@@ -71,17 +72,14 @@ function sideOf(dx: number, dy: number): string {
 /**
  * Keyboard-operable Border Router targets for a live raid. Activating one does exactly what
  * clicking that border on the canvas does (Stage.raidClick): run an armed Traceroute, send a
- * squad during the attack (Shift sends five), or show the scout Route Preview.
+ * squad during the attack (Shift sends five), or show the scout Route Preview. The visible label
+ * says which ("Send squad from Border Router 2" / "Preview Border Router 2"), so these read as the
+ * deploy controls they are, not a screen-reader-only list.
  */
 export function BorderList({ game }: { game: Game }) {
   const r = game.raid;
   if (!r || r.replay || r.phase === 'ended') return null;
   const layout = r.setup.layout;
-  const offline = (id: number) => {
-    const i = r.sim.world.idx.get(id);
-    const ns = i === undefined ? undefined : r.sim.nodes[i];
-    return !!ns && (!ns.alive || ns.breached);
-  };
   const activate = (id: number, shift: boolean) => {
     if (r.traceroute.armed) {
       game.runTraceroute(id);
@@ -96,18 +94,27 @@ export function BorderList({ game }: { game: Game }) {
     e.stopPropagation();
     activate(id, e.shiftKey);
   };
-  const verb = r.traceroute.armed ? 'Trace from' : r.phase === 'attack' ? 'Send to' : 'Preview from';
+  const tracing = r.traceroute.armed;
+  const attack = r.phase === 'attack';
+  const left = attack ? game.armyLeft(r.payload) : 1;
+  // Attack started but nothing sent yet: the border buttons glow so the next step is obvious.
+  const waiting = attack && !tracing && !r.sim.stats.deployedAny && !r.inputs.some((i) => i.kind === 'deploy');
+  const group = tracing ? 'Trace from a Border Router' : attack ? 'Send a squad from a Border Router' : 'Preview a Border Router';
   return (
-    <div className="border-list" role="group" aria-label={`${verb} a Border Router`}>
-      <span className="border-list-label" aria-hidden="true">{verb}</span>
+    <div className={`border-list ${attack ? 'deploy' : 'preview'} ${waiting ? 'waiting' : ''}`} role="group" aria-label={group}>
       {borderList(layout).map((b) => {
-        const off = offline(b.id);
+        // A Border Router is only ever offline by being destroyed; "dead end" = alive but everything behind it fell.
+        // Only payloads that would hold there (Amplifiers) are refused; Pings and SYN Floods attack the door itself.
+        const tag = borderTag(r.sim, b.id);
+        const deadEnd = attack && !tracing && tag === 'dead end';
+        const blocked = deadEnd && wouldHold(r.sim, b.id, r.payload);
         const sel = r.phase === 'scout' && r.preview?.border === b.id;
         return (
           <button key={b.id} type="button" className={`btn tool sm border-btn ${sel ? 'on' : ''}`} aria-pressed={r.phase === 'scout' ? sel : undefined}
+            aria-disabled={(attack && !tracing && left <= 0) || blocked ? true : undefined}
             onClick={(e: MouseEvent) => activate(b.id, e.shiftKey)} onKeyDown={onKey(b.id)}
-            title={r.phase === 'attack' ? 'Enter sends a squad; Shift+Enter sends five' : undefined}>
-            {b.name}{b.side && <small> · {b.side}</small>}{off && <small> · offline</small>}
+            title={blocked ? noWayInText(layout, r.sim, b.id, r.payload) : deadEnd ? deadEndText(layout, b.id, r.payload) : attack && !tracing ? 'Click or Enter sends a squad; Shift+click or Shift+Enter sends five' : undefined}>
+            {borderAction(r.phase, tracing, b.name, left)}{b.side && !(attack && !tracing && left <= 0) && <small> · {b.side}</small>}{tag && <small> · {tag}</small>}
           </button>
         );
       })}

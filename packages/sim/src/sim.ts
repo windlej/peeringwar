@@ -18,7 +18,7 @@ import {
 import { validateLayout } from './validate';
 import { CLASS_CODE, buildWorld, type World } from './world';
 
-export const SIM_VERSION = 'm0-sim-1';
+export const SIM_VERSION = 'm0-sim-2';
 
 const DROPPED = -2;
 
@@ -140,6 +140,26 @@ function recomputeRouting(s: SimState) {
   s.rows = new Array(s.world.n);
   s.spof = computeSpofs(s.world, up, alive);
   s.routingVersion++;
+}
+
+/**
+ * Scouting only (never called by `step`, so it cannot change a raid): mark node `i` destroyed with
+ * its cables already converged down, i.e. how the network looks once that building has fallen.
+ * Used by `previewChain` on a private copy of the state.
+ */
+export function destroyForPreview(s: SimState, i: number): void {
+  const ns = s.nodes[i];
+  ns.alive = false;
+  ns.hp = 0;
+  const w = s.world;
+  for (let l = 0; l < w.links.length; l++) {
+    if (w.links[l].a !== i && w.links[l].b !== i) continue;
+    s.links[l].rawUp = false;
+    s.links[l].routingUp = false;
+  }
+  s.aliveCache = null;
+  s.upCache = null;
+  recomputeRouting(s);
 }
 
 /** Distance row from node `u` (rubble rule for destroyed nodes). */
@@ -656,15 +676,22 @@ function updateLinkLoads(s: SimState) {
   }
 }
 
-function updateReachability(s: SimState, count: boolean) {
+/** Reachability of every node right now, including the DNS rule (hubs go dark without an online DNS). */
+function reachNow(s: SimState): boolean[] {
   const w = s.world;
   const reach = computeReach(w, upArr(s), aliveArr(s), { blocked: (v) => isFwBlocking(s, v) });
   let dnsOnline = false;
   for (let i = 0; i < w.n; i++) if (w.kind[i] === 'dns' && s.nodes[i].alive && reach[i]) dnsOnline = true;
+  if (w.hasDns && !dnsOnline) for (let i = 0; i < w.n; i++) if (w.kind[i] === 'hub') reach[i] = false;
+  return reach;
+}
+
+function updateReachability(s: SimState, count: boolean) {
+  const w = s.world;
+  const reach = reachNow(s);
   for (let i = 0; i < w.n; i++) {
     const ns = s.nodes[i];
-    let r = reach[i];
-    if (w.kind[i] === 'hub' && w.hasDns && !dnsOnline) r = false;
+    const r = reach[i];
     ns.reachable = r;
     if (!count || !ns.alive) continue;
     if (!r) {
@@ -725,6 +752,28 @@ export function computeOutageBp(s: SimState): number {
   return w.totalWeight === 0 ? 0 : idiv(10000 * off, w.totalWeight);
 }
 
+/**
+ * Whether the network is still settling with no unit on the board: a routing change is scheduled
+ * (or will be next tick, e.g. a building destroyed this very tick), or an alive building that counts
+ * toward the outage is cut off and its breach clock is still running. While this holds, a spent
+ * army does not end the raid: the cut-off buildings get to go dark (or come back).
+ */
+function cutoffPending(s: SimState): boolean {
+  const w = s.world;
+  for (let l = 0; l < w.links.length; l++) {
+    const ls = s.links[l];
+    if (ls.changeAt >= 0) return true;
+    // No units means no load, so the cable's next raw state is just "both ends alive".
+    if ((s.nodes[w.links[l].a].alive && s.nodes[w.links[l].b].alive) !== ls.routingUp) return true;
+  }
+  const reach = reachNow(s);
+  for (let i = 0; i < w.n; i++) {
+    const ns = s.nodes[i];
+    if (ns.alive && w.weight[i] > 0 && !ns.breached && !reach[i]) return true;
+  }
+  return false;
+}
+
 function score(s: SimState) {
   s.outageBp = computeOutageBp(s);
   const noc = s.world.noc;
@@ -750,7 +799,8 @@ function score(s: SimState) {
   else if (
     s.stats.deployedAny &&
     s.units.length === 0 &&
-    PAYLOAD_KINDS.every((k) => s.armyLeft[k] <= 0)
+    PAYLOAD_KINDS.every((k) => s.armyLeft[k] <= 0) &&
+    !cutoffPending(s)
   )
     reason = 'exhausted';
   else if (s.tick + 1 >= s.bal.rules.raidTicks) reason = 'time';

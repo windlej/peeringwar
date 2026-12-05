@@ -33,8 +33,8 @@ const porchLight = place(
   [[2, 10], [10, 1], [10, 40], [10, 60], [1, 41]],
 );
 
-// Two Doors: the left door reaches the NOC; the right one only reaches a sensor-guarded
-// customer edge. The expensive spur keeps the IDS alive long enough to be a real deterrent.
+// Two Doors: the left door's first target is Customer Hub 40, then DNS 61, then the NOC; the right
+// one never reaches the NOC, only a sensor-guarded customer edge (the two halves share no cable). The expensive spur keeps the IDS alive long enough to be a real deterrent.
 const twoDoors = place(
   [
     [1, 'noc', 22, 22], [2, 'border', 8.5, 22.5], [3, 'border', 35.5, 22.5],
@@ -171,40 +171,57 @@ export interface CampaignNetwork {
   /**
    * A known opening (pure data): the army of the plan campaign.test.ts pins for this network, and a
    * timing a human can follow in real time (openings.test.ts replays the text with click jitter).
-   * The client offers it as "Use suggested army" plus a one-line "Known opening".
+   * The client offers it as "Use suggested army" plus a one-line "Known opening". `stars` is the star
+   * count the pinned plan reaches and the text reliably reaches when a human follows it (2 on the
+   * networks where no known plan gets everything dark: see docs/design/PROGRESSION.md §3.1);
+   * campaign.test.ts pins `army`/`stars` against its plan and openings.test.ts replays the text.
+   * `tip` is the 3★ pacing advice the result screen shows below 3★; it lives here, next to the
+   * opening, so the two can't disagree (doorRoutes.test.ts, openings.test.ts; windows from
+   * pacing-sweep.test.ts and openings.test.ts).
    */
-  opening?: { army: Partial<Record<PayloadKind, number>>; text: string };
+  opening?: { army: Partial<Record<PayloadKind, number>>; text: string; stars: 2 | 3; tip?: string };
+  /**
+   * What the hint claims about where each door leads (its final destination), as data so the claim
+   * can be checked against the Scout report's route chain for every network (client test
+   * doorRoutes.test.ts). Any hint that says a door does or doesn't reach the NOC must declare it here.
+   */
+  doors?: { border: number; side: string; reachesNoc: boolean }[];
 }
 
 export const CAMPAIGN: CampaignNetwork[] = [
-  { key: 'porch', num: 1, core: 1, name: 'Porch Light', idea: 'Click a border to send traffic in.', hint: 'Wait for the entry cable to clear before the next squad.', layout: porchLight,
-    opening: { army: { ping: 4 }, text: '4 Ping Floods into Border Router 2, one squad a second.' } },
-  { key: 'doors', num: 2, core: 1, name: 'Two Doors', idea: 'Where you enter decides where you go.', hint: 'The left door reaches the NOC. The right one only reaches a sensor-guarded side site: a few squads there can earn the last star.', layout: twoDoors,
-    opening: { army: { ping: 4 }, text: '4 Ping Floods, two through each door: left, right, left, right, 3 seconds apart.' } },
+  { key: 'porch', num: 1, core: 1, name: 'Porch Light', idea: 'Click a border to send traffic in.', hint: 'Space your squads about a second apart: all at once jams your own entry cable and stalls the swarm.', layout: porchLight,
+    opening: { stars: 3, army: { ping: 4 }, text: '4 Ping Floods into Border Router 2, one squad a second.' } },
+  { key: 'doors', num: 2, core: 1, name: 'Two Doors', idea: 'Where you enter decides where you go.', hint: 'The left door’s first target is Customer Hub 40, but its route goes on to the NOC. The right door never reaches the NOC: it ends at a sensor-guarded side site, and “all dark” needs that too.', layout: twoDoors,
+    doors: [{ border: 2, side: 'left', reachesNoc: true }, { border: 3, side: 'right', reachesNoc: false }],
+    opening: { stars: 3, army: { ping: 4 }, text: '4 Ping Floods, two through each door: left, left, right, right, one a second. Keep the two left-door squads within 3.5 seconds of each other; the right door’s timing doesn’t matter.',
+      tip: 'For 3★: two squads through each door, with the left door’s two squads within 3.5 seconds of each other (longer gaps are hit and miss). The right door’s timing doesn’t matter.' } },
   { key: 'watch', num: 3, core: 1, name: 'Night Watch', idea: 'An IDS sensor can only shoot one thing at a time.', hint: 'Come in from two sides so it can’t cover both.', layout: nightWatch,
-    opening: { army: { ping: 4 }, text: '4 Ping Floods, alternating the west and north borders, one squad every 2 seconds.' } },
+    opening: { stars: 3, army: { ping: 4 }, text: '4 Ping Floods, two through each door: two into the west Border Router 2 about 3 seconds apart, then two into the north Border Router 3 about 3 seconds apart.',
+      tip: 'For 3★: two squads through each door, about 3 seconds apart at each door (2.5–4 s is safe). The gap between the doors doesn’t matter.' } },
   { key: 'closed', num: 4, core: 2, name: 'Closed Door', idea: 'Break the only gate and everything behind it goes dark.', hint: 'Blocked traffic attacks the firewall. SYN Floods break it five times faster.', layout: closedDoor,
-    opening: { army: { ping: 7 }, text: '7 Ping Floods into Border Router 2, one squad a second.' } },
+    opening: { stars: 3, army: { ping: 7 }, text: '7 Ping Floods into Border Router 2, one squad a second.' } },
   { key: 'knock', num: 5, core: 2, name: 'Knock First', idea: 'Open the gate, then send the crowd.', hint: 'SYN first, wait a few seconds, then the Pings.', layout: knockFirst,
-    opening: { army: { ping: 7 }, text: '7 Ping Floods, alternating the west and north borders, one squad every 2 seconds.' } },
+    opening: { stars: 3, army: { syn: 1, ping: 6 }, text: 'Send 1 SYN Flood into the west Border Router 2. Right after, send the 6 Pings alternating the west and north borders, one every 3 seconds.',
+      tip: 'For 3★: the SYN Flood first, then the Pings alternating west and north at least 2.5 seconds apart (3 s is safe; one every 2 seconds or faster is hit and miss). How long you wait after the SYN doesn’t matter.' } },
   { key: 'hidden', num: 6, core: 2, name: 'Hidden Rules', idea: 'Rules are hidden until you trace them.', hint: 'Use your Traceroute (T) before you commit.', layout: hiddenRules,
-    opening: { army: { ping: 7 }, text: '7 Ping Floods, alternating the west and east borders, one squad every 4 seconds.' } },
+    opening: { stars: 3, army: { ping: 7 }, text: '7 Ping Floods, alternating the west and east borders, one squad every 5 seconds.',
+      tip: 'For 3★: alternate the west and east borders at least 4.5 seconds apart (5 s is safe; one every 4 seconds or faster is hit and miss).' } },
   { key: 'star', num: 7, core: 3, name: 'Star', idea: 'A cable with no backup is a weak point.', hint: 'Pings only chip at the NOC. Amplifiers cut the cables with no backup.', layout: preset('star'),
-    opening: { army: { ping: 6, syn: 3, amp: 2 }, text: 'Send the 3 SYN Floods and 2 Amplifiers into the west Border Router 2 at once. Once the Amplifiers are out, wait 5 seconds, then send the 6 Pings into the north Border Router 4, one a second.' } },
+    opening: { stars: 2, army: { ping: 6, syn: 3, amp: 2 }, text: 'Send the 3 SYN Floods and 2 Amplifiers into the west Border Router 2 at once (they are single units that don’t load a cable, so at once is safe). Once the Amplifiers are out, wait 5 seconds, then send the 6 Pings into the north Border Router 4, one a second (no slower than one every 1.5 seconds: slower squads arrive one by one and the Rate Limiter grinds them down).' } },
   { key: 'ring', num: 8, core: 3, name: 'Ring', idea: 'Redundancy shrugs off a cut cable.', hint: 'Cutting won’t work here. Pick the border with the clearest path.', layout: preset('ring'),
-    opening: { army: { ping: 8, syn: 3 }, text: 'Send the 3 SYN Floods into the east Border Router 3 at once, and the 8 Pings into the north Border Router 4, one a second.' } },
+    opening: { stars: 2, army: { ping: 8, syn: 3 }, text: 'Send the 3 SYN Floods into the east Border Router 3 at once (they are single units that don’t load a cable, so at once is safe), then the 8 Pings into the north Border Router 4, one a second (no slower than one every 1.5 seconds: slower squads arrive one by one and the Rate Limiter grinds them down).' } },
   { key: 'maze', num: 9, core: 3, name: 'Maze', idea: 'Link costs drag your traffic past the sensors.', hint: 'Compare the preview from every border.', layout: preset('maze'),
-    opening: { army: { ping: 6, amp: 4 }, text: 'Pings first: send the 6 Pings alternating the west Border Router 2 and the north Border Router 4, one every 2 seconds. Once the last one is out, send the 4 Amplifiers into the west Border Router 2 at once.' } },
+    opening: { stars: 2, army: { ping: 6, amp: 4 }, text: 'Pings first: send the 6 Pings alternating the west Border Router 2 and the north Border Router 4, one every 2 seconds. Once the last one is out, send the 4 Amplifiers into the west Border Router 2 at once.' } },
   { key: 'bump', num: 10, core: 4, name: 'Speed Bump', idea: 'A Rate Limiter slows and grinds whatever passes it.', hint: 'Go around the aura, or go big through it.', layout: speedBump,
-    opening: { army: { ping: 12 }, text: '12 Ping Floods, alternating the north and east borders, one squad a second.' } },
+    opening: { stars: 3, army: { ping: 12 }, text: '12 Ping Floods, alternating the north and east borders, one squad a second.' } },
   { key: 'ecmp', num: 11, core: 4, name: 'ECMP Split', idea: 'Equal-cost paths split a swarm in two.', hint: 'Half your swarm goes each way. Plan for both halves.', layout: preset('ecmp'),
-    opening: { army: { ping: 10, syn: 3 }, text: 'Send the 3 SYN Floods into the west Border Router 2 at once, and the 10 Pings into the north Border Router 4, one a second.' } },
-  { key: 'fronts', num: 12, core: 4, name: 'Two Fronts', idea: 'Split your army so no defense sees all of it.', hint: 'Send half through each border at the same time.', layout: twoFronts,
-    opening: { army: { ping: 12 }, text: '12 Ping Floods, alternating the west and east borders, one squad a second.' } },
+    opening: { stars: 2, army: { ping: 10, syn: 3 }, text: 'Send the 3 SYN Floods into the west Border Router 2 at once (they are single units that don’t load a cable, so at once is safe), then the 10 Pings into the north Border Router 4, one a second (no slower than one every 1.5 seconds: slower squads arrive one by one and the Rate Limiter grinds them down).' } },
+  { key: 'fronts', num: 12, core: 4, name: 'Two Fronts', idea: 'Split your army so no defense sees all of it.', hint: 'Keep both borders busy: alternate them, one squad a second.', layout: twoFronts,
+    opening: { stars: 3, army: { ping: 12 }, text: '12 Ping Floods, alternating the west and east borders, one squad a second.' } },
   { key: 'fortress', num: 13, core: 5, name: 'Fortress', idea: 'Fail-closed gates cut off what’s behind them.', hint: 'Breaking a gate can do the work for you.', layout: preset('fortress'),
-    opening: { army: { ping: 12, syn: 3 }, text: 'Send the 3 SYN Floods into the east Border Router 3 at once, then the 12 Pings alternating west and east, one every 2 seconds.' } },
+    opening: { stars: 2, army: { ping: 13, syn: 2 }, text: 'Send the 2 SYN Floods into the east Border Router 3, then the 13 Pings alternating the west Border Router 2 and the north Border Router 4, one a second.' } },
   { key: 'failopen', num: 14, core: 5, name: 'Fail Open', idea: 'Overload a fail-open gate and walk through.', hint: 'One gate lets the swarm through when swamped.', layout: failOpen,
-    opening: { army: { ping: 14 }, text: '14 Ping Floods, alternating the north and east borders, one squad a second.' } },
+    opening: { stars: 3, army: { ping: 14 }, text: '14 Ping Floods, alternating the north and east borders, one squad a second.' } },
   { key: 'backbone', num: 15, core: 5, name: 'Backbone', idea: 'Everything at once.', hint: 'Scout every border. Spend your Traceroute well.', layout: backbone,
-    opening: { army: { ping: 10, amp: 4 }, text: 'Send the 4 Amplifiers into the west Border Router 2 at once, then the 10 Pings alternating west and east, one a second.' } },
+    opening: { stars: 2, army: { ping: 10, amp: 4 }, text: 'Send the 4 Amplifiers into the west Border Router 2 at once, then the 10 Pings alternating west and east, one a second.' } },
 ];

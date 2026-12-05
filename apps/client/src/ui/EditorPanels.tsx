@@ -5,6 +5,7 @@ import { useModal } from './modal';
 import { BAL, KIND_NAME, PROFILE_NAME, blankLayout, game } from '../game';
 import { CORES } from '../progress';
 import { PROFILE_COLOR } from '../renderer';
+import { nodeName, previewTarget } from '../raidToasts';
 import { downloadJson, loadReplays, pickJsonFile, type ReplayFile } from '../storage';
 
 const CLASS_LABEL: Record<AttackClass, string> = { volumetric: 'Volumetric', protocol: 'Protocol', application: 'Application', intrusion: 'Intrusion' };
@@ -175,11 +176,11 @@ export function EditorRight({ onAttack }: { onAttack: () => void }) {
       {game.pendingSell !== null && game.node(game.pendingSell) && <SellConfirm id={game.pendingSell} />}
       {ed.preview && (
         <section>
-          <h3>Route Preview from border {ed.preview.border}</h3>
+          <h3>Route Preview from {nodeName(ed.layout, ed.preview.border)}</h3>
           {ed.preview.paths.map((p) => (
             <div key={p.profile} className="legend">
               <i style={{ background: hex(PROFILE_COLOR[p.profile]) }} />
-              {PROFILE_NAME[p.profile]} → {p.targetNodes.length ? `building ${p.targetNodes.join(', ')}` : p.targetLinks.length ? `cable ${p.targetLinks.join(', ')}` : 'nothing'}
+              {PROFILE_NAME[p.profile]} → {previewTarget(ed.layout, p)}
             </div>
           ))}
           <p className="muted small">Attackers follow <b>your</b> costs. Change a cable’s cost to drag them past your defenses.</p>

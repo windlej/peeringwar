@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAMPAIGN, createRaid, m0Balance, step, type Input, type Layout, type PreviewPath } from '@peeringwar/sim';
 import {
-  OverlapDetector, ToastGate, cableName, clumpTicks, isEntryCable, jamText, mergeToast, nodeName, previewLine, previewTarget,
+  OverlapDetector, ToastGate, cableFromTo, cableLabel, cableName, clumpTicks, isEntryCable, jamText, mergeToast, nodeName, previewLine, previewTarget,
   squadPassTicks,
 } from '../src/raidToasts';
 
@@ -132,5 +132,18 @@ describe('entry-cable jam detection (B5, decision 2)', () => {
   it('words the entry cable jam per the design decision', () => {
     expect(jamText(layout, 100)).toBe('Entry cable jammed: wait for it to clear.');
     expect(jamText(layout, 101)).toBe('NOC–Router 3 cable jammed: wait for it to clear.');
+  });
+});
+
+describe('cableLabel', () => {
+  it('names the Border Router end first, with an arrow', () => {
+    expect(cableLabel(layout, 100)).toBe('Border Router 2 → Router 3');
+    expect(cableLabel(layout, 101)).toBe('NOC → Router 3');
+    expect(cableFromTo(layout, 100)).toBe('the cable from Border Router 2 to Router 3');
+    expect(cableLabel(layout, 999)).toBe('a cable');
+  });
+  it('puts the border first even when it is the b end', () => {
+    const l: Layout = { ...layout, links: [{ id: 7, a: 3, b: 2, tier: 'copper', cost: 10 }] };
+    expect(cableLabel(l, 7)).toBe('Border Router 2 → Router 3');
   });
 });

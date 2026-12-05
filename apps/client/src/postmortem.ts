@@ -5,13 +5,13 @@ import {
   step,
   type Input,
   type Layout,
-  type NodeKind,
   type PayloadKind,
   type RaidResult,
   type RaidSetup,
   type SimEvent,
 } from '@peeringwar/sim';
-import { OverlapDetector, type Overlap } from './raidToasts';
+import { borderIds, listNames, predictFlood } from './predict';
+import { OverlapDetector, nodeName, type Overlap } from './raidToasts';
 
 /** A sim event, stamped with the tick it happened on. */
 export interface RaidEvent {
@@ -19,16 +19,9 @@ export interface RaidEvent {
   e: SimEvent;
 }
 
-const KIND: Record<NodeKind, string> = {
-  noc: 'NOC', border: 'Border Router', router: 'Router', firewall: 'Firewall', ids: 'IDS Sensor',
-  ratelimiter: 'Rate Limiter', hub: 'Customer Hub', vault: 'Credit Vault', dns: 'DNS Server',
-};
-const PAY_NOUN: Record<PayloadKind, string> = { ping: 'pings', syn: 'SYN floods', amp: 'amplifiers' };
+const PAY_NOUN: Record<PayloadKind, string> = { ping: 'Pings', syn: 'SYN Floods', amp: 'Amplifiers' };
 
-function nodeName(layout: Layout, id: number): string {
-  const n = layout.nodes.find((x) => x.id === id);
-  return n ? `${KIND[n.kind]} ${n.id}` : `building ${id}`;
-}
+/** Canonical names (raidToasts.nodeName): "NOC", "Router 10"; cables read "the cable from A to B". */
 function cableName(layout: Layout, id: number): string {
   const l = layout.links.find((x) => x.id === id);
   return l ? `the cable from ${nodeName(layout, l.a)} to ${nodeName(layout, l.b)}` : `cable ${id}`;
@@ -44,6 +37,52 @@ export function raidEvents(setup: RaidSetup, inputs: Input[]): RaidEvent[] {
     for (const e of s.events) out.push({ tick: s.tick, e });
   }
   return out;
+}
+
+/** One building going dark, for the result's full timeline. */
+export interface DarkEntry {
+  tick: number;
+  node: number;
+  /** 'destroyed' (health 0), 'cut off' (10 s without a path to a Border Router), or 'no DNS' (a Customer Hub with no DNS Server online). */
+  how: 'destroyed' | 'cut off' | 'no DNS';
+  /** Went dark by being cut off first, then destroyed later. */
+  laterDestroyed: boolean;
+}
+
+/**
+ * Every building that went dark, in the order it happened: destroyed and cut-off alike (the
+ * "Cut off and went dark" list used to show breaches only, so a destroyed building never appeared).
+ * Re-runs the raid deterministically; one entry per building, at the moment it first went dark.
+ */
+export function darkTimeline(setup: RaidSetup, inputs: Input[]): DarkEntry[] {
+  const s = createRaid(setup, m0Balance);
+  const w = s.world;
+  const byTick = indexInputs(inputs);
+  const out = new Map<number, DarkEntry>();
+  const dnsOnline = () => w.kind.some((k, i) => k === 'dns' && s.nodes[i].alive && s.nodes[i].reachable);
+  const routedReachableNeighbour = (i: number) =>
+    w.links.some((L, l) => s.links[l].routingUp && (L.a === i || L.b === i) && s.nodes[L.a === i ? L.b : L.a].alive && s.nodes[L.a === i ? L.b : L.a].reachable);
+  while (!s.ended) {
+    step(s, byTick.get(s.tick) ?? []);
+    for (const e of s.events) {
+      if (e.t === 'nodeDestroyed') {
+        const had = out.get(e.node);
+        if (had) had.laterDestroyed = had.how !== 'destroyed';
+        else out.set(e.node, { tick: s.tick, node: e.node, how: 'destroyed', laterDestroyed: false });
+      } else if (e.t === 'breach' && !out.has(e.node)) {
+        const i = w.idx.get(e.node)!;
+        const dns = w.kind[i] === 'hub' && w.hasDns && !dnsOnline() && routedReachableNeighbour(i);
+        out.set(e.node, { tick: s.tick, node: e.node, how: dns ? 'no DNS' : 'cut off', laterDestroyed: false });
+      }
+    }
+  }
+  return [...out.values()].sort((a, b) => a.tick - b.tick || a.node - b.node);
+}
+
+/** "0:12 · Customer Hub 40 — destroyed", "0:31 · Customer Hub 41 — cut off (no DNS)". */
+export function darkEntryText(layout: Layout, d: DarkEntry): string {
+  const how = d.how === 'destroyed' ? 'destroyed' : d.how === 'no DNS' ? 'cut off (no DNS Server online)' : 'cut off 10 s';
+  return `${fmtTicks(d.tick)} · ${nodeName(layout, d.node)} — ${how}${d.laterDestroyed ? ', later destroyed' : ''}`;
 }
 
 /**
@@ -67,21 +106,21 @@ export function ampCutLinks(setup: RaidSetup, inputs: Input[]): number[] {
 /** The Attackers-table cell for a payload: its damage, or for Amplifiers what they cut. */
 export function attackerEffect(kind: PayloadKind, damageDealt: number, ampCuts: number): string {
   if (kind === 'amp' && damageDealt === 0) return ampCuts === 0 ? 'cut no cables' : `cut ${ampCuts} cable${ampCuts === 1 ? '' : 's'}`;
-  return `${fmtDamage(damageDealt)} dmg`;
+  return `${fmtDamage(damageDealt)} damage`;
 }
 
 // ------------------------------------------------------------ stars
 
-/** The three star conditions, in slot order: slot 1 is half dark, 2 the NOC, 3 everything. */
+/** The three star conditions, in slot order: slot 1 is a 50% (weighted) outage, 2 the NOC, 3 everything. */
 export interface StarSet {
   sev3: boolean;
   sev2: boolean;
   sev1: boolean;
 }
 export const STAR_SLOTS = [
-  { key: 'sev3', label: 'half dark' },
-  { key: 'sev2', label: 'NOC dark' },
-  { key: 'sev1', label: 'all dark' },
+  { key: 'sev3', label: '50% outage', hint: 'Star 1: outage 50% or more. Outage is weighted: the NOC and Border Routers count for more than small buildings' },
+  { key: 'sev2', label: 'NOC dark', hint: 'Star 2: the NOC dark, cut off or destroyed' },
+  { key: 'sev1', label: 'all dark', hint: 'Star 3: everything dark (100% outage)' },
 ] as const;
 
 /** Which slots are lit. Each slot shows its own condition, never "the first n". */
@@ -106,11 +145,30 @@ export interface PostmortemOpts {
   defenses?: RaidResult['perDefense'];
   stars?: StarSet;
   outageBp?: number;
+  /** Border Router ids still standing (alive) when the raid ended: what "all dark" still needs destroyed. */
+  standingBorders?: number[];
+  /**
+   * Standing Border Routers whose every neighbour is destroyed (raidControls `noWayIn` in the final
+   * state). A Ping squad sent straight into one attacks the door itself, so "all dark" is still reachable.
+   */
+  deadEndBorders?: number[];
+  /** The star count this network's known opening reaches (campaign `opening.stars`). */
+  openingStars?: 2 | 3;
+  /**
+   * True when the top defense (by kills) stops Pings sent in through every Border Router, so
+   * "come in from another border" would be false advice (measured with predict.ts `predictFlood`).
+   */
+  topDefenseOnEveryDoor?: boolean;
 }
 
 export interface Postmortem {
   /** Up to three plain sentences: what broke, any entry-cable jam, the top defense. */
   cause: string[];
+  /**
+   * Just the key event (the first one or two sentences of `cause`): one moment picked from the
+   * log, labelled "Key event" on the result so it never reads as the whole story.
+   */
+  key: string[];
   /** One "Try next: …" sentence, or null when there is nothing useful to suggest. */
   tryNext: string | null;
 }
@@ -123,11 +181,18 @@ const fmtTicks = (ticks: number) => {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 };
 
-/** 1364400 → "1.4M", 12000 → "12k". */
+/**
+ * Sim health/damage units per displayed point. Building cards show health in these points (the
+ * NOC has 4,000 at level 1, a Ping 60), so every damage figure uses the same scale.
+ */
+export const HEALTH_UNIT = 1000;
+
+/** Raw sim damage in display points: 1364400 → "1,364", 12000 → "12", 600 → "0.6". */
 export function fmtDamage(n: number): string {
-  if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)}M`;
-  if (n >= 1e3) return `${Math.round(n / 1e3)}k`;
-  return String(Math.round(n));
+  const v = n / HEALTH_UNIT;
+  if (v <= 0) return '0';
+  if (v < 10) return String(Math.round(v * 10) / 10);
+  return Math.round(v).toLocaleString('en-US');
 }
 
 function isEntry(layout: Layout, linkId: number): number | null {
@@ -198,17 +263,18 @@ export function postmortem(events: RaidEvent[], layout: Layout, opts: Postmortem
   if (cause?.kind === 'broken') {
     lines.push(`${nodeName(layout, cause.node)} was destroyed.`);
     if (cutOff > 0) {
-      lines.push(`${cutOff} building${cutOff === 1 ? '' : 's'} behind it ${cutOff === 1 ? 'was' : 'were'} cut off and went dark.`);
+      lines.push(`After that, ${cutOff} building${cutOff === 1 ? ' was' : 's were'} cut off and went dark.`);
     }
   } else if (cause) {
     lines.push(`${them ? 'The attack' : 'Your swarm'} flooded ${cableName(layout, cause.link)}.`);
     if (cutOff > 0) {
-      lines.push(`${cutOff} building${cutOff === 1 ? '' : 's'} behind it ${cutOff === 1 ? 'was' : 'were'} cut off for ${secs} seconds and went dark.`);
+      lines.push(`After that, ${cutOff} building${cutOff === 1 ? ' was' : 's were'} cut off for ${secs} seconds and went dark.`);
     }
   } else if (breaches.length > 0) {
     lines.push(`${breaches.length} building${breaches.length === 1 ? '' : 's'} ${breaches.length === 1 ? 'was' : 'were'} cut off for ${secs} seconds and went dark.`);
   }
 
+  const key = [...lines];
   if (overlap) {
     lines.push(
       `${them ? 'Their' : 'Your'} squads overlapped on the entry cable at ${nodeName(layout, overlap.border)} and jammed it (${fmtTicks(overlap.tick)}).`,
@@ -218,7 +284,7 @@ export function postmortem(events: RaidEvent[], layout: Layout, opts: Postmortem
   const top = topDefense(events, layout, opts.defenses);
   if (top) lines.push(top.text);
 
-  return { cause: lines.slice(0, 3), tryNext: tryNext() };
+  return { cause: lines.slice(0, 3), key, tryNext: tryNext() };
 
   function tryNext(): string | null {
     const st = opts.stars;
@@ -231,13 +297,43 @@ export function postmortem(events: RaidEvent[], layout: Layout, opts: Postmortem
       return null;
     }
     if (st && st.sev3 && st.sev2 && st.sev1) return null;
-    if (overlap) return 'Try next: after each squad, wait for the entry cable to clear before sending the next one there, or alternate borders.';
-    if (top && top.share >= 0.5) return `Try next: ${top.name} stopped most of your army. Come in from another border, or take it out first.`;
+    // Only "all dark" missing and a standing door has nothing behind it: that door is the way to 3★,
+    // ahead of any defense or pacing advice. A Ping squad sent into it attacks the door itself.
+    if (st && st.sev3 && st.sev2) {
+      const left = opts.standingBorders ?? [];
+      const dead = left.filter((id) => opts.deadEndBorders?.includes(id));
+      if (dead.length > 0) {
+        const names = listNames(left.map((id) => nodeName(layout, id)));
+        const deadNames = listNames(dead.map((id) => nodeName(layout, id)));
+        const where = dead.length === left.length
+          ? `${names} ${left.length === 1 ? 'is' : 'are'} still standing with nothing left behind ${left.length === 1 ? 'it' : 'them'}.`
+          : `${names} are still standing, with nothing left behind ${deadNames}.`;
+        const send = dead.length === 1
+          ? `Keep a Ping squad back and send it straight into ${deadNames}: it attacks the door itself.`
+          : `Keep a Ping squad back for each of ${deadNames} and send it straight into that Border Router: it attacks the door itself.`;
+        return `Try next: everything dark needs every Border Router destroyed, and ${where} ${send}`;
+      }
+    }
+    // Only Ping squads load (and so jam) a cable; SYN Floods and Amplifiers never do.
+    if (overlap) return 'Try next: after each Ping squad, wait for the entry cable to clear before sending the next one there, or alternate borders.';
+    if (top && top.share >= 0.5) {
+      return opts.topDefenseOnEveryDoor
+        ? `Try next: ${top.name} stopped most of your army, and every door passes it. Send Ping squads about a second apart so they arrive as one wave, or take it out first.`
+        : `Try next: ${top.name} stopped most of your army. Come in from another border, or take it out first.`;
+    }
     if (st && !st.sev2) return 'Try next: the NOC going dark earns a star on its own. Lead with the border closest to it.';
     if (st && !st.sev3 && opts.outageBp !== undefined) {
-      return `Try next: half the network dark earns a star; you reached ${(opts.outageBp / 100).toFixed(0)}%. Cut a cable that feeds several buildings.`;
+      return `Try next: a 50% outage earns a star; you reached ${(opts.outageBp / 100).toFixed(0)}%. Outage is weighted, so the NOC and Border Routers count most. Cut a cable that feeds several buildings.`;
     }
-    if (st && !st.sev1) return 'Try next: everything dark is the last star. Keep squads coming until the very end.';
+    if (st && !st.sev1) {
+      const cap = opts.openingStars === 2 ? ' The known opening for this network tops out at 2★.' : '';
+      const left = opts.standingBorders ?? [];
+      if (left.length > 0) {
+        const names = listNames(left.map((id) => nodeName(layout, id)));
+        return `Try next: everything dark needs every Border Router destroyed, and ${names} ${left.length === 1 ? 'is' : 'are'} still standing. Squads go for Border Routers last.${cap}`;
+      }
+      return `Try next: everything dark is the last star. Keep squads coming until the very end.${cap}`;
+    }
     return null;
   }
 }
@@ -248,7 +344,116 @@ export function rootCause(events: RaidEvent[], layout: Layout, opts: PostmortemO
 }
 
 /**
- * "Rate Limiter 32 stopped 42 of 50 pings (1.4M damage)." for the defense with the most kills
+ * The defense the result's "top defense" line names: most kills, then most damage, then lowest id
+ * (the same order `postmortem` uses), or null when no defense killed or hurt anything.
+ */
+export function topDefenseNode(defenses: RaidResult['perDefense']): number | null {
+  const top = defenses
+    .filter((d) => d.kills > 0 || d.damageDealt > 0)
+    .sort((a, b) => b.kills - a.kills || b.damageDealt - a.damageDealt || a.node - b.node)[0];
+  return top ? top.node : null;
+}
+
+/**
+ * Does the top defense stop Pings from every door? Runs the Scout's prediction (`predictFlood`:
+ * `pingSquads` Ping squads, one a second) into each Border Router and checks the top defense kills
+ * in all of them. When true, "come in from another border" is false advice.
+ */
+export function topDefenseOnEveryDoor(layout: Layout, defenses: RaidResult['perDefense'], pingSquads: number): boolean {
+  const top = topDefenseNode(defenses);
+  const doors = borderIds(layout);
+  if (top === null || doors.length === 0) return false;
+  const squads = Math.max(1, pingSquads);
+  return doors.every((b) => predictFlood(layout, b, { payload: 'ping', squads, gap: 10 }).defenseKills.some((d) => d.node === top));
+}
+
+// ------------------------------------------------------------ losses
+
+/** How one payload's units were lost: kills by each defense, plus drops (the building ahead fell under it). */
+export interface PayloadLosses {
+  kind: PayloadKind;
+  /** All units of this payload that died (equals the result's `perPayload.lost`). */
+  lost: number;
+  /** Kills by defense node id, most first (then lowest id). */
+  byDefense: { node: number; n: number }[];
+  /** Units dropped because the building they were heading into was destroyed under them. */
+  drop: number;
+}
+
+/** Per payload (only payloads that lost units), from the recorded `unitDied` events. */
+export function lossBreakdown(events: RaidEvent[]): PayloadLosses[] {
+  const kindOf = new Map<number, PayloadKind>();
+  const rows = new Map<PayloadKind, { lost: number; by: Map<number, number>; drop: number }>();
+  for (const { e } of events) {
+    if (e.t === 'spawn') kindOf.set(e.unit, e.kind);
+    else if (e.t === 'unitDied') {
+      const kind = kindOf.get(e.unit);
+      if (!kind) continue;
+      const r = rows.get(kind) ?? { lost: 0, by: new Map<number, number>(), drop: 0 };
+      r.lost++;
+      if (e.by === 'drop') r.drop++;
+      else r.by.set(e.by, (r.by.get(e.by) ?? 0) + 1);
+      rows.set(kind, r);
+    }
+  }
+  const order: PayloadKind[] = ['ping', 'syn', 'amp'];
+  return order.filter((k) => rows.has(k)).map((kind) => {
+    const r = rows.get(kind)!;
+    const byDefense = [...r.by.entries()].map(([node, n]) => ({ node, n })).sort((a, b) => b.n - a.n || a.node - b.node);
+    return { kind, lost: r.lost, byDefense, drop: r.drop };
+  });
+}
+
+/** Units still alive at the end, holding at a Border Router they could never leave: per payload, per door. */
+export interface Stranded {
+  kind: PayloadKind;
+  border: number;
+  n: number;
+}
+
+/**
+ * Units alive when the raid ended that sat holding at a Border Router (every building behind that
+ * door was destroyed, so they had no next hop). Re-runs the raid deterministically.
+ */
+export function strandedAtDoor(setup: RaidSetup, inputs: Input[]): Stranded[] {
+  const s = createRaid(setup, m0Balance);
+  const byTick = indexInputs(inputs);
+  while (!s.ended) step(s, byTick.get(s.tick) ?? []);
+  const w = s.world;
+  const count = new Map<string, Stranded>();
+  for (const u of s.units) {
+    if (u.hp <= 0 || u.mode !== 'holding' || u.pos.at !== 'node' || w.kind[u.pos.node] !== 'border') continue;
+    const border = w.ids[u.pos.node];
+    const key = `${u.kind}|${border}`;
+    const row = count.get(key) ?? { kind: u.kind, border, n: 0 };
+    row.n++;
+    count.set(key, row);
+  }
+  return [...count.values()].sort((a, b) => a.kind.localeCompare(b.kind) || a.border - b.border);
+}
+
+/**
+ * The one-line loss breakdown under the Attackers table, all payloads together:
+ * "Lost: 15 to Rate Limiter 32 · 10 to IDS Sensor 31 · 5 dropped when the building ahead fell",
+ * then any stranded Amplifiers: "· 4 Amplifiers never left Border Router 2 (no way in)". Null when there is nothing to say.
+ */
+export function lossLine(layout: Layout, losses: PayloadLosses[], stranded: Stranded[] = []): string | null {
+  const by = new Map<number, number>();
+  let drop = 0;
+  for (const p of losses) {
+    drop += p.drop;
+    for (const d of p.byDefense) by.set(d.node, (by.get(d.node) ?? 0) + d.n);
+  }
+  const parts = [...by.entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]).map(([node, n]) => `${n} to ${nodeName(layout, node)}`);
+  if (drop > 0) parts.push(`${drop} dropped when the building ahead fell`);
+  const amps = stranded.filter((x) => x.kind === 'amp' && x.n > 0).map((x) => `${x.n} Amplifier${x.n === 1 ? '' : 's'} never left ${nodeName(layout, x.border)} (no way in)`);
+  if (!parts.length && !amps.length) return null;
+  const lost = parts.length ? `Lost: ${parts.join(' · ')}` : '';
+  return [lost, ...amps].filter(Boolean).join(' · ');
+}
+
+/**
+ * "Rate Limiter 32 stopped 42 of 50 Pings (1,364 damage)." for the defense with the most kills
  * (then damage). Uses the result's per-defense stats when given, so it matches the table.
  */
 function topDefense(

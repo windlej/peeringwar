@@ -1,0 +1,50 @@
+/* Combat legibility (CombatPanel.tsx): star checklist in the HUD top row; map key and at-risk list
+   in the .hud-side column (owned by RaidHud). Night ground, amber stars, cold light for attack state. */
+
+/* ── Star checklist: inline pills, ~12px ── */
+.cbt-stars { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: 12px; white-space: nowrap; }
+.cbt-stars li { padding: 3px 9px; border-radius: var(--r-pill); border: 1px solid var(--hairline); color: var(--ink-3); }
+.cbt-stars li em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.cbt-stars li b { font-weight: 600; color: var(--empty-mark); }
+.cbt-stars li.on { border-color: transparent; background: var(--amber); color: #040404; font-weight: 600; }
+.cbt-stars li.on b { color: #040404; }
+@media (max-width: 900px) { .cbt-stars { flex-wrap: wrap; justify-content: center; white-space: normal; } }
+
+/* Why the 50% star isn't earned yet: sits just under the HUD's top row. */
+.cbt-gap { position: absolute; top: 100%; left: 50%; transform: translate(-50%, 6px); width: max-content; max-width: min(520px, calc(100vw - 32px)); margin: 0; padding: 5px 12px; border-radius: var(--r-pill); background: rgba(14, 26, 45, .92); border: 1px solid var(--hairline); color: var(--ink-2); font-size: 12px; white-space: normal; text-align: center; }
+@media (max-width: 900px) { .cbt-gap { position: static; transform: none; flex-basis: 100%; border-radius: 10px; } }
+
+/* ── Map key ── */
+.cbt-legend { font-size: 12px; color: var(--ink-2); }
+.cbt-legend summary { cursor: pointer; font-weight: 600; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.cbt-legend ul { margin: 8px 0 0; padding: 0; list-style: none; display: grid; gap: 7px; line-height: 1.35; }
+.cbt-legend li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; }
+.cbt-sw { display: inline-block; width: 18px; height: 18px; margin-top: 1px; border-radius: 50%; }
+.cbt-sw-clock { border: 2px solid rgba(168, 220, 255, .25); border-top-color: var(--ice); border-right-color: var(--ice); }
+.cbt-sw-jam { height: 4px; margin-top: 7px; border-radius: 2px; background: var(--ice); box-shadow: 0 0 6px var(--ice); }
+.cbt-sw-down { height: 0; margin-top: 8px; border-radius: 0; border-top: 2px dashed var(--ice); opacity: .7; }
+.cbt-sw-dark { width: 12px; height: 12px; margin: 3px; background: #16233a; border: 1px solid #3a4a66; }
+.cbt-sw-scout { height: 0; margin-top: 8px; border-radius: 0; border-top: 2px dotted var(--ice); }
+.cbt-sw-route { width: 14px; height: 14px; margin: 2px; border: 1.5px solid var(--amber); background: #0e1a2d; }
+.cbt-sw-aura { background: radial-gradient(circle, rgba(255, 190, 90, .16) 55%, rgba(255, 190, 90, .05) 70%); border: 1px solid rgba(255, 190, 90, .45); }
+.cbt-sw-lock { border: 1px solid var(--empty-mark); border-radius: 4px; }
+
+/* ── At risk ── */
+.cbt-risk { font-size: 13px; }
+.cbt-risk h2 { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.cbt-risk ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; font-variant-numeric: tabular-nums; }
+.cbt-risk li { color: var(--ink-2); line-height: 1.35; }
+.cbt-risk li b { font-weight: 600; color: var(--ink); }
+.cbt-risk li.cbt-cut { color: var(--ice); }
+.cbt-risk li.cbt-jam { color: var(--ice); }
+.cbt-risk li.cbt-dark { color: var(--empty-mark); }
+.cbt-risk li.cbt-dark b { color: var(--ink-3); }
+/* Stopping your squads: defenses with kills, most first. */
+.cbt-stoppers { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--hairline); }
+.cbt-stoppers h3 { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-3); }
+.cbt-stoppers li { color: var(--amber); }
+.cbt-stoppers li b { color: var(--ink); }
+.cbt-note { color: var(--ink-3); font-size: 12px; }
+.cbt-quiet { margin: 0; color: var(--ink-3); font-size: 12px; }
+/* Each panel is its own card in the .hud-side column (normal block flow; the column scrolls). */
+.cbt-legend, .cbt-risk { background: rgba(14, 26, 45, .92); border: 1px solid var(--hairline); border-radius: var(--r-surface); padding: 10px 14px; }

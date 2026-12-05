@@ -308,8 +308,8 @@ export async function autoPlayRaid(page, { maxMs = 60000, speed = 4, shift = fal
   const st = await readState(page);
   if (!st.raid) throw new Error('No active raid');
   if (st.raid.phase === 'scout') {
-    const startNow = page.getByRole('button', { name: /Start now/ }).first();
-    if (await startNow.isVisible().catch(() => false)) await startNow.click();
+    const beginAttack = page.getByRole('button', { name: /Begin attack/ }).first();
+    if (await beginAttack.isVisible().catch(() => false)) await beginAttack.click();
     else await page.evaluate(() => { window.__pw.game.beginAttack(); window.__pw.game.changed(); });
   }
   await page.waitForTimeout(150);

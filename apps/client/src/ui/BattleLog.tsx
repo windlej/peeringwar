@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { BATTLE_KIND_NAME, battleStars, battleTimeline, clearBattles, loadBattles, tendencies, type BattleRecord, type BattleRole, type Tendencies } from '../battles';
+import type { PayloadKind } from '@peeringwar/sim';
+import { BATTLE_KIND_NAME, battleNodeName, battleStars, battleTimeline, clearBattles, loadBattles, tendencies, type BattleRecord, type BattleRole, type Tendencies } from '../battles';
 import { game } from '../game';
 import { fmtDamage } from '../postmortem';
+import { squadsLabel } from '../progressCopy';
 import { Stars } from './raidShared';
 
 type Filter = 'all' | BattleRole;
@@ -84,7 +86,7 @@ function TendencyCard({ title, t, empty, attacker }: { title: string; t: Tendenc
           <div className="tags">{t.topTags.map((x) => <span key={x.tag} className="tag">{x.tag} <em>×{x.n}</em></span>)}</div>
           <ul className="reads">
             {t.topFront && <li>{attacker ? 'You' : 'They'} lead from the <b>{t.topFront.dir}</b> border {t.topFront.pct}% of the time</li>}
-            {t.firstDarkKind && <li>First to go dark, most often: <b>{BATTLE_KIND_NAME[t.firstDarkKind.kind]}</b> ({t.firstDarkKind.n}×)</li>}
+            {t.firstDarkKind && <li>First to go dark, most often: <b>{BATTLE_KIND_NAME[t.firstDarkKind.kind]}</b> (in {t.firstDarkKind.n} battle{t.firstDarkKind.n === 1 ? '' : 's'})</li>}
             {t.topDefenseKind && <li>{attacker ? 'What kills your units' : 'Your best defender'}: <b>{BATTLE_KIND_NAME[t.topDefenseKind.kind]}</b> ({t.topDefenseKind.kills} kills)</li>}
           </ul>
           <p className="advice">{advice(t, !!attacker, game.core.payloads)}</p>
@@ -138,14 +140,14 @@ function BattleRow({ b, open, onToggle }: { b: BattleRecord; open: boolean; onTo
 
 function BattleDetail({ b }: { b: BattleRecord }) {
   const timeline = useMemo(() => battleTimeline(b), [b]);
-  const mix = Object.entries(b.style.mix).map(([k, n]) => `${n} ${k === 'ping' ? 'Ping' : k === 'syn' ? 'SYN' : 'Amp'}`).join(' · ');
+  const mix = (Object.entries(b.style.mix) as [PayloadKind, number][]).map(([k, n]) => squadsLabel(k, n)).join(' · ');
   return (
     <div className="battle-detail">
       <div className="facts">
-        <div><span>Sent</span><b>{b.style.squads} squad{b.style.squads === 1 ? '' : 's'}</b><small>{mix || 'none'}{b.style.reserve ? ` · ${b.style.reserve} unsent` : ''}</small></div>
+        <div><span>Sent</span><b>{b.style.squads} squad{b.style.squads === 1 ? '' : 's'}</b><small>{mix || 'none'}{b.style.reserve ? ` · ${b.style.reserve} squad${b.style.reserve === 1 ? '' : 's'} unsent` : ''}</small></div>
         <div><span>First move</span><b>{b.style.firstDeployTick === null ? '—' : fmt(b.style.firstDeployTick)}</b><small>{b.style.fronts.length ? `via ${b.style.fronts.join(', ')}` : ''}</small></div>
-        <div><span>First dark</span><b>{b.firstDark ? fmt(b.firstDark.tick) : 'Nothing'}</b><small>{b.firstDark ? `${BATTLE_KIND_NAME[b.firstDark.kind]} ${b.firstDark.id}` : ''}</small></div>
-        <div><span>Best defense</span><b>{b.topDefense ? `${b.topDefense.kills} kills` : 'None'}</b><small>{b.topDefense ? `${BATTLE_KIND_NAME[b.topDefense.kind]} ${b.topDefense.id}${b.topDefense.damage ? ` · ${fmtDamage(b.topDefense.damage)} dmg` : ''}` : ''}</small></div>
+        <div><span>First dark</span><b>{b.firstDark ? fmt(b.firstDark.tick) : 'Nothing'}</b><small>{b.firstDark ? battleNodeName(b.firstDark.kind, b.firstDark.id) : ''}</small></div>
+        <div><span>Best defense</span><b>{b.topDefense ? `${b.topDefense.kills} kills` : 'None'}</b><small>{b.topDefense ? `${battleNodeName(b.topDefense.kind, b.topDefense.id)}${b.topDefense.damage ? ` · ${fmtDamage(b.topDefense.damage)} damage` : ''}` : ''}</small></div>
       </div>
       <ol className="timeline">
         {timeline.map((e, i) => (

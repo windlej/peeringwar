@@ -1,0 +1,8 @@
+/* Home first-run clarity (agent E). Tokens come from style.css. */
+.home-explain { list-style: none; padding: 0; margin: 14px 0 0; max-width: 34ch; display: grid; gap: 4px; }
+.home-explain li { font-size: 13px; line-height: 1.4; color: var(--ink-3); }
+.home-core abbr { text-decoration: none; cursor: help; }
+.home-go .home-why .eyebrow { display: inline; margin-right: 6px; }
+.home-go .row .link.quiet { white-space: nowrap; }
+.home-go .row .link.quiet kbd { margin-left: 4px; font-size: 11px; }
+.home-go .row .link.quiet + .btn { margin-left: 8px; }

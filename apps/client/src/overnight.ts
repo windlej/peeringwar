@@ -1,6 +1,12 @@
 import { SIM_VERSION, m0Balance, runToEnd, validateLayout, type Input, type Layout, type PayloadKind, type ValidationIssue } from '@peeringwar/sim';
 import { coreDef, type CoreLevel, type OvernightRaid } from './progress';
-import { cableName } from './raidToasts';
+import { nodeName } from './raidToasts';
+
+/** "the cable from Border Router 2 to Router 10", the canonical cable name (clarity pass decision 3). */
+function cableFromTo(layout: Layout, id: number): string {
+  const l = layout.links.find((x) => x.id === id);
+  return l ? `the cable from ${nodeName(layout, l.a)} to ${nodeName(layout, l.b)}` : 'a cable';
+}
 import type { ReplayFile } from './storage';
 
 /**
@@ -167,7 +173,7 @@ export function fixTarget(
         (ends.some((e) => breached.has(e)) ? 4 : 0) +
         (ends.some((e) => kindOf(e) === 'hub' || kindOf(e) === 'noc') ? 2 : 0);
       const message = i.code === 'spof'
-        ? `Weak cable: the ${cableName(layout, id)} has no backup, so one Amplifier cuts everything behind it. Add a second path around it.`
+        ? `Weak cable: ${cableFromTo(layout, id)} has no backup, so one Amplifier cuts everything behind it. Add a second path around it.`
         : i.message;
       if (!best || score > best.score) best = { score, t: { type: 'link', id, message } };
     }

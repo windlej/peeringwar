@@ -69,7 +69,39 @@ A brute-force solver tried every army mix, border, delay and pacing (about 80,00
 - **Two Doors makes the door choice structural.** The left border reaches the NOC; the right one only reaches a sensor-guarded customer edge, so all-right tops out at 0★ while a paced all-left raid gets 2★. Splitting two squads each way reaches 3★. The right-hand sensor sits on an expensive spur, which keeps units from targeting it first, so it fires (3–6 kills) on every raid. Both single-door results are flat for gaps of 1.5–5 s between squads; only the 3★ split remains timing-sensitive.
 - **Blocked Pings kill single gates.** A firewall has 600k HP, and Pings deal 50% damage to it. A blocked swarm destroys a lone gate in about 2 seconds, and if that gate is the only path in, everything behind it breaches. So Closed Door teaches "break the only gate" rather than "rules stop Pings". Making rules matter more is a balance question for the playtest (STATUS D20).
 - **Best reachable stars:** Core 1: 3/3/3 · Core 2: 3/3/3 · Core 3: 2/2/2 · Core 4: 3/2/3 · Core 5: 2/3/2. Star requirements are set below these (5/6/4/5) so a good player doesn't need perfect play.
-- `packages/sim/test/campaign.test.ts` pins one winning plan per network. If a sim or balance change makes a network harder than its chapter assumes, that test fails.
+- `packages/sim/test/campaign.test.ts` pins one winning plan per network. If a sim or balance change makes a network harder than its chapter assumes, that test fails. It also checks that each network's `opening.army` equals its pinned army and that `opening.stars` equals the plan's star count.
+- **Why the 2★ networks stop at 2★.** "Everything dark" needs every Border Router destroyed (a standing border is never cut off). Squads go for Border Routers last, and on Star, Ring, Maze, ECMP Split, Fortress and Backbone the unused door is unreachable once its neighbours fall, so the survivors at the 2★ plateau are standing Border Routers (weight 6 each). The player is told: the army builder labels the opening "Known opening (reaches 2★)", the live star panel and the result's "Try next" name the Border Routers still standing, and the result adds "The known opening for this network tops out at 2★." Changing this (e.g. counting a Border Router with no alive neighbour as dark) is deferred as a rules decision.
+
+#### Known openings, played by a human
+Every network has a **known opening** (`opening` in `campaign.ts`): the pinned army, a timing a human can follow, and `stars` (2 or 3), the star count both the pinned plan and the text reliably reach. The army builder opens with it on every Map network, whatever army the player used last. `packages/sim/test/openings.test.ts` replays each text literally with human jitter (first click 1–3 s after the attack starts, "at once" bursts 0.2–0.8 s apart, "one a second" ±0.5 s) and requires ≥ 90% of 100 runs to reach `stars` (Star ≥ 80%). Measured share of 100 replays reaching the stated stars (seed 1, `m0-sim-2`):
+
+| # | Network | Stars | Reaches them |
+|---|---|---|---|
+| 1 | Porch Light | 3 | 95% |
+| 2 | Two Doors | 3 | 100% |
+| 3 | Night Watch | 3 | 100% |
+| 4 | Closed Door | 3 | 100% |
+| 5 | Knock First | 3 | 100% (was 73%) |
+| 6 | Hidden Rules | 3 | 100% (was 59%) |
+| 7 | Star | 2 | 97% |
+| 8 | Ring | 2 | 100% |
+| 9 | Maze | 2 | 100% |
+| 10 | Speed Bump | 3 | 100% |
+| 11 | ECMP Split | 2 | 100% |
+| 12 | Two Fronts | 3 | 100% |
+| 13 | Fortress | 2 | was 45%; rewritten, see below |
+| 14 | Fail Open | 3 | 100% |
+| 15 | Backbone | 2 | 100% |
+
+Rewrites after the Levels 3–15 playtest (`openings.test.ts` keeps checks showing why the old timings failed):
+- **Knock First** was 73% 3★ and its army had no SYN Flood although the hint said "SYN first". Now 1 SYN Flood into the west border, then the 6 Pings alternating west and north **one every 3 seconds** (100%). The wait after the SYN doesn't matter; Ping spacing of 2 s or less is hit and miss.
+- **Hidden Rules** was 59% 3★ at one squad every 4 seconds. Now alternating west and east **one every 5 seconds** (100%).
+- **Fortress** was 45% 2★ (55% 0★): bimodal, and sensitive to how long the player waits after the SYN burst. Its text is rewritten separately to pin that wait; its replay test enforces the same ≥ 90% bar (or a documented lower threshold if no text reaches it, in which case the layout/balance question is deferred).
+- **Star, Ring, ECMP Split** now say why "at once" is safe (SYN Floods and Amplifiers are single units that don't load a cable; only Ping squads do) and give the Ping pacing limit: one a second, no slower than one every 1.5 seconds. A Rate Limiter is the top killer from every door there (Rate Limiter 32 on ECMP Split), and at ≥ 2 s between Pings the squads arrive one by one and it grinds them down (2★ → 0★).
+- **Two Fronts**: the hint now agrees with the opening (alternate the borders, one squad a second). Both that and pairs reach 3★; only the copy disagreed.
+
+#### End of raid: no "exhausted" while a clock is running (`m0-sim-2`)
+The raid used to end `exhausted` as soon as the army was spent and no unit was alive, even with buildings cut off and counting down (the HUD showed "cut off · 9s" clocks that never resolved). Now `exhausted` also requires that no alive weighted building is cut off and not yet dark, and no cable has a pending routing change; otherwise the raid runs on until everything is dark (`total`) or time runs out. `SIM_VERSION` went to `m0-sim-2` because old replays could end at a different tick. Pinned campaign plans can only gain outage from this. Ending a raid by hand (surrender) is still scored normally and pays its stars; the confirm says what is kept and warns about buildings still on their clock, which don't count.
 
 ## 4. Home and Overnight (async groundwork)
 

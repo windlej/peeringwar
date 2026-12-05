@@ -95,7 +95,7 @@ describe('fixTarget (B8)', () => {
     expect(t.type).toBe('link');
     expect(t.message).toMatch(/Weak cable/);
     expect(t.message).not.toMatch(/\d{3}/); // named by its endpoints, not the internal id (F-verify-combat-04)
-    expect(t.message).toMatch(/the .+–.+ cable has no backup/);
+    expect(t.message).toMatch(/the cable from .+ to .+ has no backup/);
     // Link 105 feeds DNS 60; if the DNS fell, point there.
     const spofs = issues.find((i) => i.code === 'spof')!.links!;
     const dnsLink = home.links.find((l) => (l.a === 60 || l.b === 60) && spofs.includes(l.id));

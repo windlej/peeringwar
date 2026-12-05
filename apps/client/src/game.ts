@@ -37,6 +37,7 @@ import {
 } from './progress';
 import { loadLayouts, saveLayouts, saveReplay, type ReplayFile } from './storage';
 import { OverlapDetector, PAYLOAD_PROFILE, RAID_MARKER, ToastGate, cableName, jamText, mergeToast, nodeName } from './raidToasts';
+import { ATTACK_TOAST, UNIT_NAME, defenseMilestone, defenseToastText, noWayInText, tracerouteText, wouldHold } from './raidControls';
 
 export const BAL = m0Balance;
 export const TILE = 20; // pixels per tile at zoom 1
@@ -124,8 +125,12 @@ export interface RaidSession {
   shots: { from: number; unit: number; until: number }[];
   traceroute: { used: boolean; armed: boolean; profile: TargetProfile; revealed: Set<number>; path: PreviewPath | null; border: number | null };
   preview: { border: number; paths: PreviewPath[] } | null;
-  /** Which "this counts as a loss" confirm is open, and whether the raid was paused before it. */
+  /** Which End-raid / Back confirm is open, and whether the raid was paused before it. */
   confirm: { why: 'back' | 'end'; wasPaused: boolean } | null;
+  /** Payload kind of each unit on the board (from spawn events), so a death can be named. */
+  unitKind: Map<number, PayloadKind>;
+  /** Kills per defense and payload kind ("32:ping"), for the defense milestone toasts. */
+  defKills: Map<string, number>;
   /** Entry-cable overlap ("jam") detection: the same rule the postmortem uses. */
   jam: OverlapDetector;
   gate: ToastGate;
@@ -727,6 +732,8 @@ export class Game {
       traceroute: { used: false, armed: false, profile: 'any', revealed: new Set(), path: null, border: null },
       preview: null,
       confirm: null,
+      unitKind: new Map(),
+      defKills: new Map(),
       jam: new OverlapDetector(setup.layout, BAL),
       gate: new ToastGate(),
       result: null,
@@ -744,7 +751,7 @@ export class Game {
     r.preview = null;
     r.traceroute.armed = false;
     if (!r.replay) this.markRaid(true);
-    this.toast('Go: click a Border Router to send a squad', 'info');
+    this.toast(ATTACK_TOAST, 'info');
   }
   /** Persist (or clear) the "a live attack is running" marker, so a reload can say it was abandoned. */
   private markRaid(on: boolean) {
@@ -811,6 +818,12 @@ export class Game {
       this.toast(`No ${PAYLOAD_NAME[r.payload]} left`, 'bad');
       return;
     }
+    // Dead-end door and this payload finds no target from it (Amplifiers): it would hold there forever.
+    // Pings and SYN Floods sent there attack the door itself, so they go.
+    if (wouldHold(r.sim, border, r.payload)) {
+      if (this.refusalGate(`nowayin${border}`, performance.now())) this.toast(noWayInText(r.setup.layout, r.sim, border, r.payload), 'bad');
+      return;
+    }
     for (let i = 0; i < n; i++) r.inputs.push({ tick: r.sim.tick, kind: 'deploy', payload: r.payload, border });
     this.changed();
   }
@@ -824,7 +837,7 @@ export class Game {
     r.confirm = null;
     this.changed();
   }
-  /** Open the "counts as a loss" confirm for Back / End raid, pausing while it is up. */
+  /** Open the End-raid / Back confirm (result is kept and scored), pausing while it is up. */
   askConfirm(why: 'back' | 'end') {
     const r = this.raid;
     if (!r || r.replay || r.phase !== 'attack' || r.confirm) return;
@@ -861,7 +874,7 @@ export class Game {
     const fws = new Set(path.firewalls);
     for (const t of path.targetNodes) if (r.sim.world.kind[r.sim.world.idx.get(t)!] === 'firewall') fws.add(t);
     for (const f of fws) r.traceroute.revealed.add(f);
-    this.toast(`Traceroute revealed ${fws.size} firewall${fws.size === 1 ? '' : 's'} on the ${PROFILE_NAME[r.traceroute.profile]} path`, 'info');
+    this.toast(tracerouteText(r.setup.layout, r.traceroute.profile, fws), 'info');
   }
   raidPreview(border: number) {
     const r = this.raid!;
@@ -934,6 +947,20 @@ export class Game {
       const jam = r.jam.push(s.tick, e);
       if (jam) this.raidToast(r, `jam${jam.link}`, jamText(layout, jam.link), 'bad', now);
       switch (e.t) {
+        case 'spawn':
+          r.unitKind.set(e.unit, e.kind);
+          break;
+        case 'unitDied': {
+          const kind = r.unitKind.get(e.unit);
+          r.unitKind.delete(e.unit);
+          if (e.by === 'drop' || !kind) break;
+          const key = `${e.by}:${kind}`;
+          const prev = r.defKills.get(key) ?? 0;
+          r.defKills.set(key, prev + 1);
+          const m = defenseMilestone(prev, prev + 1);
+          if (m !== null) this.raidToast(r, `def${e.by}`, defenseToastText(layout, e.by, m, UNIT_NAME[kind][m === 1 ? 0 : 1]), 'info', now);
+          break;
+        }
         case 'shot':
           r.shots.push({ from: s.world.idx.get(e.from)!, unit: e.unit, until: now + 120 });
           break;
@@ -957,7 +984,7 @@ export class Game {
           r.traceroute.revealed.add(e.node);
           break;
         case 'star':
-          this.toast(e.which === 'sev1' ? '★ Everything dark' : e.which === 'sev2' ? '★ The NOC went dark' : '★ Half the network dark', 'star');
+          this.toast(e.which === 'sev1' ? '★ Everything dark' : e.which === 'sev2' ? '★ The NOC went dark' : '★ 50% outage reached', 'star');
           break;
         case 'end':
           this.toast(`Raid over (${e.reason})`, 'info');

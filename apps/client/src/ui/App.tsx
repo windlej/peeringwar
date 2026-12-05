@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { type Layout, type PayloadKind, type ValidationIssue, validateLayout } from '@peeringwar/sim';
 import { BAL, game, type RaidCtx } from '../game';
-import { totalStars } from '../progress';
 import { Stage } from '../renderer';
 import { ArmyBuilder } from './ArmyBuilder';
 import { EditorLeft, EditorRight } from './EditorPanels';
 import { Home } from './Home';
 import { Landing } from './Landing';
 import { MapScreen } from './MapScreen';
-import { RaidHud, Toasts } from './RaidHud';
+import { RaidHud, Toasts, focusFirstBorder } from './RaidHud';
+import { TopBarChips } from './TopBarChips';
 import { Reveal } from './Reveal';
 import { Help } from './Help';
 import { BattleLog } from './BattleLog';
@@ -83,7 +83,7 @@ function GameShell() {
         {s === 'editor' && <EditorLeft />}
         <div className="stage" ref={host} />
         {s === 'editor' && <EditorRight onAttack={() => setAttack({ kind: 'range' })} />}
-        {s === 'home' && <Home onAttack={(ctx) => setAttack(ctx)} />}
+        {s === 'home' && <Home onAttack={(ctx) => setAttack(ctx)} onHelp={() => setHelp(true)} />}
         {s === 'map' && <MapScreen onAttack={(ctx) => setAttack(ctx)} />}
         {s === 'log' && <BattleLog />}
         {s === 'raid' && game.raid && <RaidHud />}
@@ -112,44 +112,17 @@ function currentBoardLabel(): string {
 
 function TopBar({ onHelp }: { onHelp: () => void }) {
   const s = game.screen;
-  const p = game.profile;
   const title = s === 'editor' ? (game.sandbox ? `Sandbox · ${game.ed.name}` : 'Editing your network') : s === 'map' ? 'The Map' : s === 'log' ? 'Battle log' : null;
   return (
     <header className="topbar">
       <button className="mark" onClick={() => game.go('landing')} aria-label="Peering War: back to the front page"><i />Peering War</button>
       {title && <span className="crumb">{title}</span>}
       <div className="spacer" />
-      {!game.sandbox && s !== 'raid' && (
-        <>
-          <span className="chip" title="Credits: spend on Core upgrades and building levels">₵ {p.credits.toLocaleString()} <small>credits</small></span>
-          <span className="chip" title="Best stars across the Map"><b className="star">★</b> {totalStars(p)} <small>stars</small></span>
-        </>
-      )}
-      {s === 'home' && !game.sandbox && <RevenueChip />}
+      {/* Credits, lifetime stars and the home revenue chip; TopBarChips decides which show on this screen. */}
+      <TopBarChips />
       {s === 'editor' && !game.sandbox && <button className="btn primary sm" onClick={() => game.go('home')}>Done</button>}
       <button className="round" onClick={onHelp} aria-label="Help and controls">?</button>
     </header>
-  );
-}
-
-/** Uptime revenue waiting to be collected. It ticks up while you watch. */
-function RevenueChip() {
-  const [, tick] = useState(0);
-  useEffect(() => {
-    const t = setInterval(() => { game.accrueRevenue(); tick((x) => x + 1); }, 5000);
-    return () => clearInterval(t);
-  }, []);
-  const pending = Math.floor(game.profile.revenue.pending);
-  const cap = game.storage;
-  const rate = game.incomeRate;
-  const full = pending >= cap;
-  return (
-    <button className={`chip revenue ${full ? 'full' : ''}`} disabled={pending <= 0} onClick={() => game.collectRevenue()}
-      title={rate > 0 ? `Uptime revenue: +₵${rate}/h from your buildings. Storage holds ₵${cap}; Credit Vaults hold more.` : 'No revenue while your network has problems. Fix them in the editor.'}>
-      <i className="rev-bar" aria-hidden="true"><i style={{ width: `${Math.min(100, (100 * game.profile.revenue.pending) / cap)}%` }} /></i>
-      {pending > 0 ? <>Collect ₵{pending}</> : rate > 0 ? <>+₵{rate}/h</> : <>No revenue</>}
-      <small>{full ? 'full' : `of ${cap}`}</small>
-    </button>
   );
 }
 
@@ -228,7 +201,10 @@ function raidKey(e: KeyboardEvent) {
     if (r.phase === 'attack') r.paused = !r.paused;
   } else if (e.key === 'f' || e.key === 'F') r.speed = r.speed === 1 ? 2 : r.speed === 2 ? 4 : 1;
   else if ((e.key === 't' || e.key === 'T') && game.features.traceroute) return game.toggleTraceroute();
-  else if (e.key === 'Enter' && r.phase === 'scout') game.beginAttack();
+  else if (e.key === 'Enter' && r.phase === 'scout') {
+    game.beginAttack();
+    focusFirstBorder();
+  }
   else if (e.key === 'Escape') {
     if (r.traceroute.armed) r.traceroute.armed = false;
     else if (r.phase === 'ended') return game.exitRaid();

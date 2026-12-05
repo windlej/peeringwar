@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { CAMPAIGN, SIM_VERSION, m0Balance, type Input, type Layout, type SimEvent } from '@peeringwar/sim';
-import { ampCutLinks, attackerEffect, entryOverlap, fmtDamage, postmortem, raidEvents, rootCause, starSlots, starsLabel, type RaidEvent } from '../src/postmortem';
+import { CAMPAIGN, SIM_VERSION, createRaid, indexInputs, m0Balance, raidResult, step, type Input, type Layout, type SimEvent } from '@peeringwar/sim';
+import { starProgress } from '../src/combatView';
+import { noWayIn } from '../src/raidControls';
+import {
+  ampCutLinks, attackerEffect, entryOverlap, fmtDamage, lossBreakdown, lossLine, postmortem, raidEvents, rootCause, starSlots, starsLabel,
+  strandedAtDoor, topDefenseNode, topDefenseOnEveryDoor, type RaidEvent,
+} from '../src/postmortem';
 
 const layout: Layout = {
   schema: 1,
@@ -35,27 +40,33 @@ describe('root cause', () => {
 
     expect(text).toEqual([
       'Your swarm flooded the cable from Border Router 2 to Router 10.',
-      '1 building behind it was cut off for 10 seconds and went dark.',
+      'After that, 1 building was cut off for 10 seconds and went dark.',
     ]);
     expect(text.join(' ')).not.toContain('Cable 100');
   });
 
-  it('blames a destroyed building for the cut-off behind it', () => {
+  it('blames a destroyed building, and counts what went dark after it without claiming it was "behind it"', () => {
     expect(rootCause([
       ev(10, { t: 'nodeDestroyed', node: 10 }),
       ev(20, { t: 'breach', node: 40 }),
       ev(21, { t: 'breach', node: 41 }),
     ], layout)).toEqual([
       'Router 10 was destroyed.',
-      '2 buildings behind it were cut off and went dark.',
+      'After that, 2 buildings were cut off and went dark.',
     ]);
+  });
+
+  it('calls the NOC "NOC", matching the live toasts (not "NOC 1")', () => {
+    const text = rootCause([ev(10, { t: 'nodeDestroyed', node: 1 })], layout).join(' ');
+    expect(text).toContain('NOC was destroyed.');
+    expect(text).not.toContain('NOC 1');
   });
 
   it('reports what an IDS stopped', () => {
     const events: RaidEvent[] = [];
     for (let unit = 1; unit <= 20; unit++) events.push(ev(0, { t: 'spawn', unit, kind: 'ping', border: 2 }));
     for (let unit = 1; unit <= 7; unit++) events.push(ev(10 + unit, { t: 'unitDied', unit, by: 31 }));
-    expect(rootCause(events, layout)).toEqual(['IDS Sensor 31 stopped 7 of 20 pings.']);
+    expect(rootCause(events, layout)).toEqual(['IDS Sensor 31 stopped 7 of 20 Pings.']);
   });
 
   it('does not claim an outage when a flooded cable recovered', () => {
@@ -123,7 +134,7 @@ describe('root cause', () => {
         { node: 32, kind: 'ratelimiter', kills: 42, damageDealt: 1364400 },
       ],
     });
-    expect(pm.cause).toContain('Rate Limiter 32 stopped 42 of 50 pings (1.4M damage).');
+    expect(pm.cause).toContain('Rate Limiter 32 stopped 42 of 50 Pings (1,364 damage).');
     expect(pm.tryNext).toBe('Try next: Rate Limiter 32 stopped most of your army. Come in from another border, or take it out first.');
   });
 
@@ -204,7 +215,7 @@ describe('Amplifier effect in the Attackers table (F-verify-combat-03)', () => {
     expect(attackerEffect('amp', 0, 1)).toBe('cut 1 cable');
     expect(attackerEffect('amp', 0, 3)).toBe('cut 3 cables');
     expect(attackerEffect('amp', 0, 0)).toBe('cut no cables');
-    expect(attackerEffect('ping', 1364400, 0)).toBe('1.4M dmg');
+    expect(attackerEffect('ping', 1364400, 0)).toBe('1,364 damage');
   });
 });
 
@@ -216,8 +227,172 @@ describe('star slots', () => {
   });
 
   it('formats damage compactly', () => {
-    expect(fmtDamage(1364400)).toBe('1.4M');
-    expect(fmtDamage(12000)).toBe('12k');
-    expect(fmtDamage(40000000)).toBe('40M');
+    // Same points as building cards: the NOC has 4,000 health, a Ping 60.
+    expect(fmtDamage(1364400)).toBe('1,364');
+    expect(fmtDamage(12000)).toBe('12');
+    expect(fmtDamage(40000000)).toBe('40,000');
+    expect(fmtDamage(600)).toBe('0.6');
+    expect(fmtDamage(0)).toBe('0');
+  });
+});
+
+// ------------------------------------------------------------ T4: truthful "Try next", loss breakdown, stranded Amplifiers
+
+describe('result screen: Try next, losses, stranded Amplifiers (T4)', () => {
+  const dep = (tick: number, payload: 'ping' | 'syn' | 'amp', border: number): Input => ({ tick, kind: 'deploy', payload, border });
+  const net0 = (key: string) => CAMPAIGN.find((c) => c.key === key)!;
+  /** Play a campaign network to the end: final sim state, result and events. */
+  const play = (key: string, army: Partial<Record<'ping' | 'syn' | 'amp', number>>, inputs: Input[]) => {
+    const net = CAMPAIGN.find((c) => c.key === key)!;
+    const setup = { simVersion: SIM_VERSION, balanceVersion: m0Balance.version, layout: net.layout, army, seed: 1 };
+    const s = createRaid(setup, m0Balance);
+    const byTick = indexInputs(inputs);
+    while (!s.ended) step(s, byTick.get(s.tick) ?? []);
+    return { net, setup, s, res: raidResult(s), events: raidEvents(setup, inputs) };
+  };
+
+  it('names the standing Border Router when only "all dark" is missing (Maze, Border Router 3 standing)', () => {
+    // Amplifiers at once into the east door, Pings one a second into the north door: 2★, BR 2 and 3 stand.
+    const { net, s, res, events } = play('maze', { ping: 6, amp: 4 }, [
+      ...[0, 0, 0, 0].map((t) => dep(t, 'amp', 3)), ...[0, 1, 2, 3, 4, 5].map((i) => dep(i * 10, 'ping', 4)),
+    ]);
+    const standing = starProgress(s).all.standing;
+    expect(standing).toContain(3);
+    expect(res.stars.sev1).toBe(false);
+    expect(res.stars.sev2 && res.stars.sev3).toBe(true);
+    const pm = postmortem(events, net.layout, {
+      defenses: res.perDefense, stars: res.stars, outageBp: res.outageBp, standingBorders: standing, openingStars: net.opening!.stars,
+    });
+    expect(pm.tryNext).toContain('Border Router 3');
+    expect(pm.tryNext).toMatch(/^Try next: everything dark needs every Border Router destroyed, and .* still standing\. Squads go for Border Routers last\./);
+    expect(pm.tryNext).toContain('The known opening for this network tops out at 2★.');
+    expect(pm.tryNext).not.toMatch(/Keep squads coming/);
+  });
+
+  it('F2: Fortress opening (2★) points a held-back Ping squad at the dead-end Border Router 3, with no 2★ cap', () => {
+    // The campaign opening: 2 SYN Floods into the east Border Router 3, then 13 Pings alternating west 2 and north 4, one a second.
+    const { net, s, res, events } = play('fortress', net0('fortress').opening!.army, [
+      dep(0, 'syn', 3), dep(0, 'syn', 3), ...Array.from({ length: 13 }, (_, i) => dep(i * 10, 'ping', i % 2 ? 4 : 2)),
+    ]);
+    expect(res.stars.sev1).toBe(false);
+    expect(res.stars.sev2 && res.stars.sev3).toBe(true);
+    const standing = starProgress(s).all.standing;
+    expect(standing).toEqual([3]);
+    const deadEndBorders = standing.filter((b) => noWayIn(s, b));
+    expect(deadEndBorders).toEqual([3]);
+    const pm = postmortem(events, net.layout, {
+      defenses: res.perDefense, stars: res.stars, outageBp: res.outageBp, standingBorders: standing, deadEndBorders, openingStars: net.opening!.stars,
+    });
+    expect(pm.tryNext).toBe('Try next: everything dark needs every Border Router destroyed, and Border Router 3 is still standing with nothing left behind it. Keep a Ping squad back and send it straight into Border Router 3: it attacks the door itself.');
+    expect(pm.tryNext).not.toMatch(/tops out at 2★/);
+  });
+
+  it('F2: ECMP Split opening (2★) names both dead-end Border Routers', () => {
+    // The campaign opening: 3 SYN Floods into the west Border Router 2 at once, then 10 Pings into the north Border Router 4, one a second.
+    const { net, s, res, events } = play('ecmp', net0('ecmp').opening!.army, [
+      dep(0, 'syn', 2), dep(0, 'syn', 2), dep(0, 'syn', 2), ...Array.from({ length: 10 }, (_, i) => dep(i * 10, 'ping', 4)),
+    ]);
+    expect(res.stars.count).toBe(2);
+    const standing = starProgress(s).all.standing;
+    const deadEndBorders = standing.filter((b) => noWayIn(s, b));
+    expect(deadEndBorders).toEqual([2, 3]);
+    const pm = postmortem(events, net.layout, {
+      defenses: res.perDefense, stars: res.stars, outageBp: res.outageBp, standingBorders: standing, deadEndBorders, openingStars: net.opening!.stars,
+    });
+    expect(pm.tryNext).toContain('Border Router 2 and Border Router 3 are still standing with nothing left behind them.');
+    expect(pm.tryNext).toContain('send it straight into');
+    expect(pm.tryNext).not.toMatch(/tops out at 2★/);
+  });
+
+  it('F2: names only the dead-end door when another standing door still has a way in', () => {
+    const twoDoors: Layout = { ...layout, nodes: [...layout.nodes, { id: 3, kind: 'border', level: 1, x: 0, y: 0 }] };
+    const pm = postmortem([], twoDoors, { stars: { sev3: true, sev2: true, sev1: false }, standingBorders: [2, 3], deadEndBorders: [3], openingStars: 2 });
+    expect(pm.tryNext).toBe('Try next: everything dark needs every Border Router destroyed, and Border Router 2 and Border Router 3 are still standing, with nothing left behind Border Router 3. Keep a Ping squad back and send it straight into Border Router 3: it attacks the door itself.');
+  });
+
+  it('words one standing Border Router, and says nothing about a cap on a 3★ network', () => {
+    const pm = postmortem([], layout, { stars: { sev3: true, sev2: true, sev1: false }, standingBorders: [2], openingStars: 3 });
+    expect(pm.tryNext).toBe('Try next: everything dark needs every Border Router destroyed, and Border Router 2 is still standing. Squads go for Border Routers last.');
+  });
+
+  it('keeps the old all-dark advice when no Border Router stands', () => {
+    expect(postmortem([], layout, { stars: { sev3: true, sev2: true, sev1: false }, standingBorders: [] }).tryNext)
+      .toBe('Try next: everything dark is the last star. Keep squads coming until the very end.');
+  });
+
+  it('on ECMP Split, Rate Limiter 32 stops most of the army from every door: never "another border"', () => {
+    const net = CAMPAIGN.find((c) => c.key === 'ecmp')!;
+    // Pings 2.5 s apart into the north door: they arrive one by one and the Rate Limiter grinds them down.
+    const { res, events } = play('ecmp', { ping: 8 }, Array.from({ length: 8 }, (_, i) => dep(i * 25, 'ping', 4)));
+    expect(topDefenseNode(res.perDefense)).toBe(32);
+    const every = topDefenseOnEveryDoor(net.layout, res.perDefense, 8);
+    expect(every).toBe(true);
+    const pm = postmortem(events, net.layout, {
+      defenses: res.perDefense, stars: res.stars, outageBp: res.outageBp, topDefenseOnEveryDoor: every,
+      standingBorders: [], openingStars: net.opening!.stars,
+    });
+    expect(pm.tryNext).toBe('Try next: Rate Limiter 32 stopped most of your army, and every door passes it. Send Ping squads about a second apart so they arrive as one wave, or take it out first.');
+    expect(pm.tryNext).not.toMatch(/another border/);
+  });
+
+  it('keeps "Come in from another border" only when some door avoids the top defense', () => {
+    const events: RaidEvent[] = [];
+    for (let unit = 1; unit <= 10; unit++) events.push(ev(Math.floor((unit - 1) / 5) * 40, { t: 'spawn', unit, kind: 'ping', border: 2 }));
+    for (let unit = 1; unit <= 8; unit++) events.push(ev(20, { t: 'unitDied', unit, by: 32 }));
+    const defenses = [{ node: 32, kind: 'ratelimiter' as const, kills: 8, damageDealt: 500000 }];
+    expect(postmortem(events, rlLayout, { stars: none, defenses, topDefenseOnEveryDoor: false }).tryNext).toMatch(/Come in from another border/);
+    expect(postmortem(events, rlLayout, { stars: none, defenses, topDefenseOnEveryDoor: true }).tryNext).not.toMatch(/another border/);
+  });
+
+  it('overlap advice is about Ping squads (only Pings jam a cable)', () => {
+    const events = [...squad(0, 1), ev(0, { t: 'linkSaturated', link: 100 }), ...squad(2, 6), ev(30, { t: 'linkCleared', link: 100 })];
+    expect(postmortem(events, layout, { stars: none }).tryNext).toBe(
+      'Try next: after each Ping squad, wait for the entry cable to clear before sending the next one there, or alternate borders.',
+    );
+  });
+
+  it('lossBreakdown totals equal the result\'s per-payload losses', () => {
+    for (const run of [
+      play('ecmp', { ping: 8 }, Array.from({ length: 8 }, (_, i) => dep(i * 25, 'ping', 4))),
+      play('star', { ping: 6, syn: 3, amp: 2 }, [dep(15, 'syn', 2), dep(19, 'syn', 2), dep(24, 'syn', 2), dep(29, 'amp', 2), dep(33, 'amp', 2),
+        ...[0, 1, 2, 3, 4, 5].map((i) => dep(83 + i * 10, 'ping', 4))]),
+      play('fronts', { ping: 12 }, Array.from({ length: 12 }, (_, i) => dep(i * 10, 'ping', i % 2 ? 3 : 2))),
+    ]) {
+      const rows = lossBreakdown(run.events);
+      for (const p of run.res.perPayload) {
+        const row = rows.find((r) => r.kind === p.kind);
+        expect(row?.lost ?? 0).toBe(p.lost);
+        if (row) expect(row.byDefense.reduce((a, d) => a + d.n, 0) + row.drop).toBe(row.lost);
+      }
+      // Per-defense kills match the result's table.
+      for (const d of run.res.perDefense) {
+        const n = rows.reduce((a, r) => a + (r.byDefense.find((x) => x.node === d.node)?.n ?? 0), 0);
+        expect(n).toBe(d.kills);
+      }
+    }
+  });
+
+  it('words the loss line: defenses most first, then drops', () => {
+    const rows = lossBreakdown([
+      ...Array.from({ length: 30 }, (_, i) => ev(0, { t: 'spawn', unit: i + 1, kind: 'ping', border: 2 })),
+      ...Array.from({ length: 15 }, (_, i) => ev(5, { t: 'unitDied', unit: i + 1, by: 32 })),
+      ...Array.from({ length: 10 }, (_, i) => ev(5, { t: 'unitDied', unit: i + 16, by: 31 })),
+      ...Array.from({ length: 5 }, (_, i) => ev(5, { t: 'unitDied', unit: i + 26, by: 'drop' })),
+    ]);
+    expect(rows).toEqual([{ kind: 'ping', lost: 30, byDefense: [{ node: 32, n: 15 }, { node: 31, n: 10 }], drop: 5 }]);
+    expect(lossLine(rlLayout, rows)).toBe('Lost: 15 to Rate Limiter 32 · 10 to IDS Sensor 31 · 5 dropped when the building ahead fell');
+    expect(lossLine(rlLayout, [])).toBeNull();
+  });
+
+  it('Two Fronts: Amplifiers sent after both firewalls fell are stranded at their doors', () => {
+    // 4 Pings alternating destroy Firewall 20 and 21 (by 0:09); the Amplifiers go in at 0:10.
+    const inputs = [...[0, 1, 2, 3].map((i) => dep(i * 10, 'ping', i % 2 ? 3 : 2)), dep(100, 'amp', 2), dep(100, 'amp', 2), dep(100, 'amp', 3), dep(100, 'amp', 3)];
+    const { net, setup, events } = play('fronts', { ping: 4, amp: 4 }, inputs);
+    expect(events.filter(({ e }) => e.t === 'nodeDestroyed' && (e.node === 20 || e.node === 21)).every(({ tick }) => tick < 100)).toBe(true);
+    const stranded = strandedAtDoor(setup, inputs);
+    expect(stranded.filter((x) => x.kind === 'amp').reduce((a, x) => a + x.n, 0)).toBe(4);
+    expect(stranded).toEqual([{ kind: 'amp', border: 2, n: 2 }, { kind: 'amp', border: 3, n: 2 }]);
+    expect(ampCutLinks(setup, inputs)).toEqual([]);
+    expect(lossLine(net.layout, lossBreakdown(events), stranded)).toMatch(/2 Amplifiers never left Border Router 2 \(no way in\) · 2 Amplifiers never left Border Router 3 \(no way in\)$/);
   });
 });

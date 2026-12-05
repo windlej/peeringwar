@@ -436,7 +436,7 @@ The critical path is 1 → 2 → 3 → 4 → 5 → 6 → 7 → (8, 9, 10) → 11
 | Routing (§7.2) | All-pairs Dijkstra on each change | **Lazy per-source rows**. Next hops use the **destination's** row (costs and the transit rule are symmetric, so dist(o→d) = row(d)[o]) | Perf. Golden hashes are identical to the eager version |
 | SPOF (§7.5) | Brute force O(E·(V+E)) | **Tarjan bridges** with a virtual super-source wired to all borders, plus single/multi-homed stubs. Brute force is kept as a test oracle (320 random failure patterns) | Perf |
 | Army budget | Client-side | Also **enforced in `createRaid`** (throws over budget) | The server will need it anyway |
-| `exhausted` end | — | Ends the raid immediately when the army is spent and all units are dead. Breach clocks stop | Simple. Favors the defender |
+| `exhausted` end | — | Ends when the army is spent, all units are dead and no building is still on its cut-off clock: no alive weighted building is cut off and not yet breached, and no cable has a routing change pending (including one a building destroyed that same tick will cause). Until then the raid keeps running (and can still end `total` or `time`). `SIM_VERSION` `m0-sim-2` | First built as "ends immediately, breach clocks stop" (favored the defender). The HUD shows "cut off · 9s" countdowns, so stopping them was a lie, and waiting is always the right play, so the sim should not cut the wait short when the player has no squads left |
 | Editor hotkeys | Mouse wheel edits link cost | Wheel = zoom. **`[` / `]`** edit cost (Shift ×10). `0`/Home re-fits the view | Wheel zoom is expected on desktop |
 | Firewall throughput | 4/5/6 per s | **6/8/10** per s | One 5-ping squad shouldn't overload an L1 firewall on its own |
 

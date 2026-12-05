@@ -1,13 +1,14 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import type { Input, Layout } from '@peeringwar/sim';
+import { CAMPAIGN, SIM_VERSION, m0Balance, type Input, type Layout } from '@peeringwar/sim';
 
 let readStyle: typeof import('../src/battles')['readStyle'];
 let battleStars: typeof import('../src/battles')['battleStars'];
+let battleTimeline: typeof import('../src/battles')['battleTimeline'];
 
 beforeAll(async () => {
   // progress.ts reads location.search at module scope; battles pulls it in via overnight.ts.
   vi.stubGlobal('location', { search: '' });
-  ({ readStyle, battleStars } = await import('../src/battles'));
+  ({ readStyle, battleStars, battleTimeline } = await import('../src/battles'));
 });
 
 describe('battleStars', () => {
@@ -65,5 +66,24 @@ describe('readStyle rush classifier', () => {
   it('does not tag an evenly spread opening as a Rush', () => {
     const inputs = Array.from({ length: 8 }, (_, i) => deploy(i * 20, 2));
     expect(tagsFor(inputs)).not.toContain('Rush');
+  });
+});
+
+describe('battleTimeline wording', () => {
+  it('counts squads with their units, names the NOC canonically, and never shows cable ids', () => {
+    const net = CAMPAIGN.find((c) => c.key === 'porch')!;
+    const border = net.layout.nodes.find((n) => n.kind === 'border')!.id;
+    const inputs: Input[] = Array.from({ length: 4 }, (_, i) => ({ tick: i * 5, kind: 'deploy', payload: 'ping', border }));
+    const setup = { simVersion: SIM_VERSION, balanceVersion: m0Balance.version, layout: net.layout, army: { ping: 4 }, seed: 0 };
+    const rec = {
+      id: 'x', at: 0, role: 'attack', opponent: 'Porch Light', title: 'Porch Light', stars: 0, outageBp: 0, endReason: 'time',
+      ticks: 900, style: readStyle(net.layout, inputs, { ping: 4 }), topDefense: null, firstDark: null,
+      replay: { kind: 'peeringwar-replay', simVersion: SIM_VERSION, balanceVersion: m0Balance.version, setup, inputs, ticks: 900, savedAt: '', summary: '' },
+    } as unknown as Parameters<typeof battleTimeline>[0];
+    const text = battleTimeline(rec).map((e) => e.text).join('\n');
+    expect(text).toContain('Ping Flood: 4 squads (20 Pings) in at Border Router');
+    expect(text).not.toMatch(/\d+× /);
+    expect(text).not.toMatch(/Cable \d+/);
+    expect(text).not.toContain('NOC 1');
   });
 });

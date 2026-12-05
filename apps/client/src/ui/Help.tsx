@@ -17,9 +17,21 @@ export function Help({ onClose }: { onClose: () => void }) {
         <p><b>The one rule:</b> attack traffic follows the <em>defender’s</em> routing. It takes the cheapest path through their cables{f.costs ? ', and the number on each cable is its cost' : ''}.</p>
         <ul>
           <li>A building goes <b>dark</b> when it’s destroyed, or when it spends <b>10 seconds in total</b> cut off from every Border Router.</li>
-          <li><b>★</b> half the network dark · <b>★★</b> the NOC dark · <b>★★★</b> everything dark.</li>
-          <li><b>Ping Flood</b> swarms the nearest service.{game.core.payloads.includes('syn') && <> <b>SYN Flood</b> breaks firewalls.</>}{game.core.payloads.includes('amp') && <> <b>Amplifier</b> floods cables that have no backup.</>}</li>
-          <li>Each Core you climb adds a new idea. The Map teaches each one with a network built around it.</li>
+          <li><b>Three stars, each earned on its own:</b> ★ 50% outage (weighted by building size: the NOC and Border Routers count for more, so 5 of 9 buildings dark can still be under 50%) · ★ the NOC dark · ★ everything dark (100%). The NOC star doesn’t need the 50% star, and the other way round. Everything dark means every Border Router destroyed too: a Border Router that’s still standing is never cut off.</li>
+          <li><b>Ping Flood</b> heads for the nearest service and jams thin cables on the way.{game.core.payloads.includes('syn') && <> <b>SYN Flood</b> breaks firewalls.</>}{game.core.payloads.includes('amp') && <> <b>Amplifier</b> floods cables that have no backup.</>}</li>
+          <li><b>Core</b> = your network’s tier. Earn stars on the Map (and credits) to unlock the next; each Core adds a new idea, and the Map teaches each one with a network built around it.</li>
+          <li><b>AS{game.profile.asn}</b> is your network’s ID number on the internet (an Autonomous System number). Other networks are named by theirs.</li>
+        </ul>
+        <h3 className="help-h">Reading the map</h3>
+        <ul className="help-legend">
+          <li>Blue ring on a building — cut-off clock. Fills while the building can't reach a Border Router. Full (10 s total) = dark. Time adds up; it doesn't reset.</li>
+          <li>Bright pulsing cable — jammed: more traffic than it can carry. Routing drops after 2 s jammed.</li>
+          <li>Dashed cable — down: jammed long enough, or one end destroyed.</li>
+          <li>Dark building — cut off for 10 s total. Dark with ✕ — destroyed.</li>
+          <li>Dotted coloured line (scouting) — the path to a payload’s first target (its nearest building), not its whole route.</li>
+          <li>Numbered badges (scouting) — route order from the previewed door: 1 = first target (nearest building), "end" = final destination.</li>
+          <li>Gold stars — what you’ve earned on a network, out of 3. Each star is its own goal (see above).</li>
+          <li>Lock — not unlocked yet; earn stars and credits.</li>
         </ul>
         <h3 className="help-h">Your network between raids</h3>
         <ul>
@@ -35,11 +47,13 @@ export function Help({ onClose }: { onClose: () => void }) {
             <dl className="keys-list">
               <div><dt>Click a Border Router</dt><dd>Send a squad</dd></div>
               <div><dt><kbd>Shift</kbd> + click</dt><dd>Send five</dd></div>
+              <div><dt><kbd>Tab</kbd> to a Border Router button, <kbd>Enter</kbd></dt><dd>Send a squad</dd></div>
+              <div><dt><kbd>Shift</kbd> + <kbd>Enter</kbd> on it</dt><dd>Send five</dd></div>
               <div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Pick payload</dd></div>
               {f.traceroute && <div><dt><kbd>T</kbd></dt><dd>Traceroute</dd></div>}
               <div><dt><kbd>Space</kbd></dt><dd>Pause</dd></div>
               <div><dt><kbd>F</kbd></dt><dd>Speed</dd></div>
-              <div><dt><kbd>Enter</kbd></dt><dd>Start early</dd></div>
+              <div><dt><kbd>Enter</kbd> while scouting</dt><dd>Begin attack</dd></div>
             </dl>
           </div>
           <div>

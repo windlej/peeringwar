@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
+import { CAMPAIGN } from '@peeringwar/sim';
 import { game, type RaidCtx } from '../game';
 import { globalFeed, raidsLastHour } from '../globalFeed';
 import { worstOutagePct } from '../overnight';
-import { REPEAT_STAR_PCT, chapterStars, coreDef, nextNetwork, starsToAdvance, upgradeBlock, type CoreLevel } from '../progress';
+import { chapterStars, coreDef, starsToAdvance, upgradeBlock, type CoreLevel } from '../progress';
+import { chapterProgress, coreGateText, payoutHint } from '../progressCopy';
+import { nextAction } from '../firstRun';
 import { Glyph } from './Glyph';
+import './home.css';
 
 const ago = (t: number) => {
   const m = Math.round((Date.now() - t) / 60000);
@@ -16,14 +20,19 @@ const fillHours = (room: number, perHour: number) => {
   return h < 1 ? `${Math.max(1, Math.round(h * 60))} min` : `${h < 10 ? h.toFixed(1) : Math.round(h)} h`;
 };
 
-export function Home({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
+/** Opens Help. Until App passes `onHelp`, fall back to the global `?` shortcut App already listens for. */
+const openHelpViaKey = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }));
+
+export function Home({ onAttack, onHelp = openHelpViaKey }: { onAttack: (ctx: RaidCtx) => void; onHelp?: () => void }) {
   const p = game.profile;
   const core = coreDef(p.core);
   const next = p.core < 5 ? coreDef((p.core + 1) as CoreLevel) : null;
   const have = chapterStars(p, p.core);
   const need = starsToAdvance(p.core);
   const block = upgradeBlock(p);
-  const target = nextNetwork(p);
+  const action = nextAction(p);
+  // Explain the jargon while it is still new: through the first chapter.
+  const explain = p.core === 1;
   const hubs = game.ed.layout.nodes.filter((n) => n.kind === 'hub');
   const homes = hubs.reduce((s, n) => s + 34 + 14 * n.level, 0);
   const errors = game.ed.issues.filter((i) => i.severity === 'error').length;
@@ -39,13 +48,21 @@ export function Home({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
   const pending = Math.floor(p.revenue.pending);
   const cap = game.storage;
   const storageFull = pending >= cap && game.incomeRate > 0;
-  const targetBest = p.best[target.key] ?? 0;
+  const targetBest = action.kind === 'attack' ? (p.best[action.key] ?? 0) : 0;
+  const targetCore = (action.kind === 'attack' ? CAMPAIGN.find((n) => n.key === action.key)?.core : undefined) ?? p.core;
+  const go = () => (action.kind === 'attack' ? onAttack({ kind: 'campaign', key: action.key }) : game.upgradeCore());
 
   return (
     <div className="home">
       <section className="home-core" aria-labelledby="core-h">
-        <p className="eyebrow">Your network · AS{p.asn}</p>
+        <p className="eyebrow">Your network · <abbr title="Autonomous System number: your network's ID number on the internet">AS{p.asn}</abbr></p>
         <h1 id="core-h">Core {p.core}<span className="tier">{core.title}</span></h1>
+        {explain && (
+          <ul className="home-explain">
+            <li>Core = your network's tier. Earn stars to unlock the next.</li>
+            <li>AS{p.asn} — your network's ID number on the internet (an Autonomous System number).</li>
+          </ul>
+        )}
         <p className="lede">
           {hubs.length === 0
             ? 'No customers yet. Add a Customer Hub so there’s someone to keep the lights on for.'
@@ -55,21 +72,22 @@ export function Home({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
         {next ? (
           <div className="progress">
             <p className="eyebrow">Next: Core {next.level} · {next.title}</p>
-            <div className="pips" role="img" aria-label={`${Math.min(have, need)} of ${need} stars`}>
+            <div className="pips" role="img" aria-label={`${Math.min(have, need)} of ${need} stars needed for Core ${next.level}`}>
               {Array.from({ length: need }, (_, i) => <i key={i} className={i < have ? 'on' : ''} />)}
             </div>
-            <p className="count">
-              {Math.min(have, need)} of {need} stars from the {core.title} chapter
-              {have < need ? ` · ${need - have} to go` : ' · stars done'}
-            </p>
-            {/* The CTA sits above the unlock list so it stays on screen at 1280×720 (C14). */}
-            <button className="btn primary" disabled={!!block} onClick={() => game.upgradeCore()}>
-              Upgrade to Core {next.level} · {need}★ + ₵{next.upgradeCost}
+            <p className="count">{chapterProgress(p, p.core).text}</p>
+            <p className="lock-note">{chapterProgress(p, p.core).earnedText} (3 per network).</p>
+            {/* The unlock requirement, written once on this screen (contract decision 1). */}
+            <p className="lock-note">{coreGateText(p)}.</p>
+            {/* Sits above the unlock list so it stays on screen at 1280×720 (C14). Secondary: the one
+                filled primary on Home is the next action at the bottom right (it upgrades when that's next). */}
+            <button className="btn secondary" disabled={!!block} onClick={() => game.upgradeCore()}>
+              Upgrade to Core {next.level}
             </button>
             <p className="lock-note">
-              {block?.kind === 'stars' && `Earn ${block.need} more star${block.need > 1 ? 's' : ''} on the Map, and have ₵${next.upgradeCost} (you have ₵${Math.floor(p.credits)}).`}
-              {block?.kind === 'credits' && `Stars done. You need ₵${block.need} more credits.`}
-              {!block && `Ready to climb: stars done and ₵${next.upgradeCost} in hand.`}
+              {block?.kind === 'stars' && `${block.need} more ★ to go. You have ₵${Math.floor(p.credits)}.`}
+              {block?.kind === 'credits' && `Stars done. ₵${Math.ceil(block.need)} more to go.`}
+              {!block && 'Ready to climb.'}
             </p>
             <p className="eyebrow unlocks-h">Core {next.level} adds</p>
             <ul className="unlocks">
@@ -144,18 +162,19 @@ export function Home({ onAttack }: { onAttack: (ctx: RaidCtx) => void }) {
           {amp && <div className="stat"><b>{weak}</b><span>{weak === 1 ? 'Weak cable' : 'Weak cables'}</span></div>}
         </div>
         <p className={`next storage ${storageFull ? 'full' : ''}`}>
-          Revenue stored <b>₵{pending} of ₵{cap}</b>
+          Revenue stored <b>₵{pending}</b> (storage holds ₵{cap})
           {storageFull ? ' · full: income is being lost. Collect it up top.' : game.incomeRate > 0 ? ` · fills in ${fillHours(cap - pending, game.incomeRate)}` : ''}
         </p>
-        <p className="next">
-          Next on the Map: <b>{target.name}</b> · {target.idea}
-          {targetBest >= 3 && <span className="repeat"> · repeat clear · {REPEAT_STAR_PCT}% pay</span>}
+        <p className="next home-why">
+          <span className="eyebrow">{action.first ? 'Start here' : 'Next'}</span> {action.why}
+          {targetBest > 0 && <span className="repeat"> · {payoutHint(targetCore, targetBest)}</span>}
         </p>
         <div className="row">
+          <button className="link quiet" onClick={onHelp}>How to play <kbd>?</kbd></button>
+          <button className="link quiet" onClick={() => game.go('map')}>All networks: The Map</button>
           <button className="btn secondary" onClick={() => game.go('editor')}>Edit network</button>
           <button className="btn secondary" onClick={() => game.go('log')}>Battle log</button>
-          <button className="btn secondary" onClick={() => game.go('map')}>The Map</button>
-          <button className="btn primary huge" onClick={() => onAttack({ kind: 'campaign', key: target.key })}>Attack</button>
+          <button className="btn primary huge" onClick={go}>{action.label}</button>
         </div>
       </div>
     </div>

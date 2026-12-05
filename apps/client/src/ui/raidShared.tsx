@@ -10,7 +10,7 @@ export const fmt = (ticks: number) => {
 };
 
 /**
- * Three star slots, each lit by its own condition: slot 1 half dark, slot 2 NOC dark, slot 3
+ * Three star slots, each lit by its own condition: slot 1 50% outage (weighted), slot 2 NOC dark, slot 3
  * all dark. Pass `stars` (the sim's `{sev3, sev2, sev1}`); a bare `count` is still accepted for
  * old callers but cannot know which condition was met. `animate` pops the lit stars in turn.
  */
@@ -21,7 +21,7 @@ export function Stars({ stars, count, label, animate }: { stars?: StarSet; count
   return (
     <span className={`stars${animate ? ' pop' : ''}`} role="img" aria-label={label ?? (stars ? starsLabel(set) : `${count ?? 0} of 3 stars`)}>
       {STAR_SLOTS.map((slot, i) => (
-        <i key={slot.key} className={lit[i] ? 'on' : ''} title={slot.label} style={lit[i] ? ({ '--i': order++ } as CSSProperties) : undefined}>★</i>
+        <i key={slot.key} className={lit[i] ? 'on' : ''} title={slot.hint} style={lit[i] ? ({ '--i': order++ } as CSSProperties) : undefined}>★</i>
       ))}
     </span>
   );

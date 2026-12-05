@@ -4,6 +4,8 @@ import {
 } from '@peeringwar/sim';
 import { direction } from './overnight';
 import { fmtDamage } from './postmortem';
+import { squadsLabel } from './progressCopy';
+import { nodeName } from './raidToasts';
 import type { ReplayFile } from './storage';
 
 /**
@@ -110,7 +112,7 @@ export function recordBattle(b: {
 
 /**
  * The star conditions a record met. Old records only kept a count: three or none is exact;
- * otherwise "half dark" is inferred from the final outage and the rest is the NOC star.
+ * otherwise "50% outage" is inferred from the final outage and the rest is the NOC star.
  */
 export function battleStars(rec: Pick<BattleRecord, 'stars' | 'starSet' | 'outageBp'>): { sev3: boolean; sev2: boolean; sev1: boolean } {
   if (rec.starSet) return rec.starSet;
@@ -184,9 +186,14 @@ const KIND: Record<NodeKind, string> = {
 
 /** Rebuild what happened, in order. Deploys at the same border within 2 s are grouped into one line. */
 export function battleTimeline(rec: BattleRecord): TimelineEntry[] {
-  const { s, events, result } = rerun(rec.replay);
+  const { events, result } = rerun(rec.replay);
   const layout = rec.replay.setup.layout;
-  const name = (id: number) => `${KIND[s.world.kind[s.world.idx.get(id)!]]} ${id}`;
+  const name = (id: number) => nodeName(layout, id);
+  const cable = (id: number) => {
+    const l = layout.links.find((x) => x.id === id);
+    return l ? `the cable from ${name(l.a)} to ${name(l.b)}` : 'a cable';
+  };
+  const Cap = (t: string) => t[0].toUpperCase() + t.slice(1);
   const out: TimelineEntry[] = [];
 
   let group: { tick: number; payload: PayloadKind; border: number; n: number; last: number } | null = null;
@@ -194,7 +201,7 @@ export function battleTimeline(rec: BattleRecord): TimelineEntry[] {
     if (!group) return;
     out.push({
       tick: group.tick, tone: 'attack',
-      text: `${group.n > 1 ? `${group.n}× ` : ''}${PAY[group.payload]} in at ${name(group.border)} (${direction(layout, group.border)})`,
+      text: `${PAY[group.payload]}: ${squadsLabel(group.payload, group.n)} in at ${name(group.border)} (${direction(layout, group.border)})`,
     });
     group = null;
   };
@@ -227,10 +234,10 @@ export function battleTimeline(rec: BattleRecord): TimelineEntry[] {
         out.push({ tick, tone: 'hit', text: `${name(e.node)} destroyed` });
         break;
       case 'linkSaturated':
-        out.push({ tick, tone: 'hit', text: `Cable ${e.link} flooded` });
+        out.push({ tick, tone: 'hit', text: `${Cap(cable(e.link))} jammed` });
         break;
       case 'linkCleared':
-        out.push({ tick, tone: 'defense', text: `Cable ${e.link} recovered` });
+        out.push({ tick, tone: 'defense', text: `${Cap(cable(e.link))} cleared` });
         break;
       case 'routingChanged':
         out.push({ tick, tone: 'info', text: `Routing changed around ${e.links.length} cable${e.links.length > 1 ? 's' : ''}` });
@@ -242,7 +249,7 @@ export function battleTimeline(rec: BattleRecord): TimelineEntry[] {
         out.push({ tick, tone: 'defense', text: `${name(e.node)} rule exposed` });
         break;
       case 'star':
-        out.push({ tick, tone: 'star', text: e.which === 'sev1' ? '★ Everything dark' : e.which === 'sev2' ? '★ The NOC went dark' : '★ Half the network dark' });
+        out.push({ tick, tone: 'star', text: e.which === 'sev1' ? '★ Everything dark' : e.which === 'sev2' ? '★ The NOC went dark' : '★ 50% outage reached' });
         break;
       case 'end':
         out.push({ tick, tone: 'info', text: `Raid over: ${END[e.reason] ?? e.reason}` });
@@ -252,7 +259,7 @@ export function battleTimeline(rec: BattleRecord): TimelineEntry[] {
   const dmg = new Map(result.perDefense.map((d) => [d.node, d.damageDealt]));
   const killers = [...deaths.entries()].sort((a, b) => b[1] - a[1] || (dmg.get(b[0]) ?? 0) - (dmg.get(a[0]) ?? 0)).slice(0, 3);
   if (killers.length) {
-    const dealt = (id: number) => (dmg.get(id) ? `, ${fmtDamage(dmg.get(id)!)} dmg` : '');
+    const dealt = (id: number) => (dmg.get(id) ? `, ${fmtDamage(dmg.get(id)!)} damage` : '');
     out.push({ tick: rec.ticks, tone: 'defense', text: `Top defenses: ${killers.map(([id, k]) => `${name(id)} (${k} kill${k > 1 ? 's' : ''}${dealt(id)})`).join(', ')}` });
   }
   return out.sort((a, b) => a.tick - b.tick);
@@ -306,3 +313,6 @@ export function tendencies(list: BattleRecord[]): Tendencies | null {
 }
 
 export { KIND as BATTLE_KIND_NAME };
+
+/** A recorded building's canonical name ("NOC", "Router 10"), matching raidToasts.nodeName. */
+export const battleNodeName = (kind: NodeKind, id: number) => (kind === 'noc' ? 'NOC' : `${KIND[kind]} ${id}`);

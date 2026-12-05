@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { scaleByLevel, type NodeKind } from '@peeringwar/sim';
 import { BAL, KIND_NAME, game } from '../game';
+import { HEALTH_UNIT } from '../postmortem';
 import { buildingIncome, sellValue, BASE_STORAGE, VAULT_STORAGE_PER_LEVEL } from '../progress';
 
 /** One line on what each building is for. */
@@ -19,8 +20,9 @@ export const KIND_DESC: Record<NodeKind, string> = {
 /** Key numbers for a building at `level`, as label/value pairs. */
 export function kindStats(kind: NodeKind, level: 1 | 2 | 3 = 1): [string, string][] {
   const b = BAL.nodes[kind];
-  const hp = Math.round(scaleByLevel(b.hp, level, BAL.rules.levelHpPct) / 1000);
-  const dmg = (x: number) => Math.round(scaleByLevel(x, level, BAL.rules.levelDpsPct) / 100) / 10;
+  // Health and damage share one scale (HEALTH_UNIT), the same points the raid result reports.
+  const hp = Math.round(scaleByLevel(b.hp, level, BAL.rules.levelHpPct) / HEALTH_UNIT);
+  const dmg = (x: number) => Math.round((scaleByLevel(x, level, BAL.rules.levelDpsPct) * 10) / HEALTH_UNIT) / 10;
   const rows: [string, string][] = [
     ['Health', hp.toLocaleString()],
     ['Cables', String(b.ports[level - 1])],
@@ -29,15 +31,15 @@ export function kindStats(kind: NodeKind, level: 1 | 2 | 3 = 1): [string, string
   ];
   if (kind === 'firewall') {
     const f = BAL.nodes.firewall;
-    rows.push(['Inspection hit', `${dmg(f.inspectDmg)} per unit`], ['Handles', `${f.throughputPerSec[level - 1]} units/s`], ['Rule slots', String(f.aclSlots[level - 1])]);
+    rows.push(['Inspection hit', `${dmg(f.inspectDmg)} damage to each attacker`], ['Handles', `${f.throughputPerSec[level - 1]} attackers/s`], ['Rule slots', String(f.aclSlots[level - 1])]);
   }
   if (kind === 'ids') {
     const f = BAL.nodes.ids;
-    rows.push(['Range', `${f.range / 1000} tiles`], ['Shot', `${dmg(f.hitDmg)} every ${f.cooldownTicks / 10}s`]);
+    rows.push(['Range', `${f.range / 1000} tiles`], ['Shot', `${dmg(f.hitDmg)} damage every ${f.cooldownTicks / 10}s`]);
   }
   if (kind === 'ratelimiter') {
     const f = BAL.nodes.ratelimiter;
-    rows.push(['Range', `${f.range / 1000} tiles`], ['Slows', `${f.slowPct}%`], ['Damage', `${dmg(f.auraDpsTick * 10)}/s`]);
+    rows.push(['Range', `${f.range / 1000} tiles`], ['Slows', `${f.slowPct}%`], ['Damage', `${dmg(f.auraDpsTick * 10)} per second`]);
   }
   if (kind === 'noc') rows.push(['Stores', `₵${BASE_STORAGE}`]);
   return rows;
@@ -49,7 +51,7 @@ export function econLine(kind: NodeKind, level: 1 | 2 | 3 = 1, placed = false): 
   const parts: string[] = [];
   if (!placed) parts.push(game.buildCost(kind) ? `Costs ₵${game.buildCost(kind)}` : 'Free');
   const inc = buildingIncome(kind, level);
-  if (inc) parts.push(`earns ₵${inc}/h`);
+  if (inc) parts.push(`earns ₵${inc}/h`); // same "₵N/h" as the top bar and the building menu
   if (placed && kind !== 'noc') parts.push(`sells for ₵${sellValue(kind, level)}`);
   return parts.join(' · ');
 }
