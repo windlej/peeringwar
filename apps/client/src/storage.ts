@@ -14,6 +14,11 @@ export interface ReplayFile {
   summary: string;
 }
 
+/** Toast copy for a replay recorded on a different sim version than `current`, or null when they match. */
+export function simVersionNote(recorded: string, current: string): string | null {
+  return recorded === current ? null : 'This replay was recorded on another version of the game; it may play out differently.';
+}
+
 export function loadLayouts(): Record<string, Layout> {
   try {
     const v: unknown = JSON.parse(localStorage.getItem(LAYOUTS) ?? '{}');

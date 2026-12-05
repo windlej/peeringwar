@@ -35,7 +35,7 @@ import {
   BUILD_COST, BUILDING_LEVEL_COST, REPEAT_STAR_PCT, SANDBOX, SANDBOX_CORE, coreDef, incomePerHour, loadProfile, newProfile,
   saveProfile, sellValue, storageCap, upgradeBlock, type CoreDef, type CoreLevel, type Profile,
 } from './progress';
-import { loadLayouts, saveLayouts, saveReplay, type ReplayFile } from './storage';
+import { loadLayouts, saveLayouts, saveReplay, simVersionNote, type ReplayFile } from './storage';
 import { OverlapDetector, PAYLOAD_PROFILE, RAID_MARKER, ToastGate, cableName, jamText, mergeToast, nodeName } from './raidToasts';
 import { ATTACK_TOAST, UNIT_NAME, defenseMilestone, defenseToastText, noWayInText, tracerouteText, wouldHold } from './raidControls';
 
@@ -1017,6 +1017,8 @@ export class Game {
   }
   openReplay(file: ReplayFile, ctx: RaidCtx = { kind: 'saved' }) {
     if (file.balanceVersion !== BAL.version) this.toast(`Replay was recorded on balance ${file.balanceVersion}; it may play differently`, 'bad');
+    const simNote = simVersionNote(file.simVersion, SIM_VERSION);
+    if (simNote) this.toast(simNote, 'bad');
     const byTick = new Map<number, Input[]>();
     for (const i of file.inputs) byTick.set(i.tick, [...(byTick.get(i.tick) ?? []), i]);
     this.raid = this.newSession(file.setup, { file, byTick, totalTicks: file.ticks }, ctx);
