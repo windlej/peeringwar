@@ -82,7 +82,7 @@
 .steps { list-style: none; margin: 56px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 72px 48px; }
 .step { min-width: 0; }
 .feat-art, .step .core-ladder { width: 100%; aspect-ratio: 16 / 10; }
-.feat-art { display: block; border-radius: 16px; }
+.feat-art { display: block; border-radius: var(--r-surface); }
 .feat-n { display: block; margin-top: 28px; font-size: 14px; font-weight: 600; letter-spacing: .1em; color: var(--ink-3); }
 .step h3 { font-size: 28px; font-weight: 500; letter-spacing: -.02em; line-height: 1.15; margin: 8px 0 12px; }
 .step p { color: var(--ink-2); font-size: 17px; margin: 0; max-width: 46ch; }
@@ -114,6 +114,10 @@
 .climb span { display: flex; gap: 5px; }
 .climb i { width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; background: #16233a; border: 1px solid #8c9cb8; transition: background-color .25s ease, border-color .25s ease, box-shadow .25s ease; }
 .btn.primary:hover ~ .teaser .climb i, .btn.primary:focus-visible ~ .teaser .climb i { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 10px var(--amber); }
+/* No hover on touch, so the row never lights by itself: Core 1, where everyone starts, is lit. */
+@media (hover: none) {
+  .teaser .climb > span:first-child i { background: var(--amber); border-color: var(--amber); box-shadow: 0 0 10px var(--amber); }
+}
 
 .foot { padding: 64px 0 48px; border-top: 1px solid var(--line); }
 .foot-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; }

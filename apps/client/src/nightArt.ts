@@ -163,7 +163,7 @@ export function drawLayout(canvas: HTMLCanvasElement, layout: Layout, o: ArtOpts
       return [x + Math.cos(a) * r * 1.25, y + Math.sin(a) * r, (0.7 + R() * 1.3) * s, R(), R()];
     }) };
   });
-  const paths = (o.attacks ?? []).filter((a) => a.path.length > 1).map((a) => ({ pts: a.path.map(centre), units: a.units ?? 6 }));
+  const paths = (o.attacks ?? []).filter((a) => a.path.length > 1).map((a) => ({ ids: a.path, pts: a.path.map(centre), units: a.units ?? 6 }));
 
   /** Everything under the traffic that depends on which buildings are online; `clip` (x0, y0, x1, y1) skips what can't reach it. */
   const paintNet = (g: CanvasRenderingContext2D, off: Set<number>, clip?: number[]) => {
@@ -346,12 +346,12 @@ export function drawLayout(canvas: HTMLCanvasElement, layout: Layout, o: ArtOpts
     stopLayout(canvas);
     return;
   }
-  const tracks = paths.map(({ pts, units }, i): Track => {
+  const tracks = paths.map(({ ids, pts, units }, i): Track => {
     const cum = [0];
     for (let j = 1; j < pts.length; j++) cum.push(cum[j - 1] + Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1]));
     const len = cum[cum.length - 1];
     // Roughly constant speed across paths, but every trip takes 2.6–4 s so it stays readable.
-    return { pts, cum, len, units, period: Math.max(2.6, Math.min(4, len / 160)), phase: (i * 0.37) % 1 };
+    return { ids, pts, cum, len, units, period: Math.max(2.6, Math.min(4, len / 160)), phase: (i * 0.37) % 1 };
   });
   const pr = Math.max(2.4, 2.6 * s) * (o.packet ?? 1); // never smaller than a readable dot
 
@@ -397,7 +397,7 @@ export function drawLayout(canvas: HTMLCanvasElement, layout: Layout, o: ArtOpts
 // ---------------------------------------------------------------- traffic in motion
 /** A loop node: its share of the lit patch, and its building dark and lit. */
 interface Lamp { id: number; mask?: Sprite; dark?: Sprite; lit?: Sprite }
-interface Track { pts: (readonly [number, number])[]; cum: number[]; len: number; units: number; period: number; phase: number }
+interface Track { ids: readonly number[]; pts: (readonly [number, number])[]; cum: number[]; len: number; units: number; period: number; phase: number }
 interface Scene {
   below: HTMLCanvasElement;
   above: HTMLCanvasElement;
@@ -415,6 +415,8 @@ interface Scene {
   lamps: Lamp[];
   /** Builds the lamps' masks and lit buildings; dropped once run. */
   fill?: () => void;
+  /** The fill is queued for idle time. */
+  queued?: boolean;
   /** Scratch canvas the size of the lit patch, where the masks are summed at their lightness... */
   overlay: [CanvasRenderingContext2D, number, number] | null;
   /** ...which were these, last time. */
@@ -524,6 +526,14 @@ function paintFrame(canvas: HTMLCanvasElement, sc: Scene, time: number | null) {
   g.globalAlpha = 1;
   g.clearRect(0, 0, canvas.width, canvas.height);
   g.drawImage(sc.below, 0, 0);
+  if (sc.fill && time !== null && !sc.queued) {
+    // Build it while the browser is idle during the hold, not in the frame where the gate shuts;
+    // the check below still builds it in-frame if idle time never came.
+    sc.queued = true;
+    const build = () => { sc.fill?.(); sc.fill = undefined; };
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(build, { timeout: 3000 });
+    else setTimeout(build, 1000);
+  }
   if (sc.fill && time !== null && (!admits(sc.loop!, time) || lights.some((l) => l > 0))) {
     sc.fill();
     sc.fill = undefined;
@@ -642,7 +652,7 @@ function paintHover(g: CanvasRenderingContext2D, sc: Scene, t: number) {
     const a = Math.min(1, (t - h.at) / 0.15, h.out === undefined ? 1 : 1 - (t - h.out) / 0.25);
     if (a <= 0) sc.hover = undefined;
     else if (lit(h.id)) {
-      const ends: number[][] = [];
+      const ends: number[] = [];
       g.globalAlpha = 0.85 * a;
       g.lineWidth = 2.6 * sc.s;
       g.beginPath();
@@ -651,18 +661,18 @@ function paintHover(g: CanvasRenderingContext2D, sc: Scene, t: number) {
         if (!m || !lit(m[0])) continue;
         g.moveTo(n[1], n[2]);
         g.lineTo(m[1], m[2]);
-        ends.push(m);
+        ends.push(m[0]);
       }
       g.stroke();
       // The attack track stays on top of a lit cable: cold light over warm.
-      const end = (u: readonly number[], v: readonly number[]) => u[0] === n[1] && u[1] === n[2] && ends.some((m) => m[1] === v[0] && m[2] === v[1]);
+      const end = (u: number, v: number) => u === h.id && ends.includes(v);
       g.globalAlpha = a;
       g.strokeStyle = rgba(ICE, 0.3);
       g.lineWidth = 1.1 * sc.s;
       g.beginPath();
-      for (const { pts } of sc.tracks) {
+      for (const { ids, pts } of sc.tracks) {
         for (let j = 1; j < pts.length; j++) {
-          if (!end(pts[j - 1], pts[j]) && !end(pts[j], pts[j - 1])) continue;
+          if (!end(ids[j - 1], ids[j]) && !end(ids[j], ids[j - 1])) continue;
           g.moveTo(...pts[j - 1]);
           g.lineTo(...pts[j]);
         }

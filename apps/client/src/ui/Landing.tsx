@@ -197,25 +197,25 @@ export function Landing() {
           <ol className="steps">
             <li className="step">
               <Art layout={art.star} className="feat-art" opts={art.starOpts} label="The Star network after four Amplifiers cut its weak cables: the cut-off side has gone dark." />
-              <span className="feat-n">01</span>
+              <span className="feat-n" aria-hidden="true">01</span>
               <h3>Raid first.</h3>
               <p>Pick a rival on the Map and send attack traffic in through a Border Router. Cut a building off for ten seconds and it goes dark, neighbourhood and all. Four Amplifiers did this to Star.</p>
             </li>
             <li className="step">
               <Art layout={art.maze} className="feat-art" opts={art.mazeOpts} label="The Maze network, with the real route a Ping swarm takes from the north border." />
-              <span className="feat-n">02</span>
+              <span className="feat-n" aria-hidden="true">02</span>
               <h3>Routing is the maze.</h3>
               <p>Attack traffic takes the cheapest path through the defender’s own cables. Read their routing and you know where your swarm will go. The route in this picture is the one the game computes.</p>
             </li>
             <li className="step">
               <Art layout={art.starter} className="feat-art" opts={art.starterOpts} label="The Home Lab network every player starts with, and the route a Ping swarm takes in from its east border." />
-              <span className="feat-n">03</span>
+              <span className="feat-n" aria-hidden="true">03</span>
               <h3>Keep your own lights on.</h3>
               <p>Lay cables, add backups, set costs and write firewall rules. Overnight, ghost attackers raid what you built while you’re away.</p>
             </li>
             <li className="step" id="cores">
               <CoreLadder />
-              <span className="feat-n">04</span>
+              <span className="feat-n" aria-hidden="true">04</span>
               <h3>Climb five Cores.</h3>
               <p>Start at Core 1 with one attack and a home lab. Each Core adds an idea or two, and the Map teaches each one with a network built around it.</p>
             </li>
