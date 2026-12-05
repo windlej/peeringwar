@@ -147,6 +147,9 @@ describe('noWayIn (G9)', () => {
       'No way in from Border Router 2: Firewall 20 behind it is destroyed. Amplifiers sent there would sit at the door; pick another Border Router.');
     expect(deadEndText(net.layout, 3, 'ping')).toBe('Nothing is left behind Border Router 3: a Ping squad sent here attacks the door itself.');
     expect(deadEndText(net.layout, 3, 'ping')).not.toMatch(/sit at the door/);
+    expect(deadEndText(net.layout, 3, 'syn')).toBe(
+      'Nothing is left behind Border Router 3: a SYN Flood sent here only scratches the door; send a Ping squad to take it down.');
+    expect(deadEndText(net.layout, 3, 'syn')).toMatch(/Ping squad/);
   });
   it('wouldHold is false at a door that still has a way in, whatever the payload', () => {
     const s = createRaid({ simVersion: SIM_VERSION, balanceVersion: m0Balance.version, layout: net.layout, army: { ping: 12 }, seed: 1 }, m0Balance);

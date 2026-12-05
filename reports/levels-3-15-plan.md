@@ -540,3 +540,59 @@ to (a) leave the openings at 2★ and let F2's "Try next" point players at it, o
 T1/T8 reliability bar, update `opening.stars`, `PLANS.min`, Core star gates in PROGRESSION §3.1 "Best reachable stars"). Deferred
 item D1 (a rules change) is no longer needed to make 3★ possible on these three. Star, Maze and Backbone were not shown to change: Backbone
 still leaves Border Router 3 standing, and it is not a dead end.
+
+## Results — verification round 2 (after F1–F4)
+
+The verifier did not change any source. F5 is still an owner decision: the openings stay at 2★, and "Try next" points at the dead-end door.
+
+### Checks
+
+| Check | Result |
+|---|---|
+| `npm test` | **29 files, 473 tests, all pass** (round 1: 28 / 465; baseline 27 / 350). |
+| `npm run typecheck` | clean. |
+| `npm run build` | passes (chunk-size warning only). |
+| `npm run playtest:smoke` | passes: 3★, 100%, `total`, no console errors. `_smoke.md` was restored because only the tick count changed. |
+
+### Follow-ups
+
+- **F1 — MET.** `raidControls.wouldHold` asks the sim's `chooseTarget` on a private shallow copy. The copy has fresh `nodes` and `links`, and
+  `rows`, `aliveCache` and `upCache` are reset. The door's neighbours are removed with `destroyForPreview`, whose `recomputeRouting` only
+  *reassigns* `rows`, `spof` and `routingVersion` on the copy, so the live state is never mutated. A test confirms this: a clean replay of the same inputs
+  gives the same result. The copy is justified: right after a fall, the live cables stay routed for the convergence delay.
+  - `game.deploy` refuses only when `wouldHold` is true, which today means Amplifiers.
+  - `BorderList` tags the door "dead end", disables it only for a payload that would hold, and otherwise titles it with
+    `deadEndText`.
+  - Tests: Amplifiers are true and Ping/SYN false on Two Fronts. On ECMP, the opening army plus one Ping squad per dead-end door ends `total` at 3★.
+    The exact refusal string "No way in from Border Router 2: Firewall 20 behind it is destroyed. Amplifiers sent there would sit at the
+    door; pick another Border Router." is asserted, so the example in the docs matches `fallenBehind` output.
+- **F2 — MET.** `deadEndBorders` comes from `noWayIn` on the final sim. The dead-end branch runs only when `sev3 && sev2`, i.e. when all-dark is the
+  only missing star. It sits above the overlap and top-defense advice, which is right: with only that star missing, the dead-end door is the
+  actionable fix. Real-run tests cover Fortress ([3]) and ECMP ([2, 3]), plus a mixed standing/dead-end case. Maze is unchanged.
+- **F3 — MET, apart from one claim (F6).** The PROGRESSION Fortress row now reads "100% (was 45%; 27–41% across 5 seeds)", and the Fortress bullet quotes the
+  shipped text word for word. "Why 2★" now says the plateau belongs to the known openings, not the rules. HOW_TO_PLAY has a "Dead ends" bullet and
+  says "the known opening tops out at 2★".
+- **F4 — MET.** `storage.simVersionNote` (with a test) is toasted in `game.openReplay`. Every replay the client creates (`game.replayFile`, `overnight.ts`)
+  stamps `SIM_VERSION`, so only old or imported replays trigger it.
+
+### Goals G1–G9
+
+**ALL MET.** No sim source changed in this round, so G2, G3 and G6 stand as measured in round 1. G9 now matches the sim. Amplifiers, which
+would hold forever, are refused with a reason. Pings are allowed, and they take the door down.
+
+### Remaining follow-up
+
+**F6 — Dead-end copy overstates what SYN Floods do (small, docs plus one string).**
+Both HOW_TO_PLAY ("Ping and SYN squads sent there attack the door itself and can destroy it") and PROGRESSION §3.1 ("A Ping or
+SYN squad sent into it … can destroy it") make this claim. Measured on Fortress against dead-end Border Router 3, a SYN Flood attacking a Border Router does about
+6 health points a second (60k raw per 10 s), and the door has 2,000 points. So one SYN needs about 5.5 minutes, three need about 110 s, and the raid is 90 s.
+A run with 3 extra SYNs sent at tick 400 still ended `time` with the door standing at 1,100. One Ping squad destroys it. A player who follows the docs and
+sends SYN Floods wastes them. In-game, `deadEndText(…, 'syn')` reads "a SYN squad sent here attacks the door itself", which is literally true but implies it helps.
+- Files: `docs/HOW_TO_PLAY.md`, `docs/design/PROGRESSION.md`, `apps/client/src/raidControls.ts` (`deadEndText` only),
+  `apps/client/test/raidControls.test.ts`.
+- Change: in the docs, say Ping squads take a dead-end door down, while SYN Floods attack it but barely scratch it. For `deadEndText` with `syn`, write e.g.
+  "Nothing is left behind Border Router 3: a SYN Flood sent here only scratches the door; send a Ping squad to take it down."
+  Leave the Ping and Amplifier strings unchanged.
+- Acceptance: no doc says a SYN can destroy a dead-end door. A test asserts the `syn` string mentions a Ping squad, and the existing Ping
+  string assertion is unchanged.
+- Can run alone (no other open task).
