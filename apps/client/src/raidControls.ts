@@ -206,8 +206,14 @@ export function noWayInText(layout: Layout, sim: SimState, borderId: number, pay
   return `No way in from ${nodeName(layout, borderId)}: ${fallenBehind(layout, sim, borderId)}. ${UNIT_NAME[payload][1]} sent there would sit at the door; pick another Border Router.`;
 }
 
-/** A dead-end door that a squad of `payload` does not hold at: "Nothing is left behind Border Router 3: a Ping squad sent here attacks the door itself." */
+/**
+ * A dead-end door that a squad of `payload` does not hold at: "Nothing is left behind Border Router 3: a Ping squad sent here attacks the door itself."
+ * A SYN Flood attacks the door too, but only at a few health points a second, far too slow to take it down within a raid, so its text says to send a Ping squad.
+ */
 export function deadEndText(layout: Layout, borderId: number, payload: PayloadKind): string {
+  if (payload === 'syn') {
+    return `Nothing is left behind ${nodeName(layout, borderId)}: a SYN Flood sent here only scratches the door; send a Ping squad to take it down.`;
+  }
   return `Nothing is left behind ${nodeName(layout, borderId)}: a ${UNIT_NAME[payload][0]} squad sent here attacks the door itself.`;
 }
 
