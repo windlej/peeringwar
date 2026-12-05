@@ -530,7 +530,7 @@ function paintFrame(canvas: HTMLCanvasElement, sc: Scene, time: number | null) {
     // Build it while the browser is idle during the hold, not in the frame where the gate shuts;
     // the check below still builds it in-frame if idle time never came.
     sc.queued = true;
-    const build = () => { sc.fill?.(); sc.fill = undefined; };
+    const build = () => { if (scenes.get(canvas) !== sc) return; sc.fill?.(); sc.fill = undefined; };
     if (typeof requestIdleCallback === 'function') requestIdleCallback(build, { timeout: 3000 });
     else setTimeout(build, 1000);
   }
