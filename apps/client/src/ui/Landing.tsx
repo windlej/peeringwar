@@ -134,7 +134,7 @@ export function Landing() {
         <div className="wrap">
           <div className="brandrow">
             <span className="mark"><i />Peering War</span>
-            <span className="note">Browser strategy · early prototype</span>
+            <span className="note">Raid rival ISPs. Keep your own online.</span>
           </div>
           <nav aria-label="Main">
             <ul>
@@ -149,7 +149,7 @@ export function Landing() {
         </div>
         <div className="wrap copy">
           <h1 id="hero-h">Keep the<br />lights on.</h1>
-          <p className="lede">Knock rival ISPs offline by jamming their cables and cutting them off. Attack traffic follows the defender’s own routing, so every network is a maze you read before you raid. Your own network grows alongside, from a home lab to a backbone.</p>
+          <p className="lede">Raid rival ISPs. Jam their cables, cut them off, and watch their lights go dark. Attack traffic follows the defender’s own routing, so every network is a maze you read before you strike.</p>
           <div className="actions">
             <button className="btn primary" onClick={play}>Play now</button>
             <button className="btn secondary" onClick={() => jump('how')}>How a raid works</button>
@@ -223,16 +223,17 @@ export function Landing() {
         <div className="wrap play">
           <div className="play-main">
             <p className="eyebrow">Play</p>
-            <h2 id="play-h">It runs in your browser.</h2>
-            <button className="btn secondary big" onClick={play}>Play now</button>
-            <p className="caption">Or run it yourself:</p>
-            <pre className="cmd" aria-label="Command to run locally"><code>npm install && npm run dev</code></pre>
+            <h2 id="play-h">Someone else’s lights are still on.</h2>
+            <button className="btn primary big" onClick={play}>Play now</button>
+            <p className="caption">Free. No account. No download. Your network saves to this browser.</p>
           </div>
-          <ul className="ways">
-            <li><b>Desktop browser</b><span>Chrome, Firefox or Safari, at 1280 × 720 or larger. Mouse and keyboard.</span></li>
-            <li><b>Run locally</b><span>Clone the <a href={SOURCE}>source</a>, then the command above. Opens on port 5173.</span></li>
-            <li><b>Self-host</b><span><code>npm run build</code> makes plain static files. Any static host works.</span></li>
-          </ul>
+          <div>
+            <ul className="ways">
+              <li><b>Desktop browser</b><span>Chrome, Firefox or Safari.</span></li>
+              <li><b>1280 × 720 or larger</b><span>Mouse and keyboard.</span></li>
+            </ul>
+            <p className="caption">Want to run it yourself? It’s <a href={SOURCE}>on GitHub</a>.</p>
+          </div>
         </div>
       </section>
 
