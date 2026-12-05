@@ -77,19 +77,22 @@
 .landing[data-register='morning'] .cast-glyph .fill { fill: #8a5a12; filter: none; }
 .landing[data-register='morning'] .cast-glyph .line { stroke: #8a5a12; filter: none; }
 
-.feature { display: grid; grid-template-columns: 7fr 5fr; gap: 64px; align-items: center; padding: 40px 0; }
-.feature.flip .feat-media { order: 2; }
-.feat-media { min-width: 0; }
-.feat-art { width: 100%; aspect-ratio: 16 / 10; display: block; border-radius: 16px; }
-.feat-n { font-size: 14px; font-weight: 600; letter-spacing: .1em; color: var(--ink-3); }
-.feat-text h3 { font-size: 40px; font-weight: 500; letter-spacing: -.025em; line-height: 1.05; margin: 10px 0 16px; }
-.feat-text p { color: var(--ink-2); font-size: 17px; margin: 0; max-width: 42ch; }
-.core-ladder { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line); }
-.core-ladder li { display: grid; grid-template-columns: 96px minmax(150px, 190px) 1fr; gap: 20px; align-items: baseline; padding: 20px 0; border-top: 1px solid var(--line); }
+/* How it plays: four flat cards, each a picture over its words. Every picture fills the same slot,
+   so the four read as a set. */
+.steps { list-style: none; margin: 56px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 72px 48px; }
+.step { min-width: 0; }
+.feat-art, .step .core-ladder { width: 100%; aspect-ratio: 16 / 10; }
+.feat-art { display: block; border-radius: 16px; }
+.feat-n { display: block; margin-top: 28px; font-size: 14px; font-weight: 600; letter-spacing: .1em; color: var(--ink-3); }
+.step h3 { font-size: 28px; font-weight: 500; letter-spacing: -.02em; line-height: 1.15; margin: 8px 0 12px; }
+.step p { color: var(--ink-2); font-size: 17px; margin: 0; max-width: 46ch; }
+/* The ladder as a picture: its five rows share the slot's height. */
+.core-ladder { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
+.core-ladder li { flex: 1; display: grid; grid-template-columns: auto 1fr; align-content: center; gap: 2px 16px; line-height: 1.3; border-top: 1px solid var(--line); }
 .core-lights { display: flex; gap: 7px; align-self: center; }
 .core-lights i { width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box; }
 .core-ladder b { font-weight: 600; }
-.core-nets { color: var(--ink-2); font-size: 15px; }
+.core-nets { grid-column: 2; color: var(--ink-2); font-size: 15px; }
 
 .notes { display: grid; grid-template-columns: 5fr 7fr; gap: 64px; align-items: start; }
 .notes h2 { margin-top: 14px; }
@@ -120,8 +123,9 @@
 @media (max-width: 960px) {
   .compare, .notes { grid-template-columns: 1fr; }
   .notes { gap: 0; }
-  .feature, .feature.flip { grid-template-columns: 1fr; gap: 28px; }
-  .feature.flip .feat-media { order: 0; }
+  /* Half-width columns: a squarer slot gives the ladder's rows room, and the nets take the full row. */
+  .feat-art, .step .core-ladder { aspect-ratio: 4 / 3; }
+  .core-nets { grid-column: 1 / -1; font-size: 14px; }
   .cast { grid-template-columns: repeat(3, 1fr); }
   .cast li:nth-child(4) { border-left: 0; padding-left: 0; }
   .cast li:nth-child(n + 4) { border-top: 1px solid var(--line); }
@@ -147,8 +151,7 @@
   .list li { grid-template-columns: 1fr; gap: 2px; }
   .cast { grid-template-columns: repeat(2, 1fr); }
   .cast li { padding-left: 0 !important; border-left: 0 !important; border-top: 1px solid var(--line); }
-  .core-ladder li { grid-template-columns: auto 1fr; gap: 4px 16px; }
-  .core-nets { grid-column: 1 / -1; font-size: 14px; }
+  .steps { grid-template-columns: 1fr; gap: 56px; }
   .closing { padding: 44px 24px; }
   .foot-brand { grid-column: 1 / -1; }
   .foot-base { flex-direction: column; }

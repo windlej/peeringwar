@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { CAMPAIGN, PRESETS, SIM_VERSION, createRaid, m0Balance, previewPaths, runToEnd, type Layout } from '@peeringwar/sim';
 import { game } from '../game';
 import { drawLayout, stopLayout, type ArtOpts } from '../nightArt';
-import { CORES } from '../progress';
+import { CORES, starterHome } from '../progress';
 import '../landing.css';
 
 const SOURCE = 'https://github.com/windlej/peeringwar';
@@ -93,7 +93,7 @@ export function Landing() {
     let raf = 0;
     const update = () => {
       raf = 0;
-      // Dawn breaks on the Play → Dev log boundary, over a short stretch of scroll, so every section
+      // Dawn breaks on the Field guide → Dev log boundary, over a short stretch of scroll, so every section
       // sits fully in night or morning instead of parking in mid-grey (D3). Smoothstep keeps the
       // in-between brief. `fadeFrom` stays the night side of the boundary.
       const edge = fadeTo.current!.offsetTop;
@@ -116,6 +116,7 @@ export function Landing() {
   const art = useMemo(() => {
     const maze = PRESETS.find((p) => p.key === 'maze')!.layout;
     const star = PRESETS.find((p) => p.key === 'star')!.layout;
+    const starter = starterHome();
     return {
       // Hero: Backbone with its east side just gone dark, hostile traffic coming in through the fail-open gate
       // and on to the NOC. One path, so the moving traffic reads as a single stream.
@@ -128,6 +129,8 @@ export function Landing() {
       mazeOpts: { seed: 9, costs: true, packet: 1.35, attacks: [{ path: pingRoute(maze, 4), units: 5 }] } as ArtOpts,
       star,
       starOpts: { seed: 5, dark: starBlackout() } as ArtOpts,
+      starter,
+      starterOpts: { seed: 11, attacks: [{ path: pingRoute(starter, 3), units: 5 }] } as ArtOpts,
     };
   }, []);
 
@@ -178,7 +181,54 @@ export function Landing() {
       <section className="band" id="how" aria-labelledby="how-h">
         <div className="wrap">
           <p className="eyebrow">How it plays</p>
-          <h2 id="how-h">Raid first. Build when you’re ready.</h2>
+          <h2 id="how-h">Raid. Learn.<br />Build. Climb.</h2>
+          <p className="note-line">You start by raiding networks on the Map. Every raid teaches you something your own network will need: each defense you build is a route someone else will walk.</p>
+          <ol className="steps">
+            <li className="step">
+              <Art layout={art.star} className="feat-art" opts={art.starOpts} label="The Star network after four Amplifiers cut its weak cables: the cut-off side has gone dark." />
+              <span className="feat-n">01</span>
+              <h3>Raid first.</h3>
+              <p>Pick a rival on the Map and send attack traffic in through a Border Router. Cut a building off for ten seconds and it goes dark, neighbourhood and all. Four Amplifiers did this to Star.</p>
+            </li>
+            <li className="step">
+              <Art layout={art.maze} className="feat-art" opts={art.mazeOpts} label="The Maze network, with the real route a Ping swarm takes from the north border." />
+              <span className="feat-n">02</span>
+              <h3>Routing is the maze.</h3>
+              <p>Attack traffic takes the cheapest path through the defender’s own cables. Read their routing and you know where your swarm will go. The route in this picture is the one the game computes.</p>
+            </li>
+            <li className="step">
+              <Art layout={art.starter} className="feat-art" opts={art.starterOpts} label="The Home Lab network every player starts with, and the route a Ping swarm takes in from its east border." />
+              <span className="feat-n">03</span>
+              <h3>Keep your own lights on.</h3>
+              <p>Lay cables, add backups, set costs and write firewall rules. Overnight, ghost attackers raid what you built while you’re away.</p>
+            </li>
+            <li className="step" id="cores">
+              <CoreLadder />
+              <span className="feat-n">04</span>
+              <h3>Climb five Cores.</h3>
+              <p>Start at Core 1 with one attack and a home lab. Each Core adds an idea or two, and the Map teaches each one with a network built around it.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section className="band" id="play" aria-labelledby="play-h">
+        <div className="wrap">
+          <div className="closing">
+            <p className="eyebrow">Play</p>
+            <h2 id="play-h">Someone else’s lights are still on.</h2>
+            <p>Your first target is one Border Router and a porch light. Turn it off. Then keep your own lights on through the night.</p>
+            <button className="btn primary big" onClick={play}>Play now</button>
+            <p className="caption">Free. No account. No download. Your network saves to this browser.</p>
+            <p className="caption">Plays best in Chrome, Firefox or Safari on a desktop, at 1280 × 720 or larger, with a mouse and keyboard.</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="band" id="guide" ref={fadeFrom} aria-labelledby="guide-h">
+        <div className="wrap">
+          <p className="eyebrow">Field guide</p>
+          <h2 id="guide-h">Know your tools.</h2>
           <div className="compare">
             <List title="Attacking" items={[
               ['Pick a door', 'Every Border Router leads somewhere different.'],
@@ -198,7 +248,6 @@ export function Landing() {
               ['Overnight', 'Ghost attackers test what you built while you’re away.'],
             ]} />
           </div>
-          <p className="note-line">You start by raiding networks on the Map. Every raid teaches you something your own network will need: each defense you build is a route someone else will walk.</p>
           <h3 id="cast-h" className="sr-only">The buildings</h3>
           <ul className="cast" aria-labelledby="cast-h">
             {CAST.map(([name, role, glyph]) => (
@@ -206,34 +255,6 @@ export function Landing() {
             ))}
           </ul>
           <p className="caption">Every building is a light. Cut it off for ten seconds and the light goes out.</p>
-        </div>
-      </section>
-
-      <section className="band" aria-labelledby="feat-h">
-        <div className="wrap">
-          <h2 id="feat-h" className="sr-only">What makes it different</h2>
-          <Feature n="01" title="Routing is the maze" art={<Art layout={art.maze} className="feat-art" opts={art.mazeOpts} label="The Maze network, with the real route a Ping swarm takes from the north border" />}>
-            Attack traffic takes the cheapest path through the <em>defender’s</em> cables. Read their routing and you know where your swarm will go; later, set your own cable costs and walk theirs past your sensors. The route in this picture is the one the game actually computes.
-          </Feature>
-          <Feature n="02" flip title="Offline means dark" art={<Art layout={art.star} className="feat-art" opts={art.starOpts} label="The Star network after four Amplifiers cut its weak cables: the cut-off side has gone dark" />}>
-            You don’t have to destroy a building to win. Cut it off from every border for ten seconds and it goes dark, with its whole neighbourhood. Four Amplifiers did this to the Star network without touching a single building.
-          </Feature>
-          <Feature n="03" id="cores" title="Climb five Cores" art={<CoreLadder />}>
-            You start at Core 1 with one kind of attack and a home lab of your own. Each Core adds one or two ideas, and the Map teaches each idea with a network to raid that’s built around it. Fifteen networks, three per Core.
-          </Feature>
-        </div>
-      </section>
-
-      <section className="band" id="play" ref={fadeFrom} aria-labelledby="play-h">
-        <div className="wrap">
-          <div className="closing">
-            <p className="eyebrow">Play</p>
-            <h2 id="play-h">Someone else’s lights are still on.</h2>
-            <p>Your first target is one Border Router and a porch light. Turn it off. Then keep your own lights on through the night.</p>
-            <button className="btn primary big" onClick={play}>Play now</button>
-            <p className="caption">Free. No account. No download. Your network saves to this browser.</p>
-            <p className="caption">Plays best in Chrome, Firefox or Safari on a desktop, at 1280 × 720 or larger, with a mouse and keyboard.</p>
-          </div>
         </div>
       </section>
 
@@ -260,7 +281,7 @@ export function Landing() {
             <p>Want to run it yourself? It’s <a href={SOURCE}>on GitHub</a>.</p>
           </div>
           <FootCol title="Play" links={[['Your network', play], ['The Map', () => game.go('map')], ['Sandbox', () => { location.href = '?sandbox'; }]]} />
-          <FootCol title="Learn" links={[['How it plays', () => jump('how')], ['The five Cores', () => jump('cores')]]} />
+          <FootCol title="Learn" links={[['How it plays', () => jump('how')], ['The five Cores', () => jump('cores')], ['Field guide', () => jump('guide')]]} />
           <FootCol title="Project" links={[['Dev log', () => jump('log')], ['Source', SOURCE], ['Design document', `${SOURCE}/blob/main/docs/design/GDD.md`], ['Progression plan', `${SOURCE}/blob/main/docs/design/PROGRESSION.md`]]} />
         </div>
         <div className="wrap foot-base">
@@ -277,19 +298,6 @@ function List({ title, items }: { title: string; items: [string, string][] }) {
     <div className="list">
       <h3>{title}</h3>
       <ul>{items.map(([a, b]) => <li key={a}><b>{a}</b><span>{b}</span></li>)}</ul>
-    </div>
-  );
-}
-
-function Feature({ n, title, art, flip, id, children }: { n: string; title: string; art: ReactNode; flip?: boolean; id?: string; children: ReactNode }) {
-  return (
-    <div className={`feature ${flip ? 'flip' : ''}`} id={id}>
-      <div className="feat-media">{art}</div>
-      <div className="feat-text">
-        <span className="feat-n">{n}</span>
-        <h3>{title}</h3>
-        <p>{children}</p>
-      </div>
     </div>
   );
 }
