@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { CAMPAIGN } from '@peeringwar/sim';
+import { findNetwork } from '@peeringwar/sim';
 import { game } from '../game';
 import { STAR_SLOTS, starSlots, starsLabel, type StarSet } from '../postmortem';
 
@@ -27,6 +27,27 @@ export function Stars({ stars, count, label, animate }: { stars?: StarSet; count
   );
 }
 
+/**
+ * The result screen's big stars, Clash-style: each slot lit by its own condition, revealed one at a
+ * time (`shown`), and tagged "New!" when the star is new on this network (`fresh`). The label
+ * always carries the final stars, so a screen reader hears the result once, not the count-up.
+ */
+export function BigStars({ stars, shown, fresh }: { stars: StarSet; shown: boolean[]; fresh: boolean[] }) {
+  const lit = starSlots(stars);
+  const newCount = fresh.filter(Boolean).length;
+  return (
+    <span className="big-stars" role="img" aria-label={`${starsLabel(stars)}${newCount ? ` (${newCount} new on this network)` : ''}`}>
+      {STAR_SLOTS.map((slot, i) => (
+        <span key={slot.key} className={`big-star s${i}${lit[i] ? ' lit' : ''}${lit[i] && shown[i] ? ' on' : ''}`} title={slot.hint}>
+          <i aria-hidden="true">★</i>
+          <small aria-hidden="true">{slot.label}</small>
+          {lit[i] && shown[i] && fresh[i] && <em className="new-star" aria-hidden="true">New!</em>}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** Where "back" goes from this raid, in words. */
 export function backLabel() {
   const k = game.raid?.ctx.kind;
@@ -36,7 +57,7 @@ export function raidTitle() {
   const r = game.raid!;
   if (r.ctx.kind === 'campaign') {
     const key = r.ctx.key;
-    const n = CAMPAIGN.find((c) => c.key === key);
+    const n = findNetwork(key);
     return n ? `${n.num}. ${n.name}` : 'Raid';
   }
   if (r.ctx.kind === 'overnight') return 'Overnight raid on your network';

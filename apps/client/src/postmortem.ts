@@ -5,6 +5,7 @@ import {
   step,
   type Input,
   type Layout,
+  type OpKind,
   type PayloadKind,
   type RaidResult,
   type RaidSetup,
@@ -103,10 +104,92 @@ export function ampCutLinks(setup: RaidSetup, inputs: Input[]): number[] {
   return [...cut];
 }
 
-/** The Attackers-table cell for a payload: its damage, or for Amplifiers what they cut. */
-export function attackerEffect(kind: PayloadKind, damageDealt: number, ampCuts: number): string {
+/** One defense a Slowloris held open, and for how many ticks in all. */
+export interface SlowlorisHold {
+  node: number;
+  ticks: number;
+}
+
+/**
+ * The defenses Slowloris held open: each tick one stands at its target IDS Sensor or Rate Limiter
+ * in `attacking` mode (the sim's attach rule), that defense counts the tick once however many
+ * Slowloris are on it (the effect doesn't stack). Slowloris deal no damage, so the result table
+ * shows this instead of "0 damage".
+ */
+export function slowlorisHolds(setup: RaidSetup, inputs: Input[]): SlowlorisHold[] {
+  const s = createRaid(setup, m0Balance);
+  const byTick = indexInputs(inputs);
+  const held = new Map<number, number>();
+  while (!s.ended) {
+    step(s, byTick.get(s.tick) ?? []);
+    const now = new Set<number>();
+    for (const u of s.units) {
+      if (u.kind !== 'slowloris' || u.hp <= 0 || u.mode !== 'attacking' || u.pos.at !== 'node' || u.pos.node !== u.targetNode) continue;
+      // With no defense left it falls back to a service and does nothing there: not a hold.
+      const k = s.world.kind[u.targetNode];
+      if (k !== 'ids' && k !== 'ratelimiter') continue;
+      now.add(s.world.ids[u.targetNode]);
+    }
+    for (const id of now) held.set(id, (held.get(id) ?? 0) + 1);
+  }
+  return [...held.entries()].map(([node, ticks]) => ({ node, ticks })).sort((a, b) => b.ticks - a.ticks || a.node - b.node);
+}
+
+/** "held IDS Sensor 30 open for 14 s", "held 2 defenses open (22 s in all)". */
+export function slowlorisEffect(layout: Layout, holds: SlowlorisHold[]): string {
+  const held = holds.filter((h) => h.ticks > 0);
+  if (!held.length) return 'held no defenses open';
+  const secs = (t: number) => `${Math.max(1, Math.round(t / 10))} s`;
+  if (held.length === 1) return `held ${nodeName(layout, held[0].node)} open for ${secs(held[0].ticks)}`;
+  return `held ${held.length} defenses open (${secs(held.reduce((a, h) => a + h.ticks, 0))} in all)`;
+}
+
+/**
+ * The Attackers-table cell for a payload: its damage, for Amplifiers what they cut, and for
+ * Slowloris (no damage of their own) what they held open, when `holds` is given.
+ */
+export function attackerEffect(kind: PayloadKind, damageDealt: number, ampCuts: number, extra: { holds?: SlowlorisHold[]; layout?: Layout } = {}): string {
   if (kind === 'amp' && damageDealt === 0) return ampCuts === 0 ? 'cut no cables' : `cut ${ampCuts} cable${ampCuts === 1 ? '' : 's'}`;
+  if (kind === 'slowloris' && damageDealt === 0 && extra.holds && extra.layout) return slowlorisEffect(extra.layout, extra.holds);
   return `${fmtDamage(damageDealt)} damage`;
+}
+
+/** What each Op did, counted from the raid's events: casts, and what landed on the cast tick. */
+export interface OpStats {
+  casts: number;
+  /** Port Scan: gates whose rules it exposed. */
+  revealed: number;
+  /** DNS Amp Burst: buildings its burst destroyed outright. */
+  destroyed: number;
+  /** LSA Injection: cables whose cost it rewrote. */
+  cables: number;
+}
+
+export function opStats(events: RaidEvent[]): Record<OpKind, OpStats> {
+  const zero = (): OpStats => ({ casts: 0, revealed: 0, destroyed: 0, cables: 0 });
+  const out: Record<OpKind, OpStats> = { portscan: zero(), dnsamp: zero(), lsa: zero() };
+  const castAt = new Map<number, OpKind[]>();
+  for (const { tick, e } of events) {
+    if (e.t !== 'cast') continue;
+    out[e.op].casts++;
+    if (e.op === 'lsa') out.lsa.cables++;
+    castAt.set(tick, [...(castAt.get(tick) ?? []), e.op]);
+  }
+  for (const { tick, e } of events) {
+    const ops = castAt.get(tick);
+    if (!ops) continue;
+    if (e.t === 'fwReveal' && ops.includes('portscan')) out.portscan.revealed++;
+    if (e.t === 'nodeDestroyed' && ops.includes('dnsamp')) out.dnsamp.destroyed++;
+  }
+  return out;
+}
+
+/** The Attackers-table cell for an Op: "revealed 3 gates", "2 bursts · destroyed 1 building", "rewrote 1 cable's cost". */
+export function opEffect(op: OpKind, st: OpStats): string {
+  const n = (k: number, one: string, many = `${one}s`) => `${k} ${k === 1 ? one : many}`;
+  if (op === 'portscan') return st.revealed ? `revealed ${n(st.revealed, 'gate')}` : 'revealed no gates';
+  if (op === 'dnsamp') return `${n(st.casts, 'burst')}${st.destroyed ? ` · destroyed ${n(st.destroyed, 'building')}` : ''}`;
+  return st.cables === 1 ? 'rewrote 1 cable’s cost' : `rewrote ${st.cables} cables’ costs`;
 }
 
 // ------------------------------------------------------------ stars
