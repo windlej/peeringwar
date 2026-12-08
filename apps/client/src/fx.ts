@@ -48,3 +48,8 @@ export const view = {
  */
 export const endMoment = { until: 0 };
 export const endMomentPending = (now = performance.now()) => now < endMoment.until;
+
+/** prefers-reduced-motion: reduce, read live (DOM effects; the renderer tracks its own copy). */
+export function prefersReducedMotion(): boolean {
+  return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+}
