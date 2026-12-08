@@ -53,6 +53,11 @@ describe('phaseBanner', () => {
   it('points to another payload when only the selected one is spent', () => {
     expect(phaseBanner({ ...base, selectedLeft: 0, totalLeft: 2 }).text).toMatch(/^No Ping Flood squads left — pick another payload/);
   });
+  it('names the number keys for the army bar cards there are', () => {
+    expect(phaseBanner({ ...base, selectedLeft: 0, totalLeft: 2 }).text).toBe('No Ping Flood squads left — pick another payload (keys 1–3) to keep sending.');
+    expect(phaseBanner({ ...base, selectedLeft: 0, totalLeft: 2, payloadKeys: 5 }).text).toBe('No Ping Flood squads left — pick another payload (keys 1–5) to keep sending.');
+    expect(phaseBanner({ ...base, selectedLeft: 0, totalLeft: 2, payloadKeys: 1 }).text).toBe('No Ping Flood squads left — pick another payload to keep sending.');
+  });
   it('covers pause, traceroute and replay', () => {
     expect(phaseBanner({ ...base, paused: true }).text).toMatch(/^Paused/);
     expect(phaseBanner({ ...base, tracing: true }).text).toMatch(/^Traceroute armed/);

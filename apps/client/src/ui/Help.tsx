@@ -2,6 +2,8 @@ import { useRef } from 'react';
 import { game } from '../game';
 import { BASE_STORAGE, REPEAT_STAR_PCT } from '../progress';
 import { useModal } from './modal';
+import { OP_META, PAYLOAD_META, PAYLOAD_ORDER, OP_ORDER } from '../payloads';
+import { AttackIcon } from './AttackIcon';
 
 export function Help({ onClose }: { onClose: () => void }) {
   const f = game.features;
@@ -18,7 +20,16 @@ export function Help({ onClose }: { onClose: () => void }) {
         <ul>
           <li>A building goes <b>dark</b> when it’s destroyed, or when it spends <b>10 seconds in total</b> cut off from every Border Router.</li>
           <li><b>Three stars, each earned on its own:</b> ★ 50% outage (weighted by building size: the NOC and Border Routers count for more, so 5 of 9 buildings dark can still be under 50%) · ★ the NOC dark · ★ everything dark (100%). The NOC star doesn’t need the 50% star, and the other way round. Everything dark means every Border Router destroyed too: a Border Router that’s still standing is never cut off.</li>
-          <li><b>Ping Flood</b> heads for the nearest service and jams thin cables on the way.{game.core.payloads.includes('syn') && <> <b>SYN Flood</b> breaks firewalls.</>}{game.core.payloads.includes('amp') && <> <b>Amplifier</b> floods cables that have no backup.</>}</li>
+          <li>Your attacks, picked from the army bar at the bottom of a raid (hover a card to see why it fits the network you’re on):
+            <ul className="help-attacks">
+              {PAYLOAD_ORDER.filter((k) => game.core.payloads.includes(k)).map((k) => (
+                <li key={k}><AttackIcon kind={k} size={18} /> <b>{PAYLOAD_META[k].name}</b> {PAYLOAD_META[k].desc}</li>
+              ))}
+              {OP_ORDER.filter((o) => game.core.ops.includes(o)).map((o) => (
+                <li key={o}><AttackIcon kind={o} size={18} /> <b>{OP_META[o].name}</b> (Op) {OP_META[o].desc}</li>
+              ))}
+            </ul>
+          </li>
           <li><b>Core</b> = your network’s tier. Earn stars on the Map (and credits) to unlock the next; each Core adds a new idea, and the Map teaches each one with a network built around it.</li>
           <li><b>AS{game.profile.asn}</b> is your network’s ID number on the internet (an Autonomous System number). Other networks are named by theirs.</li>
         </ul>
@@ -49,7 +60,9 @@ export function Help({ onClose }: { onClose: () => void }) {
               <div><dt><kbd>Shift</kbd> + click</dt><dd>Send five</dd></div>
               <div><dt><kbd>Tab</kbd> to a Border Router button, <kbd>Enter</kbd></dt><dd>Send a squad</dd></div>
               <div><dt><kbd>Shift</kbd> + <kbd>Enter</kbd> on it</dt><dd>Send five</dd></div>
-              <div><dt><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></dt><dd>Pick payload</dd></div>
+              <div><dt><kbd>1</kbd>–<kbd>9</kbd></dt><dd>Pick an attack card</dd></div>
+              {game.core.opSlots > 0 && <div><dt><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd></dt><dd>Arm an Op, then click the board</dd></div>}
+              {game.core.opSlots > 0 && <div><dt><kbd>Esc</kbd></dt><dd>Cancel an armed Op</dd></div>}
               {f.traceroute && <div><dt><kbd>T</kbd></dt><dd>Traceroute</dd></div>}
               <div><dt><kbd>Space</kbd></dt><dd>Pause</dd></div>
               <div><dt><kbd>F</kbd></dt><dd>Speed</dd></div>

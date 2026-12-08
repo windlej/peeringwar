@@ -1,7 +1,18 @@
 import type { Icon } from '../progress';
+import { AttackIcon, type AttackKind } from './AttackIcon';
 
-/** Small line icons for unlock lists. Neutral ink; colour stays with the network. */
-export function Glyph({ icon }: { icon: Icon }) {
+/**
+ * Small line icons for unlock lists. Neutral ink; colour stays with the network. An unlock that
+ * is an attack or Op (`attack` on the unlock entry) shows that attack's own icon instead.
+ */
+export function Glyph({ icon, attack }: { icon: Icon; attack?: AttackKind }) {
+  if (attack) {
+    return (
+      <span className="glyph glyph-attack" aria-hidden="true">
+        <AttackIcon kind={attack} size={18} />
+      </span>
+    );
+  }
   const d: Record<Icon, JSX.Element> = {
     payload: <><circle cx="4" cy="8" r="1.6" /><circle cx="8.5" cy="5" r="1.6" /><circle cx="8.5" cy="11" r="1.6" /><path d="M11 8h3" /></>,
     cable: <path d="M2 12C6 12 6 4 14 4" />,

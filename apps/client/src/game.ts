@@ -44,7 +44,7 @@ import {
   saveProfile, sellValue, storageCap, upgradeBlock, type CoreDef, type CoreLevel, type Profile,
 } from './progress';
 import { EARLIER_VERSION_NOTE, balanceVersionNote, loadLayouts, saveLayouts, saveReplay, simVersionNote, type ReplayFile } from './storage';
-import { OverlapDetector, PAYLOAD_PROFILE, RAID_MARKER, ToastGate, cableName, jamText, mergeToast, nodeName } from './raidToasts';
+import { OverlapDetector, PAYLOAD_PROFILE, RAID_MARKER, RaidFeedback, ToastGate, cableName, defenseAdvice, jamText, mergeToast, nodeName } from './raidToasts';
 import { ATTACK_TOAST, UNIT_NAME, defenseMilestone, defenseToastText, noWayInText, tracerouteText, wouldHold } from './raidControls';
 
 export const BAL = m0Balance;
@@ -94,6 +94,8 @@ export interface Toast {
   text: string;
   tone: 'info' | 'bad' | 'good' | 'star';
   at: number;
+  /** The attack or Op the toast is about: shown as its icon. */
+  icon?: PayloadKind | OpKind;
 }
 
 /** One undoable edit: the layout before it, and the credits it cost (negative for a sale's refund). */
@@ -385,8 +387,8 @@ export class Game {
   }
 
   // ------------------------------------------------------------ toasts
-  toast(text: string, tone: Toast['tone'] = 'info') {
-    this.toasts.push({ id: this.toastId++, text, tone, at: performance.now() });
+  toast(text: string, tone: Toast['tone'] = 'info', icon?: Toast['icon']) {
+    this.toasts.push({ id: this.toastId++, text, tone, at: performance.now(), ...(icon ? { icon } : {}) });
     if (this.toasts.length > 6) this.toasts.shift();
     this.changed();
   }
@@ -842,13 +844,13 @@ export class Game {
     if (!r || r.replay || r.phase !== 'attack') return;
     const n = Math.min(count, this.armyLeft(r.payload));
     if (n <= 0) {
-      this.toast(`No ${PAYLOAD_NAME[r.payload]} left`, 'bad');
+      this.toast(`No ${PAYLOAD_NAME[r.payload]} left: pick another attack in the army bar`, 'bad', r.payload);
       return;
     }
     // Dead-end door and this payload finds no target from it (Amplifiers): it would hold there forever.
     // Pings and SYN Floods sent there attack the door itself, so they go.
     if (wouldHold(r.sim, border, r.payload)) {
-      if (this.refusalGate(`nowayin${border}`, performance.now())) this.toast(noWayInText(r.setup.layout, r.sim, border, r.payload), 'bad');
+      if (this.refusalGate(`nowayin${border}`, performance.now())) this.toast(noWayInText(r.setup.layout, r.sim, border, r.payload), 'bad', r.payload);
       return;
     }
     for (let i = 0; i < n; i++) r.inputs.push({ tick: r.sim.tick, kind: 'deploy', payload: r.payload, border });
@@ -958,9 +960,9 @@ export class Game {
     this.changed();
   }
   /** Raid feedback toast: debounced per key, and an identical toast already showing is refreshed, not stacked. */
-  private raidToast(r: RaidSession, key: string, text: string, tone: Toast['tone'], now: number) {
+  private raidToast(r: RaidSession, key: string, text: string, tone: Toast['tone'], now: number, icon?: Toast['icon']) {
     if (!r.gate.allow(key, now)) return;
-    this.toasts = mergeToast(this.toasts, { id: this.toastId++, text, tone, at: now });
+    this.toasts = mergeToast(this.toasts, { id: this.toastId++, text, tone, at: now, ...(icon ? { icon } : {}) });
     this.changed();
   }
 
@@ -1015,11 +1017,12 @@ export class Game {
     const s = r.sim;
     const layout = r.setup.layout;
     const now = performance.now();
+    const have = PAYLOAD_KINDS.filter((k) => (r.setup.army[k] ?? 0) > 0);
     for (const e of events) {
       // One squad saturating copper, or squads a second apart, is normal pacing: stay quiet.
       // Only squads clumped onto one entry cable that then saturates toast (OverlapDetector).
       const jam = r.jam.push(s.tick, e);
-      if (jam) this.raidToast(r, `jam${jam.link}`, jamText(layout, jam.link), 'bad', now);
+      if (jam) this.raidToast(r, `jam${jam.link}`, jamText(layout, jam.link), 'bad', now, 'ping');
       switch (e.t) {
         case 'spawn':
           r.unitKind.set(e.unit, e.kind);
@@ -1032,7 +1035,12 @@ export class Game {
           const prev = r.defKills.get(key) ?? 0;
           r.defKills.set(key, prev + 1);
           const m = defenseMilestone(prev, prev + 1);
-          if (m !== null) this.raidToast(r, `def${e.by}`, defenseToastText(layout, e.by, m, UNIT_NAME[kind][m === 1 ? 0 : 1]), 'info', now);
+          if (m !== null) {
+            // The milestone says who is stopping you; the advice says what to do about it.
+            const defKind = layout.nodes.find((n) => n.id === e.by)?.kind;
+            const text = defenseToastText(layout, e.by, m, UNIT_NAME[kind][m === 1 ? 0 : 1]) + '.' + defenseAdvice(defKind, kind, have);
+            this.raidToast(r, `def${e.by}`, text, 'info', now, kind);
+          }
           break;
         }
         case 'shot':
@@ -1061,17 +1069,22 @@ export class Game {
           this.toast(e.which === 'sev1' ? '★ Everything dark' : e.which === 'sev2' ? '★ The NOC went dark' : '★ 50% outage reached', 'star');
           break;
         case 'cast':
-          this.raidToast(r, `cast${e.op}${s.tick}`, castText(layout, e), 'info', now);
+          this.raidToast(r, `cast${e.op}${s.tick}`, castText(layout, e), 'info', now, e.op);
           if (r.traceroute.path && r.traceroute.border !== null && e.op === 'lsa') r.traceroute.path = previewProfile(s, r.traceroute.border, r.traceroute.profile);
           break;
         case 'opEnd':
-          if (e.op === 'lsa' && e.link !== undefined) this.raidToast(r, `lsaEnd${e.link}`, `LSA Injection wore off: the ${cableName(layout, e.link)} is back to its own cost`, 'info', now);
+          if (e.op === 'lsa' && e.link !== undefined) this.raidToast(r, `lsaEnd${e.link}`, `LSA Injection wore off: the ${cableName(layout, e.link)} is back to its own cost`, 'info', now, 'lsa');
           break;
         case 'end':
           this.toast(`Raid over (${e.reason})`, 'info');
           break;
       }
     }
+    // Once a tick: why squads are stuck at a gate, and what a Slowloris or Frag Storm just did
+    // (each said once a raid; RaidFeedback keeps the record).
+    let fb = raidFeedback.get(r);
+    if (!fb) raidFeedback.set(r, (fb = new RaidFeedback(layout)));
+    for (const t of fb.scan(s, have)) this.raidToast(r, t.key, t.text, t.tone, now, t.icon);
     r.shots = r.shots.filter((x) => x.until > now);
   }
 
@@ -1130,6 +1143,9 @@ export class Game {
     else this.startRaid(r.setup.army, r.ctx, r.setup.ops);
   }
 }
+
+/** Per raid session: which "why is this happening" toasts were already said (handleEvents). */
+const raidFeedback = new WeakMap<RaidSession, RaidFeedback>();
 
 /** A live (alive, not dark) DNS Server within DNS Amp Burst's reflector range of (x, y) milli-tiles. */
 export function dnsReflectorNear(sim: SimState, x: number, y: number): boolean {

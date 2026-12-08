@@ -60,6 +60,8 @@ export interface BannerState {
   /** Squads left of the selected payload, and its name. */
   selectedLeft: number;
   selectedName: string;
+  /** Payload cards in the army bar (number keys 1–N pick them). Defaults to 3. */
+  payloadKeys?: number;
 }
 
 export interface Banner {
@@ -80,7 +82,9 @@ export function phaseBanner(s: BannerState): Banner {
   if (s.paused) return { tone: 'idle', text: 'Paused — press Space or Resume to carry on.' };
   if (s.tracing) return { tone: 'go', text: 'Traceroute armed — click a Border Router to trace its path. Esc cancels.' };
   if (s.selectedLeft <= 0) {
-    return { tone: 'go', text: `No ${s.selectedName} squads left — pick another payload (keys 1–3) to keep sending.` };
+    const n = s.payloadKeys ?? 3;
+    const keys = n > 1 ? ` (keys 1–${Math.min(9, n)})` : '';
+    return { tone: 'go', text: `No ${s.selectedName} squads left — pick another payload${keys} to keep sending.` };
   }
   return { tone: 'go', text: 'Attack started — click a Border Router (or Tab to its button) to send a squad. Shift+click sends five.' };
 }

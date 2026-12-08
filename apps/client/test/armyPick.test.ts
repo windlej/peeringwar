@@ -91,3 +91,38 @@ describe('addBlockedReason (T3)', () => {
     }
   });
 });
+
+describe('Ops in the army builder (Cores 4–5)', () => {
+  const base = CAMPAIGN.find((c) => c.opening)!;
+  const withOps = { ...base, opening: { ...base.opening!, ops: { portscan: 1 } } };
+
+  it('suggests the opening’s Ops when the Core has them, none when the opening has none', () => {
+    expect(pick.suggestedOps(withOps, core(5))).toEqual({ portscan: 1, dnsamp: 0, lsa: 0 });
+    expect(pick.suggestedOps(base, core(5))).toEqual({ portscan: 0, dnsamp: 0, lsa: 0 });
+    expect(pick.suggestedOps(withOps, core(3))).toBeNull(); // Port Scan is Core 4
+    expect(pick.suggestedOps({ ...base, opening: { ...base.opening!, ops: { portscan: 1, lsa: 1 } } }, core(4))).toBeNull(); // LSA is Core 5
+    expect(pick.suggestedOps(null, core(5))).toBeNull();
+  });
+
+  it('opens on the opening’s Ops; otherwise the saved Ops trimmed to the Core, if they fit', () => {
+    expect(pick.initialOps({ net: withOps, core: core(5), saved: { lsa: 3 } })).toEqual({ portscan: 1, dnsamp: 0, lsa: 0 });
+    expect(pick.initialOps({ net: null, core: core(5), saved: { lsa: 2, dnsamp: 1 } })).toEqual({ portscan: 0, dnsamp: 1, lsa: 2 });
+    expect(pick.initialOps({ net: null, core: core(4), saved: { lsa: 2, portscan: 1 } })).toEqual({ portscan: 1, dnsamp: 0, lsa: 0 });
+    expect(pick.initialOps({ net: null, core: core(4), saved: { portscan: 2 } })).toEqual({ portscan: 0, dnsamp: 0, lsa: 0 }); // over the 1 slot
+    expect(pick.initialOps({ net: null, core: core(5), saved: 'junk' })).toEqual({ portscan: 0, dnsamp: 0, lsa: 0 });
+  });
+
+  it('says why another Op doesn’t fit', () => {
+    expect(pick.addOpBlockedReason({ portscan: 0 }, 'portscan', core(4))).toBeNull();
+    expect(pick.addOpBlockedReason({ portscan: 1 }, 'portscan', core(4))).toBe('Your 1 Op slot is used: remove an Op to take a Port Scan.');
+    expect(pick.addOpBlockedReason({ portscan: 1, lsa: 2 }, 'dnsamp', core(5))).toBe('All 3 Op slots are used: remove one to take a DNS Amp Burst.');
+    expect(pick.addOpBlockedReason({}, 'lsa', core(4))).toBe("LSA Injection isn't unlocked at Core 4.");
+    expect(pick.opsTotal({ portscan: 1, lsa: 2 })).toBe(3);
+  });
+
+  it('names the next attacks to unlock', () => {
+    expect(pick.nextUnlockText(core(1), CORES)).toBe('SYN Flood unlocks at Core 2.');
+    expect(pick.nextUnlockText(core(3), CORES)).toBe('HTTP Flood and Slowloris unlock at Core 4.');
+    expect(pick.nextUnlockText(core(5), CORES)).toBeNull();
+  });
+});

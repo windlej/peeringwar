@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { type Layout, type PayloadKind, type ValidationIssue, validateLayout } from '@peeringwar/sim';
+import { type Layout, type ValidationIssue, validateLayout } from '@peeringwar/sim';
 import { BAL, game, type RaidCtx } from '../game';
 import { Stage } from '../renderer';
 import { ArmyBuilder } from './ArmyBuilder';
@@ -15,6 +15,7 @@ import { BattleLog } from './BattleLog';
 import { ContextMenu } from './ContextMenu';
 import { focusScreen, isModalOpen } from './modal';
 import { boardSummary } from './BoardA11y';
+import { opCards, opForKey, payCards, payloadForKey } from '../armyBar';
 
 export function App() {
   useSyncExternalStore(game.subscribe, game.getVersion);
@@ -194,19 +195,30 @@ function editorKey(e: KeyboardEvent, mod: boolean, openArmy: () => void) {
 function raidKey(e: KeyboardEvent) {
   const r = game.raid;
   if (!r) return;
-  const pay: Record<string, PayloadKind> = { '1': 'ping', '2': 'syn', '3': 'amp' };
-  if (pay[e.key] && (r.setup.army[pay[e.key]] ?? 0) > 0) r.payload = pay[e.key];
-  else if (e.key === ' ') {
+  const live = !r.replay && r.phase !== 'ended';
+  // Number keys pick army-bar cards in order (1–9); Q/W/E arm the 1st/2nd/3rd Op card (attack only).
+  const cards = payCards(r.setup.army, (k) => game.armyLeft(k));
+  const pay = live && !e.metaKey && !e.ctrlKey && !e.altKey ? payloadForKey(e.key, cards) : null;
+  const op = live && r.phase === 'attack' && !e.metaKey && !e.ctrlKey && !e.altKey ? opForKey(e.key, opCards(r.setup.ops, (o) => game.opsLeft(o))) : null;
+  if (pay) {
+    if (r.phase === 'scout' || game.armyLeft(pay) > 0) r.payload = pay;
+  } else if (op) {
+    return game.armOp(r.op === op ? null : op);
+  } else if (e.key === ' ') {
     e.preventDefault();
     if (r.phase === 'attack') r.paused = !r.paused;
   } else if (e.key === 'f' || e.key === 'F') r.speed = r.speed === 1 ? 2 : r.speed === 2 ? 4 : 1;
-  else if ((e.key === 't' || e.key === 'T') && game.features.traceroute) return game.toggleTraceroute();
+  else if ((e.key === 't' || e.key === 'T') && game.features.traceroute) {
+    if (r.op) r.op = null;
+    return game.toggleTraceroute();
+  }
   else if (e.key === 'Enter' && r.phase === 'scout') {
     game.beginAttack();
     focusFirstBorder();
   }
   else if (e.key === 'Escape') {
-    if (r.traceroute.armed) r.traceroute.armed = false;
+    if (r.op) r.op = null;
+    else if (r.traceroute.armed) r.traceroute.armed = false;
     else if (r.phase === 'ended') return game.exitRaid();
   } else return;
   game.changed();
