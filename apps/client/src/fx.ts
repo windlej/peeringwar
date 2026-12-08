@@ -49,6 +49,17 @@ export const view = {
 export const endMoment = { until: 0 };
 export const endMomentPending = (now = performance.now()) => now < endMoment.until;
 
+/**
+ * Home effects the DOM can trigger: `collectWave()` makes the house-lights brighten in a wave out
+ * from the buildings (the credit-collect juice). The renderer reads `collectAt`.
+ */
+export const fxHome = {
+  collectAt: -1e9,
+  collectWave(now = performance.now()) {
+    fxHome.collectAt = now;
+  },
+};
+
 /** prefers-reduced-motion: reduce, read live (DOM effects; the renderer tracks its own copy). */
 export function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
