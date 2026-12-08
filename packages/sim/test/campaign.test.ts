@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAMPAIGN, m0Balance, runToEnd, validateLayout, type Input, type PayloadKind } from '../src';
+import { BONUS, CAMPAIGN, findNetwork, m0Balance, runToEnd, validateLayout, type Input, type OpKind, type PayloadKind } from '../src';
 
 // Army budget (Gbps of housing) per Core. Mirrors apps/client/src/progress.ts.
 const BUDGET = { 1: 20000, 2: 35000, 3: 50000, 4: 60000, 5: 70000 } as const;
@@ -78,4 +78,51 @@ describe('campaign', () => {
       }),
     ).toBe(true);
   });
+});
+
+// ---------------------------------------------------------------- Bonus networks (m0-sim-3)
+// Each pins one plan (inputs written out in ticks) that reaches the opening's stars inside the Core's
+// budget and Op slots. Op slots per Core mirror apps/client/src/progress.ts (Core 4: 1, Core 5: 3).
+const OP_SLOTS = { 4: 1, 5: 3 } as const;
+const HOUSING: Record<PayloadKind, number> = { ping: 5000, syn: 2000, amp: 5000, http: 6000, slowloris: 3000, frag: 4000 };
+const dep = (tick: number, payload: PayloadKind, border: number): Input => ({ tick, kind: 'deploy', payload, border });
+const BONUS_PLANS: Record<string, { army: Partial<Record<PayloadKind, number>>; ops?: Partial<Record<OpKind, number>>; inputs: Input[]; min: number }> = {
+  busy: { army: { http: 10 }, inputs: Array.from({ length: 10 }, (_, i) => dep(10 + i * 50, 'http', i % 2 ? 4 : 2)), min: 2 },
+  blind: {
+    army: { http: 10 }, ops: { portscan: 1 },
+    inputs: [{ tick: 10, kind: 'cast', op: 'portscan', x: 15500, y: 18500 }, ...Array.from({ length: 10 }, (_, i) => dep(20 + i * 10, 'http', 2))], min: 2,
+  },
+  detour: {
+    army: { frag: 2, ping: 12 }, ops: { lsa: 2 },
+    inputs: [
+      { tick: 10, kind: 'cast', op: 'lsa', link: 101, cost: 100 }, { tick: 140, kind: 'cast', op: 'lsa', link: 101, cost: 100 },
+      dep(15, 'frag', 2), dep(18, 'frag', 2), ...Array.from({ length: 12 }, (_, i) => dep(22 + i * 10, 'ping', 2)),
+    ], min: 2,
+  },
+};
+
+describe('bonus networks', () => {
+  it('are separate from the 15 chapter networks, so they never count toward a Core upgrade', () => {
+    expect(BONUS.map((b) => b.key)).toEqual(['busy', 'blind', 'detour']);
+    for (const b of BONUS) {
+      expect(b.bonus).toBe(true);
+      expect(CAMPAIGN.some((c) => c.key === b.key)).toBe(false);
+      expect(findNetwork(b.key)).toBe(b);
+    }
+  });
+  for (const b of BONUS) {
+    it(`#${b.num} ${b.name}: valid, its opening matches the pinned plan, and the plan reaches its stars within Core ${b.core}'s limits`, () => {
+      expect(validateLayout(b.layout, m0Balance).filter((i) => i.severity === 'error')).toEqual([]);
+      const plan = BONUS_PLANS[b.key];
+      expect(b.opening!.army).toEqual(plan.army);
+      expect(b.opening!.ops ?? {}).toEqual(plan.ops ?? {});
+      expect(b.opening!.stars).toBe(plan.min);
+      const housing = Object.entries(plan.army).reduce((s, [k, n]) => s + HOUSING[k as PayloadKind] * (n ?? 0), 0);
+      expect(housing).toBeLessThanOrEqual(BUDGET[b.core]);
+      const charges = Object.values(plan.ops ?? {}).reduce((s, n) => s + (n ?? 0), 0);
+      expect(charges).toBeLessThanOrEqual(OP_SLOTS[b.core as 4 | 5]);
+      const setup = { simVersion: 't', balanceVersion: m0Balance.version, layout: b.layout, army: plan.army, ops: plan.ops, seed: 1 };
+      expect(runToEnd(setup, plan.inputs, m0Balance).result.stars.count).toBeGreaterThanOrEqual(plan.min);
+    });
+  }
 });

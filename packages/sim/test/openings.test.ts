@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CAMPAIGN, m0Balance, runToEnd, type Input, type PayloadKind } from '../src';
+import { BONUS, CAMPAIGN, m0Balance, runToEnd, type Input, type OpKind, type PayloadKind } from '../src';
 
 // B7 (playtest M0.5): the ArmyBuilder's "Known opening" text must work for a human playing in
 // real time, not just for the tick-0 plan campaign.test.ts pins. Read-only: these replay the plan
@@ -307,5 +307,65 @@ describe('Every Known opening, replayed from its text with human timing, reaches
     expect(net.hint).toMatch(/alternate them, one squad a second/);
     expect(net.hint).not.toMatch(/same time/);
     expect(net.opening!.text).toMatch(/alternating the west and east borders, one squad a second/);
+  });
+});
+
+// ---------------------------------------------------------------- Bonus networks (m0-sim-3)
+// Same human model. A recast "as soon as it wears off" lands 0.5–2 s after the 12 s expiry; a Port
+// Scan "between the west and north gates" lands within a tile of the midpoint.
+function bonusRun(key: string, inputs: Input[], army?: Partial<Record<PayloadKind, number>>, ops?: Partial<Record<OpKind, number>>) {
+  const net = BONUS.find((c) => c.key === key)!;
+  const setup = { simVersion: 't', balanceVersion: m0Balance.version, layout: net.layout, army: army ?? net.opening!.army, ops: ops ?? net.opening!.ops, seed: 1 };
+  return runToEnd(setup, [...inputs].sort((a, b) => a.tick - b.tick), m0Balance).result.stars.count;
+}
+function rate(key: string, plan: Plan, stars: number, seed = 1, army?: Partial<Record<PayloadKind, number>>, ops?: Partial<Record<OpKind, number>>) {
+  const r = rng(seed);
+  let ok = 0;
+  for (let i = 0; i < 100; i++) if (bonusRun(key, plan(r), army, ops) >= stars) ok++;
+  return ok;
+}
+// Busy Signal: "10 HTTP Floods, alternating the west and east borders, one every 5 seconds."
+const busyText = (gap = 50, payload: PayloadKind = 'http', n = 10): Plan => (r) => {
+  const o: Input[] = [];
+  paced(o, r, r(10, 30), n, gap, [2, 4], payload);
+  return o;
+};
+// Blind Spot: "Cast the Port Scan between the west and north gates. Then send the 10 HTTP Floods, one a
+// second, into the door whose gate doesn't deny Application." The west door (Border Router 2) is that door.
+const blindText = (door = 2, scan = true): Plan => (r) => {
+  const o: Input[] = [];
+  let t = r(10, 30);
+  if (scan) { o.push({ tick: t, kind: 'cast', op: 'portscan', x: 15500 + r(-1000, 1000), y: 18500 + r(-1000, 1000) }); t += r(10, 30); }
+  paced(o, r, t, 10, 10, [door], 'http');
+  return o;
+};
+// Detour: "Cast LSA Injection on the Router 10–Router 11 cable at cost 100, and cast it again as soon as
+// it wears off. Right after the first cast, send the 2 Frag Storms into Border Router 2 at once, then the
+// 12 Pings one a second."
+const detourText = (lsa = 2, frag = 2): Plan => (r) => {
+  const o: Input[] = [];
+  const t0 = r(10, 30);
+  let cast = t0;
+  for (let k = 0; k < lsa; k++) { o.push({ tick: cast, kind: 'cast', op: 'lsa', link: 101, cost: 100 }); cast += 120 + r(5, 20); }
+  const t = frag ? burst(o, r, t0 + r(5, 15), frag, 'frag', 2) : t0 + r(5, 15);
+  paced(o, r, t, 12 + (2 - frag), 10, [2]);
+  return o;
+};
+
+describe('Bonus openings, played as written in real time (m0-sim-3)', () => {
+  for (const seed of [1, 2, 3]) {
+    it(`Busy Signal (seed ${seed}): ≥ 90% of 100 runs reach 2★`, () => expect(rate('busy', busyText(), 2, seed)).toBeGreaterThanOrEqual(90));
+    it(`Blind Spot (seed ${seed}): ≥ 90% of 100 runs reach 2★`, () => expect(rate('blind', blindText(), 2, seed)).toBeGreaterThanOrEqual(90));
+    it(`Detour (seed ${seed}): ≥ 90% of 100 runs reach 2★`, () => expect(rate('detour', detourText(), 2, seed)).toBeGreaterThanOrEqual(90));
+  }
+  it('Busy Signal: the same budget in Ping Floods, one a second or one every 2 s, never reaches 2★', () => {
+    for (const gap of [10, 20]) expect(rate('busy', busyText(gap, 'ping', 12), 2, 1, { ping: 12 })).toBe(0);
+  });
+  it('Blind Spot: the same plan through either wrong door reaches 2★ far less often (why scan first)', () => {
+    const right = rate('blind', blindText(2), 2);
+    for (const door of [3, 4]) expect(rate('blind', blindText(door), 2)).toBeLessThanOrEqual(right - 50);
+  });
+  it('Detour: without the LSA Injection the same army stays below 2★ in most runs', () => {
+    expect(rate('detour', detourText(0), 2, 1, undefined, {})).toBeLessThanOrEqual(25);
   });
 });

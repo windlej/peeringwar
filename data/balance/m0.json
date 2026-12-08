@@ -54,7 +54,7 @@
       "speed": 150, "target": "spof_link", "loadParked": 3000
     },
     "http": {
-      "class": "application", "housing": 2000, "squad": 3, "hp": 70000, "dpsTick": 1400,
+      "class": "application", "housing": 2000, "squad": 3, "hp": 105000, "dpsTick": 1400,
       "speed": 250, "target": "hub_dns_storage", "vsHubDnsPct": 200
     },
     "slowloris": {
