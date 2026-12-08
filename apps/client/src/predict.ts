@@ -11,7 +11,7 @@ import type { Balance, Input, Layout, NodeKind, PayloadKind, SimState } from '@p
 import { PAYLOAD_PROFILE, cableFromTo, cableLabel, nodeName, previewTarget } from './raidToasts';
 
 /** Same names as game.ts PAYLOAD_NAME (kept here so this module stays free of game state). */
-export const PAYLOAD_TITLE: Record<PayloadKind, string> = { ping: 'Ping Flood', syn: 'SYN Flood', amp: 'Amplifier' };
+export const PAYLOAD_TITLE: Record<PayloadKind, string> = { ping: 'Ping Flood', syn: 'SYN Flood', amp: 'Amplifier', http: 'HTTP Flood', slowloris: 'Slowloris', frag: 'Frag Storm' };
 
 export interface FloodOpts {
   payload?: PayloadKind;

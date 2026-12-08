@@ -104,6 +104,9 @@ const UNIT: Record<PayloadKind, [string, string]> = {
   ping: ['Ping', 'Pings'],
   syn: ['SYN Flood', 'SYN Floods'],
   amp: ['Amplifier', 'Amplifiers'],
+  http: ['HTTP Flood', 'HTTP Floods'],
+  slowloris: ['Slowloris', 'Slowloris'],
+  frag: ['Frag Storm', 'Frag Storms'],
 };
 
 /** Units per squad from the balance data (Ping 5, SYN 1, Amplifier 1). */

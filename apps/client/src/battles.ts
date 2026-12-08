@@ -1,6 +1,6 @@
 import {
   createRaid, indexInputs, m0Balance, raidResult, step,
-  type Input, type Layout, type NodeKind, type PayloadKind, type RaidResult,
+  type Input, type Layout, type NodeKind, type OpKind, type PayloadKind, type RaidResult,
 } from '@peeringwar/sim';
 import { direction } from './overnight';
 import { fmtDamage } from './postmortem';
@@ -178,7 +178,8 @@ export interface TimelineEntry {
   text: string;
 }
 
-const PAY: Record<PayloadKind, string> = { ping: 'Ping Flood', syn: 'SYN Flood', amp: 'Amplifier' };
+const PAY: Record<PayloadKind, string> = { ping: 'Ping Flood', syn: 'SYN Flood', amp: 'Amplifier', http: 'HTTP Flood', slowloris: 'Slowloris', frag: 'Frag Storm' };
+const OP: Record<OpKind, string> = { portscan: 'Port Scan', dnsamp: 'DNS Amp Burst', lsa: 'LSA Injection' };
 const KIND: Record<NodeKind, string> = {
   noc: 'NOC', border: 'Border Router', router: 'Router', firewall: 'Firewall', ids: 'IDS Sensor',
   ratelimiter: 'Rate Limiter', hub: 'Customer Hub', vault: 'Credit Vault', dns: 'DNS Server',
@@ -209,6 +210,12 @@ export function battleTimeline(rec: BattleRecord): TimelineEntry[] {
     if (i.kind === 'surrender') {
       flush();
       out.push({ tick: i.tick, tone: 'info', text: 'Attacker called it off' });
+      continue;
+    }
+    if (i.kind === 'cast') {
+      flush();
+      const where = i.op === 'lsa' && i.link !== undefined ? ` on ${cable(i.link)}, cost ${i.cost}` : '';
+      out.push({ tick: i.tick, tone: 'attack', text: `Op: ${OP[i.op]}${where}` });
       continue;
     }
     if (group && group.payload === i.payload && group.border === i.border && i.tick - group.last <= 20) {

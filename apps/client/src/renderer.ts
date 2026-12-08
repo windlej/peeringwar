@@ -22,7 +22,9 @@ const CREAM = 0xf3e6cc; // building names in a raid
 const DEAD_LINE = 0x2a3446; // a cable with a destroyed end: gone for good
 
 /** Hostile path colours for Route Preview / Traceroute, one per targeting profile. */
-export const PROFILE_COLOR: Record<TargetProfile, number> = { any: ICE, firewall_then_any: 0xf2f7ff, spof_link: 0x6f9dff };
+export const PROFILE_COLOR: Record<TargetProfile, number> = {
+  any: ICE, firewall_then_any: 0xf2f7ff, spof_link: 0x6f9dff, hub_dns_storage: 0xc6efff, attach_defense: 0x7fb2d9, defense_then_any: 0xdcf6ff,
+};
 const CLASS_SHORT = { volumetric: 'VOL', protocol: 'PRO', application: 'APP', intrusion: 'INT' } as const;
 const FONT = '"Host Grotesk Variable", "Host Grotesk", system-ui, sans-serif';
 

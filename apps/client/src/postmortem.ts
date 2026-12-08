@@ -19,7 +19,7 @@ export interface RaidEvent {
   e: SimEvent;
 }
 
-const PAY_NOUN: Record<PayloadKind, string> = { ping: 'Pings', syn: 'SYN Floods', amp: 'Amplifiers' };
+const PAY_NOUN: Record<PayloadKind, string> = { ping: 'Pings', syn: 'SYN Floods', amp: 'Amplifiers', http: 'HTTP Floods', slowloris: 'Slowloris', frag: 'Frag Storms' };
 
 /** Canonical names (raidToasts.nodeName): "NOC", "Router 10"; cables read "the cable from A to B". */
 function cableName(layout: Layout, id: number): string {
@@ -461,7 +461,7 @@ function topDefense(
   layout: Layout,
   defenses?: RaidResult['perDefense'],
 ): { name: string; text: string; share: number } | null {
-  const spawned: Record<PayloadKind, number> = { ping: 0, syn: 0, amp: 0 };
+  const spawned: Record<PayloadKind, number> = { ping: 0, syn: 0, amp: 0, http: 0, slowloris: 0, frag: 0 };
   const kindOf = new Map<number, PayloadKind>();
   const kills = new Map<number, Map<PayloadKind, number>>();
 

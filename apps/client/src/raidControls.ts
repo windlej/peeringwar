@@ -20,6 +20,9 @@ export const UNIT_NAME: Record<PayloadKind, [string, string]> = {
   ping: ['Ping', 'Pings'],
   syn: ['SYN', 'SYNs'],
   amp: ['Amplifier', 'Amplifiers'],
+  http: ['HTTP Flood', 'HTTP Floods'],
+  slowloris: ['Slowloris', 'Slowloris'],
+  frag: ['Frag Storm', 'Frag Storms'],
 };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -228,7 +231,9 @@ export function borderTag(sim: SimState, borderId: number): string | null {
 
 // ------------------------------------------------------------ Traceroute (CONF-005)
 
-const PROFILE_KIND: Record<TargetProfile, PayloadKind> = { any: 'ping', firewall_then_any: 'syn', spof_link: 'amp' };
+const PROFILE_KIND: Record<TargetProfile, PayloadKind> = {
+  any: 'ping', firewall_then_any: 'syn', spof_link: 'amp', hub_dns_storage: 'http', attach_defense: 'slowloris', defense_then_any: 'frag',
+};
 
 /**
  * What each traced firewall does to the traced payload and how it fails when swamped:

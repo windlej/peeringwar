@@ -29,6 +29,8 @@ export const BalanceSchema = z.object({
     levelDpsPct: int,
     armyBudgetMbps: int.positive(),
     mapTiles: int.positive(),
+    /** Most Op charges one raid may carry (m0-sim-3). */
+    opSlots: int.nonnegative(),
   }),
   linkTiers: z.object({
     copper: z.object({ maxLength: int, capacity: int.positive(), defaultCost: int }),
@@ -67,6 +69,27 @@ export const BalanceSchema = z.object({
       housing: int, squad: int.positive(), hp: int.positive(), dpsTick: int, speed: int.positive(),
       target: z.literal('spof_link'), loadParked: int,
     }),
+    // m0-sim-3 (Cores 4–5). None of these carry a cable load: only Volumetric payloads do.
+    http: z.object({
+      class: z.enum(['volumetric', 'protocol', 'application', 'intrusion']),
+      housing: int, squad: int.positive(), hp: int.positive(), dpsTick: int, speed: int.positive(),
+      target: z.literal('hub_dns_storage'), vsHubDnsPct: int,
+    }),
+    slowloris: z.object({
+      class: z.enum(['volumetric', 'protocol', 'application', 'intrusion']),
+      housing: int, squad: int.positive(), hp: int.positive(), dpsTick: int, speed: int.positive(),
+      target: z.literal('attach_defense'), attachMax: int.positive(), fireRatePct: int.positive(),
+    }),
+    frag: z.object({
+      class: z.enum(['volumetric', 'protocol', 'application', 'intrusion']),
+      housing: int, squad: int.positive(), hp: int.positive(), dpsTick: int, speed: int.positive(),
+      target: z.literal('defense_then_any'), evasion: z.literal(true),
+    }),
+  }),
+  ops: z.object({
+    portscan: z.object({ radius: int.positive() }),
+    dnsamp: z.object({ radius: int.positive(), reflectorRange: int.positive(), damage: int.nonnegative(), load: int.nonnegative(), ticks: int.positive() }),
+    lsa: z.object({ ticks: int.positive(), costs: z.array(int.min(1).max(100)).min(1) }),
   }),
   classMultPct: z.object({ firewall: classMult, ids: classMult, ratelimiter: classMult }),
 });

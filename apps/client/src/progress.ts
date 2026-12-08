@@ -1,4 +1,4 @@
-import { CAMPAIGN, CHAPTER_STARS_TO_ADVANCE, m0Balance, type Layout, type NodeKind, type PayloadKind } from '@peeringwar/sim';
+import { CAMPAIGN, CHAPTER_STARS_TO_ADVANCE, m0Balance, type Layout, type NodeKind, type OpKind, type PayloadKind } from '@peeringwar/sim';
 import type { ReplayFile } from './storage';
 
 /**
@@ -22,6 +22,9 @@ export interface CoreDef {
   title: string;
   armyMbps: number;
   payloads: PayloadKind[];
+  /** Ops (spells) this Core can carry, and how many charges fit in one raid (GAME_FEEL_PLAN.md). */
+  ops: OpKind[];
+  opSlots: number;
   caps: Record<NodeKind, number>;
   maxLevel: 1 | 2 | 3;
   features: Features;
@@ -30,7 +33,7 @@ export interface CoreDef {
   /** Credits to climb *to* this Core (0 for Core 1). */
   upgradeCost: number;
   /** What this Core adds, shown on Home ("Next") and on the reveal screen. */
-  unlocks: { name: string; what: string; icon: Icon }[];
+  unlocks: { name: string; what: string; icon: Icon; attack?: PayloadKind | OpKind }[];
 }
 export type Icon = 'payload' | 'cable' | 'route' | 'building' | 'rule' | 'level' | 'gate';
 
@@ -41,52 +44,58 @@ const NONE: Features = { acl: false, traceroute: false, fiber: false, costs: fal
 
 export const CORES: CoreDef[] = [
   {
-    level: 1, title: 'Home Lab', armyMbps: 20000, payloads: ['ping'], maxLevel: 1, starCredits: 60, upgradeCost: 0,
+    level: 1, title: 'Home Lab', armyMbps: 20000, payloads: ['ping'], ops: [], opSlots: 0, maxLevel: 1, starCredits: 60, upgradeCost: 0,
     caps: { noc: 1, border: 2, router: 3, firewall: 1, ids: 1, ratelimiter: 0, hub: 2, vault: 0, dns: 1 },
     features: NONE,
     unlocks: [
-      { name: 'Ping Flood', what: 'Heads for the nearest service and jams thin cables on the way.', icon: 'payload' },
+      { name: 'Ping Flood', what: 'Heads for the nearest service and jams thin cables on the way.', icon: 'payload', attack: 'ping' },
       { name: 'Copper cables', what: 'Short, thin links', icon: 'cable' },
       { name: 'Auto-Cable', what: 'Wires your buildings for you', icon: 'route' },
     ],
   },
   {
-    level: 2, title: 'SOHO', armyMbps: 35000, payloads: ['ping', 'syn'], maxLevel: 2, starCredits: 120, upgradeCost: 250,
+    level: 2, title: 'SOHO', armyMbps: 35000, payloads: ['ping', 'syn'], ops: [], opSlots: 0, maxLevel: 2, starCredits: 120, upgradeCost: 250,
     caps: { noc: 1, border: 2, router: 4, firewall: 2, ids: 2, ratelimiter: 0, hub: 3, vault: 1, dns: 1 },
     features: { ...NONE, acl: true, traceroute: true },
     unlocks: [
-      { name: 'SYN Flood', what: 'Breaks firewalls five times faster', icon: 'payload' },
+      { name: 'SYN Flood', what: 'Breaks firewalls five times faster', icon: 'payload', attack: 'syn' },
       { name: 'Firewall rules', what: 'Choose what each gate blocks', icon: 'rule' },
       { name: 'Traceroute', what: 'Reveal hidden rules on one path', icon: 'route' },
       { name: 'Level 2 buildings', what: 'More health and damage', icon: 'level' },
     ],
   },
   {
-    level: 3, title: 'Small ISP', armyMbps: 50000, payloads: ['ping', 'syn', 'amp'], maxLevel: 2, starCredits: 200, upgradeCost: 600,
+    level: 3, title: 'Small ISP', armyMbps: 50000, payloads: ['ping', 'syn', 'amp'], ops: [], opSlots: 0, maxLevel: 2, starCredits: 200, upgradeCost: 600,
     caps: { noc: 1, border: 3, router: 6, firewall: 3, ids: 2, ratelimiter: 0, hub: 4, vault: 2, dns: 1 },
     features: { ...NONE, acl: true, traceroute: true, fiber: true, costs: true, preview: true, ecmp: true },
     unlocks: [
-      { name: 'Amplifier', what: 'Parks on a cable with no backup and floods it', icon: 'payload' },
+      { name: 'Amplifier', what: 'Parks on a cable with no backup and floods it', icon: 'payload', attack: 'amp' },
       { name: 'Fiber links', what: 'Longer, faster, cheaper to route over', icon: 'cable' },
       { name: 'Link costs + Route Preview', what: 'Bend where attackers walk', icon: 'route' },
       { name: 'Third Border Router', what: 'One more way in, for them and for you', icon: 'building' },
     ],
   },
   {
-    level: 4, title: 'Regional ISP', armyMbps: 60000, payloads: ['ping', 'syn', 'amp'], maxLevel: 3, starCredits: 300, upgradeCost: 1000,
+    level: 4, title: 'Regional ISP', armyMbps: 60000, payloads: ['ping', 'syn', 'amp', 'http', 'slowloris'], ops: ['portscan'], opSlots: 1, maxLevel: 3, starCredits: 300, upgradeCost: 1000,
     caps: { noc: 1, border: 3, router: 6, firewall: 4, ids: 2, ratelimiter: 1, hub: 4, vault: 2, dns: 1 },
     features: { ...NONE, acl: true, traceroute: true, fiber: true, costs: true, preview: true, ecmp: true },
     unlocks: [
+      { name: 'HTTP Flood', what: 'Goes straight for Hubs and DNS, and shrugs off Rate Limiters', icon: 'payload', attack: 'http' },
+      { name: 'Slowloris', what: 'Holds a sensor open so it fires 60% slower', icon: 'payload', attack: 'slowloris' },
+      { name: 'Port Scan (Op)', what: 'Reveals the rules on every gate in an area', icon: 'route', attack: 'portscan' },
       { name: 'Rate Limiter', what: 'An aura that slows and grinds traffic', icon: 'building' },
       { name: 'Level 3 buildings', what: 'Firewalls get a second rule slot', icon: 'level' },
       { name: 'Bigger army', what: `Room for ${pingSquads(60000)} Ping squads (was ${pingSquads(50000)})`, icon: 'payload' },
     ],
   },
   {
-    level: 5, title: 'Metro Carrier', armyMbps: 70000, payloads: ['ping', 'syn', 'amp'], maxLevel: 3, starCredits: 400, upgradeCost: 1500,
+    level: 5, title: 'Metro Carrier', armyMbps: 70000, payloads: ['ping', 'syn', 'amp', 'http', 'slowloris', 'frag'], ops: ['portscan', 'dnsamp', 'lsa'], opSlots: 3, maxLevel: 3, starCredits: 400, upgradeCost: 1500,
     caps: { noc: 1, border: 3, router: 6, firewall: 4, ids: 2, ratelimiter: 1, hub: 4, vault: 2, dns: 1 },
     features: { acl: true, traceroute: true, fiber: true, costs: true, preview: true, ecmp: true, failMode: true },
     unlocks: [
+      { name: 'Frag Storm', what: 'Walks through firewalls to hunt the defenses', icon: 'payload', attack: 'frag' },
+      { name: 'DNS Amp Burst (Op)', what: 'Reflects off their DNS: damage and jammed cables nearby', icon: 'route', attack: 'dnsamp' },
+      { name: 'LSA Injection (Op)', what: 'Rewrites one cable’s cost for 12 s', icon: 'route', attack: 'lsa' },
       { name: 'Fail open or closed', what: 'Decide what a swamped gate does', icon: 'gate' },
       { name: 'Full army', what: `Room for ${pingSquads(70000)} Ping squads, the most there is`, icon: 'payload' },
     ],

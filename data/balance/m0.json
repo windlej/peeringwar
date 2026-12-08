@@ -1,5 +1,5 @@
 {
-  "version": "m0.3",
+  "version": "m0.4",
   "rules": {
     "tickMs": 100,
     "raidTicks": 900,
@@ -12,7 +12,8 @@
     "levelHpPct": 12,
     "levelDpsPct": 10,
     "armyBudgetMbps": 70000,
-    "mapTiles": 44
+    "mapTiles": 44,
+    "opSlots": 3
   },
   "linkTiers": {
     "copper": { "maxLength": 6000, "capacity": 2000, "defaultCost": 10 },
@@ -51,7 +52,24 @@
     "amp": {
       "class": "volumetric", "housing": 5000, "squad": 1, "hp": 400000, "dpsTick": 0,
       "speed": 150, "target": "spof_link", "loadParked": 3000
+    },
+    "http": {
+      "class": "application", "housing": 2000, "squad": 3, "hp": 70000, "dpsTick": 1400,
+      "speed": 250, "target": "hub_dns_storage", "vsHubDnsPct": 200
+    },
+    "slowloris": {
+      "class": "application", "housing": 3000, "squad": 1, "hp": 220000, "dpsTick": 0,
+      "speed": 120, "target": "attach_defense", "attachMax": 2, "fireRatePct": 40
+    },
+    "frag": {
+      "class": "protocol", "housing": 4000, "squad": 1, "hp": 180000, "dpsTick": 2000,
+      "speed": 300, "target": "defense_then_any", "evasion": true
     }
+  },
+  "ops": {
+    "portscan": { "radius": 7000 },
+    "dnsamp": { "radius": 3000, "reflectorRange": 3000, "damage": 300000, "load": 4000, "ticks": 60 },
+    "lsa": { "ticks": 120, "costs": [1, 100] }
   },
   "classMultPct": {
     "firewall": { "volumetric": 50, "protocol": 150, "application": 100, "intrusion": 100 },

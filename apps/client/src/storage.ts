@@ -14,9 +14,24 @@ export interface ReplayFile {
   summary: string;
 }
 
+/**
+ * Older versions whose replays play out exactly the same on the current one. m0-sim-3 / m0.4 only
+ * added payloads and Ops; every m0-sim-2 raid keeps its golden hash (packages/sim/test/scenarios).
+ */
+const SAME_RULES: Record<string, string[]> = { 'm0-sim-3': ['m0-sim-2'], 'm0.4': ['m0.3'] };
+export const EARLIER_VERSION_NOTE = 'Recorded on an earlier version of the game. The attacks it uses work the same, so it plays out as it did.';
+
 /** Toast copy for a replay recorded on a different sim version than `current`, or null when they match. */
 export function simVersionNote(recorded: string, current: string): string | null {
-  return recorded === current ? null : 'This replay was recorded on another version of the game; it may play out differently.';
+  if (recorded === current) return null;
+  if (SAME_RULES[current]?.includes(recorded)) return EARLIER_VERSION_NOTE;
+  return 'This replay was recorded on another version of the game; it may play out differently.';
+}
+
+/** Same idea for the balance tables: null when they match or the older tables are a subset of these. */
+export function balanceVersionNote(recorded: string, current: string): string | null {
+  if (recorded === current || SAME_RULES[current]?.includes(recorded)) return null;
+  return `Replay was recorded on balance ${recorded}; it may play differently`;
 }
 
 export function loadLayouts(): Record<string, Layout> {

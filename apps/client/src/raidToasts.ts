@@ -54,8 +54,12 @@ export function isEntryCable(layout: Layout, id: number): boolean {
   return layout.nodes.some((n) => n.kind === 'border' && (n.id === l.a || n.id === l.b));
 }
 
-export const PROFILE_SHORT: Record<TargetProfile, string> = { any: 'Ping', firewall_then_any: 'SYN', spof_link: 'Amp' };
-export const PAYLOAD_PROFILE: Record<PayloadKind, TargetProfile> = { ping: 'any', syn: 'firewall_then_any', amp: 'spof_link' };
+export const PROFILE_SHORT: Record<TargetProfile, string> = {
+  any: 'Ping', firewall_then_any: 'SYN', spof_link: 'Amp', hub_dns_storage: 'HTTP', attach_defense: 'Slowloris', defense_then_any: 'Frag',
+};
+export const PAYLOAD_PROFILE: Record<PayloadKind, TargetProfile> = {
+  ping: 'any', syn: 'firewall_then_any', amp: 'spof_link', http: 'hub_dns_storage', slowloris: 'attach_defense', frag: 'defense_then_any',
+};
 
 /** Where a previewed payload ends up: "NOC", "Firewall 21, Router 3", "NOC–Router 3 cable", or "no target". */
 export function previewTarget(layout: Layout, p: Pick<PreviewPath, 'targetNodes' | 'targetLinks'>): string {

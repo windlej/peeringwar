@@ -1,4 +1,4 @@
-import type { AttackClass, Layout, LinkTier, NodeDef, NodeKind, PayloadKind } from '../types';
+import type { AttackClass, Layout, LinkTier, NodeDef, NodeKind, OpKind, PayloadKind } from '../types';
 import { PRESETS } from './presets';
 
 // The Map: 15 NPC networks, 3 per Core. Each teaches one idea.
@@ -179,7 +179,14 @@ export interface CampaignNetwork {
    * opening, so the two can't disagree (doorRoutes.test.ts, openings.test.ts; windows from
    * pacing-sweep.test.ts and openings.test.ts).
    */
-  opening?: { army: Partial<Record<PayloadKind, number>>; text: string; stars: 2 | 3; tip?: string };
+  opening?: { army: Partial<Record<PayloadKind, number>>; ops?: Partial<Record<OpKind, number>>; text: string; stars: 2 | 3; tip?: string };
+  /**
+   * Bonus network (m0-sim-3): teaches a Core 4–5 tool. Its stars never count toward a Core upgrade,
+   * so climbing is no harder than before. Lives in BONUS, not CAMPAIGN.
+   */
+  bonus?: boolean;
+  /** The new attacks or Ops this network is built to teach (shown as "Recommended"). */
+  teaches?: (PayloadKind | OpKind)[];
   /**
    * What the hint claims about where each door leads (its final destination), as data so the claim
    * can be checked against the Scout report's route chain for every network (client test
@@ -225,3 +232,15 @@ export const CAMPAIGN: CampaignNetwork[] = [
   { key: 'backbone', num: 15, core: 5, name: 'Backbone', idea: 'Everything at once.', hint: 'Scout every border. Spend your Traceroute well.', layout: backbone,
     opening: { stars: 2, army: { ping: 10, amp: 4 }, text: 'Send the 4 Amplifiers into the west Border Router 2 at once, then the 10 Pings alternating west and east, one a second.' } },
 ];
+
+// ---------------------------------------------------------------- Bonus networks (m0-sim-3)
+// Each teaches one Core 4–5 tool. Their stars pay credits but never count toward a Core upgrade.
+export const BONUS: CampaignNetwork[] = [];
+
+/** Every Map network, the 15 chapter networks first, then the bonus networks. */
+export const ALL_NETWORKS = (): CampaignNetwork[] => [...CAMPAIGN, ...BONUS];
+
+/** A Map network by key (chapter or bonus). */
+export function findNetwork(key: string): CampaignNetwork | undefined {
+  return CAMPAIGN.find((c) => c.key === key) ?? BONUS.find((c) => c.key === key);
+}

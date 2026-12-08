@@ -8,9 +8,10 @@ export type Army = Record<PayloadKind, number>;
 type CoreLike = Pick<CoreDef, 'level' | 'armyMbps' | 'payloads'>;
 
 const BAL = m0Balance;
-const KINDS: PayloadKind[] = ['ping', 'syn', 'amp'];
-const NAME: Record<PayloadKind, string> = { ping: 'Ping', syn: 'SYN Flood', amp: 'Amplifier' };
-const PLURAL: Record<PayloadKind, string> = { ping: 'Pings', syn: 'SYN Floods', amp: 'Amplifiers' };
+const KINDS: PayloadKind[] = ['ping', 'syn', 'amp', 'http', 'slowloris', 'frag'];
+const NAME: Record<PayloadKind, string> = { ping: 'Ping', syn: 'SYN Flood', amp: 'Amplifier', http: 'HTTP Flood', slowloris: 'Slowloris', frag: 'Frag Storm' };
+const PLURAL: Record<PayloadKind, string> = { ping: 'Pings', syn: 'SYN Floods', amp: 'Amplifiers', http: 'HTTP Floods', slowloris: 'Slowloris', frag: 'Frag Storms' };
+const emptyArmy = (): Army => ({ ping: 0, syn: 0, amp: 0, http: 0, slowloris: 0, frag: 0 });
 
 /** Attack capacity one squad of `kind` takes. */
 export function squadCost(kind: PayloadKind): number {
@@ -31,7 +32,7 @@ function squadNoun(kind: PayloadKind, n: number): string {
 /** The network's known opening, if this Core can field it (payloads unlocked, fits the budget). */
 export function suggestedArmy(net: CampaignNetwork | null | undefined, core: CoreLike): Army | null {
   if (!net?.opening) return null;
-  const a: Army = { ping: 0, syn: 0, amp: 0 };
+  const a: Army = emptyArmy();
   for (const [k, n] of Object.entries(net.opening.army) as [PayloadKind, number][]) {
     if (!n) continue;
     if (!core.payloads.includes(k)) return null;
@@ -50,7 +51,7 @@ export function suggestedArmy(net: CampaignNetwork | null | undefined, core: Cor
 export function initialArmy({ net, core, saved }: { net?: CampaignNetwork | null; core: CoreLike; saved: unknown }): Army {
   const sug = suggestedArmy(net, core);
   if (sug) return { ...sug };
-  const a: Army = { ping: 0, syn: 0, amp: 0 };
+  const a: Army = emptyArmy();
   if (saved && typeof saved === 'object') {
     for (const k of core.payloads) {
       const n = (saved as Partial<Record<PayloadKind, unknown>>)[k];
@@ -59,7 +60,7 @@ export function initialArmy({ net, core, saved }: { net?: CampaignNetwork | null
     const h = armyHousing(a, BAL);
     if (h > 0 && h <= core.armyMbps) return a;
   }
-  return { ping: core.payloads.includes('ping') ? maxSquads('ping', core.armyMbps) : 0, syn: 0, amp: 0 };
+  return { ...emptyArmy(), ping: core.payloads.includes('ping') ? maxSquads('ping', core.armyMbps) : 0 };
 }
 
 /**

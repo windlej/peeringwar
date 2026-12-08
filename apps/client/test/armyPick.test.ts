@@ -18,7 +18,8 @@ beforeAll(async () => {
 });
 
 const core = (level: number) => CORES.find((c) => c.level === level)!;
-const full = (a: Partial<Record<'ping' | 'syn' | 'amp', number>>) => ({ ping: 0, syn: 0, amp: 0, ...a });
+// Armies list every payload kind (m0-sim-3 added http, slowloris, frag); unused kinds are 0.
+const full = (a: Partial<Record<'ping' | 'syn' | 'amp', number>>) => ({ ping: 0, syn: 0, amp: 0, http: 0, slowloris: 0, frag: 0, ...a });
 const CARRIED = { ping: 6, syn: 0, amp: 4 }; // the playtest's Maze army carried into the next level
 
 describe('initialArmy (T3)', () => {
@@ -37,7 +38,7 @@ describe('initialArmy (T3)', () => {
   });
 
   it('range (no network) falls back to the saved army, trimmed to unlocked payloads', () => {
-    expect(pick.initialArmy({ net: null, core: core(4), saved: CARRIED })).toEqual(CARRIED);
+    expect(pick.initialArmy({ net: null, core: core(4), saved: CARRIED })).toEqual(full(CARRIED));
     expect(pick.initialArmy({ net: null, core: core(2), saved: { ping: 3, syn: 1, amp: 4 } })).toEqual(full({ ping: 3, syn: 1 }));
   });
 

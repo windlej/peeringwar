@@ -6,14 +6,18 @@ import { borderIds, predictFlood, starText } from '../predict';
 import { REPEAT_STAR_PCT, coreDef } from '../progress';
 import { nodeName } from '../raidToasts';
 import { useModal } from './modal';
+import { PAYLOAD_META } from '../payloads';
 
 const PAYLOAD_DESC: Record<PayloadKind, string> = {
   ping: 'Heads for the nearest service and jams thin cables on the way.',
   syn: 'Gate breaker: five times the damage against firewalls.',
   amp: 'Cable breaker: parks on a cable with no backup and floods it.',
+  http: PAYLOAD_META.http.desc,
+  slowloris: PAYLOAD_META.slowloris.desc,
+  frag: PAYLOAD_META.frag.desc,
 };
 const ARMY_KEY = 'pw.army.v1';
-const UNIT_PLURAL: Record<PayloadKind, string> = { ping: 'Pings', syn: 'SYN Floods', amp: 'Amplifiers' };
+const UNIT_PLURAL: Record<PayloadKind, string> = { ping: 'Pings', syn: 'SYN Floods', amp: 'Amplifiers', http: 'HTTP Floods', slowloris: 'Slowloris', frag: 'Frag Storms' };
 
 /** "4 squads (20 Pings)" for squads of several units; "3 SYN Floods" when a squad is one unit. */
 export function squadsLabel(k: PayloadKind, n: number): string {

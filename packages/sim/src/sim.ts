@@ -2,8 +2,12 @@ import type { Balance } from './balance';
 import { INF, dist2, idiv, scaleByLevel } from './math';
 import { computeReach, computeSpofs, dijkstra } from './routing';
 import {
+  EXT_PAYLOADS,
+  OP_KINDS,
   PAYLOAD_KINDS,
+  type CastInput,
   type EndReason,
+  type OpKind,
   type Input,
   type LinkState,
   type NodeState,
@@ -18,7 +22,7 @@ import {
 import { validateLayout } from './validate';
 import { CLASS_CODE, buildWorld, type World } from './world';
 
-export const SIM_VERSION = 'm0-sim-2';
+export const SIM_VERSION = 'm0-sim-3';
 
 const DROPPED = -2;
 
@@ -32,6 +36,16 @@ export interface SimState {
   units: UnitState[];
   nextUnitId: number;
   armyLeft: Record<PayloadKind, number>;
+  /**
+   * True when the setup uses anything added in m0-sim-3 (a new payload or any Op). Only then does
+   * `serializeState` append the extension block, so older raids keep their exact hashes.
+   */
+  ext: boolean;
+  opsLeft: Record<OpKind, number>;
+  /** Active DNS Amp Bursts: extra load on `links` (indices) until tick `until` (exclusive). */
+  bursts: { until: number; links: number[] }[];
+  /** Active LSA Injections: link index, injected cost, authored cost, expiry tick. Sorted by link. */
+  lsa: { link: number; cost: number; base: number; until: number }[];
   /** Lazily computed SPF rows per source node; cleared on routing change (alive rows) or node death (rubble rows). */
   rows: (Int32Array | undefined)[];
   /** Cached snapshots of node liveness / link routing state (invalidated on change). */
@@ -54,10 +68,26 @@ export interface SimState {
     damage: Record<PayloadKind, number>;
     breaches: { node: number; tick: number }[];
     deployedAny: boolean;
+    /** Damage dealt to buildings by Ops (DNS Amp Burst). */
+    opDamage: number;
+    opsUsed: Record<OpKind, number>;
   };
 }
 
-const zeroByPayload = (): Record<PayloadKind, number> => ({ ping: 0, syn: 0, amp: 0 });
+const zeroByPayload = (): Record<PayloadKind, number> => ({ ping: 0, syn: 0, amp: 0, http: 0, slowloris: 0, frag: 0 });
+const zeroByOp = (): Record<OpKind, number> => ({ portscan: 0, dnsamp: 0, lsa: 0 });
+
+/** Total Op charges in a setup. */
+export function opCharges(ops: Partial<Record<OpKind, number>> | undefined): number {
+  let sum = 0;
+  for (const k of OP_KINDS) sum += ops?.[k] ?? 0;
+  return sum;
+}
+
+/** Whether a setup uses m0-sim-3 content (a new payload or an Op). See `SimState.ext`. */
+export function usesExtensions(setup: Pick<RaidSetup, 'army' | 'ops'>): boolean {
+  return EXT_PAYLOADS.some((k) => (setup.army[k] ?? 0) > 0) || opCharges(setup.ops) > 0;
+}
 
 // ---------------------------------------------------------------- creation
 
@@ -74,6 +104,8 @@ export function createRaid(setup: RaidSetup, bal: Balance): SimState {
   const housing = armyHousing(setup.army, bal);
   if (housing > bal.rules.armyBudgetMbps)
     throw new Error(`Army uses ${housing / 1000} Gbps; budget is ${bal.rules.armyBudgetMbps / 1000} Gbps`);
+  const charges = opCharges(setup.ops);
+  if (charges > bal.rules.opSlots) throw new Error(`Raid carries ${charges} Op charges; the most is ${bal.rules.opSlots}`);
   const world = buildWorld(setup.layout, bal);
   const s: SimState = {
     tick: 0,
@@ -98,6 +130,10 @@ export function createRaid(setup: RaidSetup, bal: Balance): SimState {
     units: [],
     nextUnitId: 1,
     armyLeft: { ...zeroByPayload(), ...setup.army },
+    ext: usesExtensions(setup),
+    opsLeft: { ...zeroByOp(), ...setup.ops },
+    bursts: [],
+    lsa: [],
     rows: [],
     aliveCache: null,
     upCache: null,
@@ -118,6 +154,8 @@ export function createRaid(setup: RaidSetup, bal: Balance): SimState {
       damage: zeroByPayload(),
       breaches: [],
       deployedAny: false,
+      opDamage: 0,
+      opsUsed: zeroByOp(),
     },
   };
   recomputeRouting(s);
@@ -214,6 +252,15 @@ export interface TargetChoice {
 const NO_TARGET: TargetChoice = { node: -1, link: -1, approach: -1 };
 
 const isInfra = (w: World, i: number) => w.kind[i] === 'router' || w.kind[i] === 'firewall';
+/** Defenses that fire: what Frag Storm hunts and Slowloris attaches to. */
+const isActiveDefense = (w: World, i: number) => w.kind[i] === 'ids' || w.kind[i] === 'ratelimiter';
+
+/** Other live Slowloris units already heading for (or attached to) node `i`. */
+function slowlorisOn(s: SimState, i: number, selfId: number): number {
+  let n = 0;
+  for (const u of s.units) if (u.hp > 0 && u.kind === 'slowloris' && u.targetNode === i && u.id !== selfId) n++;
+  return n;
+}
 
 function bestNode(s: SimState, row: Int32Array, pred: (i: number) => boolean): number {
   let best = -1;
@@ -295,6 +342,16 @@ export function chooseTarget(s: SimState, profile: TargetProfile, u: number, sel
   if (profile === 'firewall_then_any') {
     const fw = bestNode(s, row, (i) => w.kind[i] === 'firewall');
     if (fw >= 0) return { node: fw, link: -1, approach: -1 };
+  } else if (profile === 'hub_dns_storage') {
+    const t = bestNode(s, row, (i) => w.kind[i] === 'hub' || w.kind[i] === 'dns' || w.kind[i] === 'vault');
+    if (t >= 0) return { node: t, link: -1, approach: -1 };
+  } else if (profile === 'defense_then_any') {
+    const t = bestNode(s, row, (i) => isActiveDefense(w, i));
+    if (t >= 0) return { node: t, link: -1, approach: -1 };
+  } else if (profile === 'attach_defense') {
+    const max = s.bal.payloads.slowloris.attachMax;
+    const t = bestNode(s, row, (i) => isActiveDefense(w, i) && slowlorisOn(s, i, selfId) < max);
+    if (t >= 0) return { node: t, link: -1, approach: -1 };
   }
   // "Nearest any" goes for *services*. Routers and firewalls are infrastructure (the maze itself,
   // like CoC walls): only targeted once no service is left — units still hit firewalls when blocked,
@@ -336,6 +393,7 @@ function attackNode(s: SimState, u: UnitState, node: number) {
   const p = s.bal.payloads[u.kind];
   let dmg = scaleByLevel(p.dpsTick, 1, s.bal.rules.levelDpsPct);
   if (s.world.kind[node] === 'firewall' && 'vsFirewallPct' in p) dmg = idiv(dmg * p.vsFirewallPct, 100);
+  if ((s.world.kind[node] === 'hub' || s.world.kind[node] === 'dns') && 'vsHubDnsPct' in p) dmg = idiv(dmg * p.vsHubDnsPct, 100);
   if (dmg <= 0) return;
   s.nodes[node].hp -= dmg;
   s.stats.damage[u.kind] += dmg;
@@ -397,6 +455,8 @@ function recordFwEntry(s: SimState, node: number) {
 
 /** Whether a unit at firewall `node` is currently blocked from passing. */
 function fwBlocks(s: SimState, u: UnitState, node: number): boolean {
+  // Frag Storm evasion: ACL denies and fail-closed overloads never stop it (inspection still hurts).
+  if ('evasion' in s.bal.payloads[u.kind]) return false;
   const fw = s.world.fw[node]!;
   const overloaded = s.nodes[node].fwOverloadedUntil > s.tick;
   if (overloaded) return fw.failClosed;
@@ -543,11 +603,19 @@ function runDefenses(s: SimState) {
   const m = s.units.length;
   const ux = new Int32Array(m);
   const uy = new Int32Array(m);
+  let anySlow = false;
   for (let k = 0; k < m; k++) {
     const [x, y] = unitXY(s, s.units[k]);
     ux[k] = x;
     uy[k] = y;
+    if (s.units[k].kind === 'slowloris') anySlow = true;
   }
+  // Slowloris attached per node: alive, standing at its target defense, holding it open.
+  const attached = anySlow ? new Int32Array(w.n) : null;
+  if (attached)
+    for (const u of s.units)
+      if (u.kind === 'slowloris' && u.hp > 0 && u.mode === 'attacking' && u.pos.at === 'node' && u.pos.node === u.targetNode) attached[u.targetNode]++;
+  const fireRatePct = bal.payloads.slowloris.fireRatePct;
   for (let i = 0; i < w.n; i++) {
     const ns = s.nodes[i];
     if (!ns.alive || ns.hp <= 0 || ns.dark) continue;
@@ -579,11 +647,12 @@ function runDefenses(s: SimState) {
       const dmg = scaleByLevel(b.hitDmg, w.level[i], bal.rules.levelDpsPct);
       hurtUnit(s, target, idiv(dmg * classMult(s, 'ids', target), 100), i);
       s.events.push({ t: 'shot', from: w.ids[i], unit: target.id });
-      ns.cooldown = b.cooldownTicks;
+      ns.cooldown = attached && attached[i] > 0 ? idiv(b.cooldownTicks * 100, fireRatePct) : b.cooldownTicks;
     } else if (kind === 'ratelimiter') {
       const b = bal.nodes.ratelimiter;
       const r2 = b.range * b.range;
-      const dmg = scaleByLevel(b.auraDpsTick, w.level[i], bal.rules.levelDpsPct);
+      let dmg = scaleByLevel(b.auraDpsTick, w.level[i], bal.rules.levelDpsPct);
+      if (attached && attached[i] > 0) dmg = idiv(dmg * fireRatePct, 100);
       for (let k = 0; k < m; k++) {
         const u = s.units[k];
         if (u.hp <= 0) continue;
@@ -597,11 +666,111 @@ function runDefenses(s: SimState) {
 
 // ---------------------------------------------------------------- per-tick phases
 
+function segDist2(px: number, py: number, ax: number, ay: number, bx: number, by: number): number {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const len2 = dx * dx + dy * dy;
+  const t = (px - ax) * dx + (py - ay) * dy;
+  if (len2 === 0 || t <= 0) return dist2(px, py, ax, ay);
+  if (t >= len2) return dist2(px, py, bx, by);
+  return dist2(px, py, ax + idiv(dx * t, len2), ay + idiv(dy * t, len2));
+}
+
+/** Expire Op effects whose time is up (start of the input phase). */
+function expireOps(s: SimState) {
+  if (s.bursts.length) {
+    const keep = s.bursts.filter((b) => b.until > s.tick);
+    if (keep.length !== s.bursts.length) {
+      for (let k = 0; k < s.bursts.length - keep.length; k++) s.events.push({ t: 'opEnd', op: 'dnsamp' });
+      s.bursts = keep;
+    }
+  }
+  if (s.lsa.length) {
+    const done = s.lsa.filter((o) => o.until <= s.tick);
+    if (done.length) {
+      s.lsa = s.lsa.filter((o) => o.until > s.tick);
+      for (const o of done) {
+        s.world.links[o.link].cost = o.base;
+        s.events.push({ t: 'opEnd', op: 'lsa', link: s.world.links[o.link].id });
+      }
+      recomputeRouting(s);
+      s.events.push({ t: 'routingChanged', links: done.map((o) => s.world.links[o.link].id) });
+    }
+  }
+}
+
+const isInt = (v: unknown): v is number => typeof v === 'number' && Number.isInteger(v);
+
+/** Cast an Op (GAME_FEEL_PLAN.md "Ops"). An invalid cast is ignored and costs nothing. */
+function castOp(s: SimState, inp: CastInput) {
+  const w = s.world;
+  const ops = s.bal.ops;
+  if (!OP_KINDS.includes(inp.op) || s.opsLeft[inp.op] <= 0) return;
+  if (inp.op === 'lsa') {
+    const l = isInt(inp.link) ? w.linkIdx.get(inp.link) : undefined;
+    if (l === undefined || !isInt(inp.cost) || !ops.lsa.costs.includes(inp.cost)) return;
+    const L = w.links[l];
+    if (!s.nodes[L.a].alive || !s.nodes[L.b].alive) return;
+    const prev = s.lsa.find((o) => o.link === l);
+    const base = prev ? prev.base : L.cost;
+    s.lsa = s.lsa.filter((o) => o.link !== l);
+    s.lsa.push({ link: l, cost: inp.cost, base, until: s.tick + ops.lsa.ticks });
+    s.lsa.sort((p, q) => p.link - q.link);
+    L.cost = inp.cost;
+    recomputeRouting(s);
+    s.opsLeft.lsa--;
+    s.stats.opsUsed.lsa++;
+    s.events.push({ t: 'cast', op: 'lsa', x: idiv(w.cx[L.a] + w.cx[L.b], 2), y: idiv(w.cy[L.a] + w.cy[L.b], 2), link: L.id, cost: inp.cost });
+    s.events.push({ t: 'routingChanged', links: [L.id] });
+    return;
+  }
+  if (!isInt(inp.x) || !isInt(inp.y)) return;
+  const x = inp.x;
+  const y = inp.y;
+  if (inp.op === 'portscan') {
+    const r2 = ops.portscan.radius * ops.portscan.radius;
+    s.opsLeft.portscan--;
+    s.stats.opsUsed.portscan++;
+    s.events.push({ t: 'cast', op: 'portscan', x, y });
+    for (let i = 0; i < w.n; i++) if (w.fw[i] && dist2(w.cx[i], w.cy[i], x, y) <= r2) reveal(s, i);
+    return;
+  }
+  // DNS Amp Burst: needs a live DNS Server (the reflector) within range of the point.
+  const b = ops.dnsamp;
+  const rr2 = b.reflectorRange * b.reflectorRange;
+  let reflector = false;
+  for (let i = 0; i < w.n; i++)
+    if (w.kind[i] === 'dns' && s.nodes[i].alive && !s.nodes[i].breached && dist2(w.cx[i], w.cy[i], x, y) <= rr2) reflector = true;
+  if (!reflector) return;
+  s.opsLeft.dnsamp--;
+  s.stats.opsUsed.dnsamp++;
+  s.events.push({ t: 'cast', op: 'dnsamp', x, y });
+  const r2 = b.radius * b.radius;
+  for (let i = 0; i < w.n; i++) {
+    const ns = s.nodes[i];
+    if (!ns.alive || ns.hp <= 0 || dist2(w.cx[i], w.cy[i], x, y) > r2) continue;
+    const dmg = Math.min(ns.hp, b.damage);
+    ns.hp -= b.damage;
+    s.stats.opDamage += dmg;
+  }
+  const links: number[] = [];
+  for (let l = 0; l < w.links.length; l++) {
+    const L = w.links[l];
+    if (segDist2(x, y, w.cx[L.a], w.cy[L.a], w.cx[L.b], w.cy[L.b]) <= r2) links.push(l);
+  }
+  if (links.length) s.bursts.push({ until: s.tick + b.ticks, links });
+}
+
 function applyInputs(s: SimState, inputs: Input[]) {
+  if (s.ext) expireOps(s);
   for (const inp of inputs) {
     if (inp.tick !== s.tick) continue;
     if (inp.kind === 'surrender') {
       s.surrendered = true;
+      continue;
+    }
+    if (inp.kind === 'cast') {
+      castOp(s, inp);
       continue;
     }
     const b = s.world.idx.get(inp.border);
@@ -643,6 +812,7 @@ function updateLinkLoads(s: SimState) {
     if (u.mode === 'parked' && 'loadParked' in p) s.links[u.pos.link].load += p.loadParked;
     else if (u.mode === 'moving' && 'loadTraversing' in p) s.links[u.pos.link].load += p.loadTraversing;
   }
+  for (const b of s.bursts) for (const l of b.links) s.links[l].load += s.bal.ops.dnsamp.load;
   for (let l = 0; l < w.links.length; l++) {
     const ls = s.links[l];
     const L = w.links[l];
@@ -760,6 +930,7 @@ export function computeOutageBp(s: SimState): number {
  */
 function cutoffPending(s: SimState): boolean {
   const w = s.world;
+  if (s.bursts.length || s.lsa.length) return true; // an Op is still bending the network
   for (let l = 0; l < w.links.length; l++) {
     const ls = s.links[l];
     if (ls.changeAt >= 0) return true;
@@ -850,6 +1021,7 @@ export function raidResult(s: SimState): RaidResult {
       damageDealt: s.stats.damage[kind],
     })),
     breaches: s.stats.breaches.map((b) => ({ node: w.ids[b.node], tick: b.tick })),
+    opsUsed: OP_KINDS.filter((op) => s.stats.opsUsed[op] > 0).map((op) => ({ op, used: s.stats.opsUsed[op] })),
   };
 }
 
