@@ -35,11 +35,12 @@ import {
   type ValidationIssue,
 } from '@peeringwar/sim';
 import { autoCable, autoCableMessage } from './autocable';
+import { fxBus } from './fx';
 import { fixTarget, overnightCount, overnightRaid, overnightStamps, pickOf, type FixTarget, type RaidPick } from './overnight';
 import { recordBattle } from './battles';
 import { isOnlyNoc, makeRefusalGate, placementRefusal } from './placement';
 import {
-  BUILD_COST, BUILDING_LEVEL_COST, REPEAT_STAR_PCT, SANDBOX, SANDBOX_CORE, coreDef, incomePerHour, loadProfile, newProfile,
+  BUILD_COST, BUILDING_LEVEL_COST, FIRST_THREE_STAR_BONUS, REPEAT_STAR_PCT, SANDBOX, SANDBOX_CORE, coreDef, incomePerHour, loadProfile, newProfile,
   saveProfile, sellValue, storageCap, upgradeBlock, type CoreDef, type CoreLevel, type Profile,
 } from './progress';
 import { EARLIER_VERSION_NOTE, balanceVersionNote, loadLayouts, saveLayouts, saveReplay, simVersionNote, type ReplayFile } from './storage';
@@ -84,6 +85,9 @@ export interface RaidReward {
   prevBest: number;
   credits: number;
   firstClear: boolean;
+  /** The first time this player ever 3-starred any network: `bonus` credits are included in `credits`. */
+  firstThreeStar: boolean;
+  bonus: number;
 }
 export interface Toast {
   id: number;
@@ -735,6 +739,7 @@ export class Game {
   }
   private newSession(setup: RaidSetup, replay: RaidSession['replay'], ctx: RaidCtx): RaidSession {
     const sim = createRaid(setup, BAL);
+    fxBus.reset();
     return {
       setup,
       sim,
@@ -817,11 +822,13 @@ export class Game {
     const prevBest = p.best[net.key] ?? 0;
     const per = coreDef(net.core).starCredits;
     const fresh = Math.max(0, stars - prevBest);
-    const credits = fresh * per + Math.floor(((stars - fresh) * per * REPEAT_STAR_PCT) / 100);
+    const firstThreeStar = stars === 3 && !Object.values(p.best).some((b) => b >= 3);
+    const bonus = firstThreeStar ? FIRST_THREE_STAR_BONUS : 0;
+    const credits = fresh * per + Math.floor(((stars - fresh) * per * REPEAT_STAR_PCT) / 100) + bonus;
     p.best[net.key] = Math.max(prevBest, stars);
     p.credits += credits;
     p.raidsPlayed++;
-    r.reward = { stars, prevBest, credits, firstClear: prevBest === 0 && stars > 0 };
+    r.reward = { stars, prevBest, credits, firstClear: prevBest === 0 && stars > 0, firstThreeStar, bonus };
     this.persist();
   }
   /** Squads still deployable (sim count minus inputs queued for the next tick). */
@@ -982,6 +989,7 @@ export class Game {
     for (const u of s.units) r.prevPos.set(u.id, unitXY(s, u));
     const inputs = r.replay ? r.replay.byTick.get(s.tick) ?? [] : r.inputs.filter((i) => i.tick === s.tick);
     step(s, inputs);
+    fxBus.emit(s, s.events, s.tick - 1, performance.now());
     this.handleEvents(r, s.events);
     if (s.ended) {
       r.phase = 'ended';

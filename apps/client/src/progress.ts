@@ -110,6 +110,11 @@ export const coreDef = (c: CoreLevel) => CORES[c - 1];
 export const BUILDING_LEVEL_COST: Record<2 | 3, number> = { 2: 100, 3: 250 };
 /** Replaying a network: stars you already had pay this share of their first-time price. */
 export const REPEAT_STAR_PCT = 15;
+/**
+ * One-time bonus the first time a player ever 3-stars any network (D39). About one Core 2 network's
+ * worth of first-time stars: a moment, not an economy lever.
+ */
+export const FIRST_THREE_STAR_BONUS = 150;
 
 // ------------------------------------------------------------ economy
 /** Credits to place a building. The NOC comes with the network. */
