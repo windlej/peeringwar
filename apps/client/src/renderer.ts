@@ -1,6 +1,7 @@
 import { Application, BlurFilter, Container, Graphics, Text, TextStyle } from 'pixi.js';
 import { previewProfile, unitXY, withLinkCost, type NodeKind, type PreviewPath, type SimState, type TargetProfile, type UnitState } from '@peeringwar/sim';
 import { BAL, KIND_LABEL, MAP, TILE, dnsReflectorNear, game, nodeSize, type Game } from './game';
+import { layoutLabels, type Box, type LabelSpot } from './labelLayout';
 import { linkLoad, nodeStatus, shortName, type NodeStatusKind } from './combatView';
 import { PAYLOAD_PROFILE, cableName, nodeName, previewTarget } from './raidToasts';
 import { noWayIn } from './raidControls';
@@ -537,6 +538,21 @@ export class Stage {
 
     const hover = raid ? this.focusNode(nodes) : undefined;
     const manyNames = nodes.length > 14;
+    // Raid names, laid out so they never overlap each other, a building, or a gate's rule label.
+    let spots: Map<number, LabelSpot | null> | null = null;
+    if (raid) {
+      const px = 1 / this.cam.scale;
+      const avoid: Box[] = [];
+      for (const n of nodes) {
+        if (n.kind !== 'firewall') continue;
+        const w = 12 * 10 * 0.56 * px; // "FAIL-CLOSED" at 10 px
+        avoid.push({ x0: n.cx - w / 2, y0: n.y - 9 - 13 * px, x1: n.cx + w / 2, y1: n.y - 9 });
+      }
+      spots = layoutLabels(
+        nodes.map((n) => ({ id: n.id, kind: n.kind, cx: n.cx, cy: n.cy, s: n.s, size: 9.5 * px, text: manyNames ? shortName(n.kind, n.id) : nodeName(raid.setup.layout, n.id) })),
+        avoid,
+      );
+    }
 
     // buildings
     for (const n of nodes) {
@@ -583,7 +599,12 @@ export class Stage {
         // short form; hovering a building always shows its full name.
         const hot = hover?.id === n.id;
         const txt = hot || !manyNames ? nodeName(raid.setup.layout, n.id) : shortName(n.kind, n.id);
-        this.labels.put(`nk${n.id}`, txt, n.cx, n.cy + n.s * 0.8 + 3, { size: hot ? 12 : 9.5, color: out ? 0x8a98b0 : CREAM, anchor: [0.5, 0], alpha: hot ? 1 : out ? 0.6 : 0.8, weight: hot ? '600' : '500' });
+        const spot = spots?.get(n.id);
+        if (hot || spot === undefined) {
+          this.labels.put(`nk${n.id}`, txt, n.cx, n.cy + n.s * 0.8 + 3, { size: hot ? 12 : 9.5, color: out ? 0x8a98b0 : CREAM, anchor: [0.5, 0], alpha: hot ? 1 : out ? 0.6 : 0.8, weight: hot ? '600' : '500' });
+        } else if (spot) {
+          this.labels.put(`nk${n.id}`, txt, spot.x, spot.y, { size: 9.5, color: out ? 0x8a98b0 : CREAM, anchor: spot.anchor, alpha: out ? 0.6 : 0.8, weight: '500' });
+        }
       } else if (showLabel) {
         const txt = `${KIND_LABEL[n.kind]}${editing && n.level > 1 ? ' · L' + n.level : ''}`;
         this.labels.put(`nk${n.id}`, txt, n.cx, n.y + n.s + 4, { size: 11, color: out ? 0x8a98b0 : INK, anchor: [0.5, 0], alpha: out ? 0.75 : 0.9 });
