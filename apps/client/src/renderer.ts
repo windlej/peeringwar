@@ -1,9 +1,16 @@
 import { Application, BlurFilter, Container, Graphics, Text, TextStyle } from 'pixi.js';
-import { unitXY, type NodeKind, type PreviewPath, type TargetProfile } from '@peeringwar/sim';
-import { BAL, KIND_LABEL, MAP, TILE, game, nodeSize, type Game } from './game';
+import { previewProfile, unitXY, withLinkCost, type NodeKind, type PreviewPath, type SimState, type TargetProfile, type UnitState } from '@peeringwar/sim';
+import { BAL, KIND_LABEL, MAP, TILE, dnsReflectorNear, game, nodeSize, type Game } from './game';
+import { layoutLabels, type Box, type LabelSpot } from './labelLayout';
 import { linkLoad, nodeStatus, shortName, type NodeStatusKind } from './combatView';
-import { nodeName } from './raidToasts';
+import { PAYLOAD_PROFILE, cableName, nodeName, previewTarget } from './raidToasts';
+import { noWayIn } from './raidControls';
 import { getScoutOverlay } from './scoutOverlay';
+import { fxBus, fxHome, view } from './fx';
+import { sfx } from './sfx';
+import { OP_META } from './payloads';
+import { FX, KIND_TINT, RaidFx } from './raidFx';
+import { clamp01, easeOut, hash32, houseWaveDelay, jitter, rand01 } from './fxParticles';
 
 // "Lights on": your network is amber light on a night ground; attackers are cold light;
 // anything offline goes dark. See docs/design/PROGRESSION.md §6.
@@ -22,7 +29,9 @@ const CREAM = 0xf3e6cc; // building names in a raid
 const DEAD_LINE = 0x2a3446; // a cable with a destroyed end: gone for good
 
 /** Hostile path colours for Route Preview / Traceroute, one per targeting profile. */
-export const PROFILE_COLOR: Record<TargetProfile, number> = { any: ICE, firewall_then_any: 0xf2f7ff, spof_link: 0x6f9dff };
+export const PROFILE_COLOR: Record<TargetProfile, number> = {
+  any: ICE, firewall_then_any: 0xf2f7ff, spof_link: 0x6f9dff, hub_dns_storage: 0xc6efff, attach_defense: 0x7fb2d9, defense_then_any: 0xdcf6ff,
+};
 const CLASS_SHORT = { volumetric: 'VOL', protocol: 'PRO', application: 'APP', intrusion: 'INT' } as const;
 const FONT = '"Host Grotesk Variable", "Host Grotesk", system-ui, sans-serif';
 
@@ -101,7 +110,20 @@ function homesFor(id: number, level: number) {
     h.push({ dx: Math.cos(ang) * r * 1.25, dy: Math.sin(ang) * r, s: 1 + R() * 1.4, a: 0.35 + R() * 0.6, warm: R() > 0.8 });
   }
   homesCache.set(key, h);
+  homesDist.set(h, { d: h.map((x) => Math.hypot(x.dx, x.dy)), max: Math.max(0.001, ...h.map((x) => Math.hypot(x.dx, x.dy))) });
   return h;
+}
+/** Each house-light's distance from its hub (tiles) and the farthest one: the blink-out wave's timing. */
+const homesDist = new WeakMap<object, { d: number[]; max: number }>();
+
+/** Dev perf counters, readable as `window.__pw.stage.fxStats`. */
+export interface FxStats {
+  particles: number;
+  /** Smoothed frame interval (ms). */
+  frameMs: number;
+  /** Smoothed time spent in draw() (ms). */
+  drawMs: number;
+  units: number;
 }
 
 export class Stage {
@@ -110,6 +132,17 @@ export class Stage {
   glow = new Graphics();
   g = new Graphics();
   fx = new Graphics();
+  /** The one particle Graphics (additive), above everything but labels. */
+  parts = new Graphics();
+  /** Transient raid effects (fed by the effects bus). */
+  raidFx = new RaidFx(TILE);
+  fxStats: FxStats = { particles: 0, frameMs: 0, drawMs: 0, units: 0 };
+  private unsub: (() => void)[] = [];
+  /** Route previews per (border, payload, routing version, tick bucket); see `cachedPreview`. */
+  private pvCache = new Map<string, PreviewPath[]>();
+  /** The Border Router last hovered or clicked in a raid (LSA reroute preview source). */
+  private lastBorder: number | null = null;
+  private frameNo = 0;
   labels!: LabelPool;
   cam = { x: 0, y: 0, scale: 1 };
   mouse = { sx: 0, sy: 0, wx: 0, wy: 0, inside: false };
@@ -119,6 +152,8 @@ export class Stage {
   private destroyed = false;
   private observer: ResizeObserver | null = null;
   private fitKey = '';
+  private hudBottomPx = 0;
+  private hudMeasuredAt = -1e9;
   /** True under prefers-reduced-motion: reduce. The ambient pulse is then a constant. */
   reducedMotion = false;
   private motionQuery: MediaQueryList | null = null;
@@ -142,6 +177,8 @@ export class Stage {
     this.world.addChild(this.glow);
     this.world.addChild(this.g);
     this.world.addChild(this.fx);
+    this.parts.blendMode = 'add';
+    this.world.addChild(this.parts);
     const labelLayer = new Container();
     this.world.addChild(labelLayer);
     this.labels = new LabelPool(labelLayer, () => this.cam.scale);
@@ -157,16 +194,45 @@ export class Stage {
     this.motionQuery = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null;
     this.reducedMotion = this.motionQuery?.matches ?? false;
     this.motionQuery?.addEventListener('change', this.onMotionChange);
+    // Effects hear the sim through the bus (never the other way round).
+    this.raidFx.profile = () => PAYLOAD_PROFILE[this.game.raid?.payload ?? 'ping'];
+    this.unsub.push(
+      fxBus.on((events, sim, now) => this.raidFx.onEvents(events, sim, now)),
+      fxBus.onReset(() => {
+        this.raidFx.reset();
+        this.pvCache.clear();
+        this.lastBorder = null;
+      }),
+    );
+    // DOM overlays find buildings on the board through this (viewport client coordinates).
+    view.nodeScreen = (id: number) => {
+      const p = this.nodeScreen(id);
+      if (!p || this.destroyed) return null;
+      const r = this.app.canvas.getBoundingClientRect();
+      const x = r.left + p.x;
+      const y = r.top + p.y;
+      return x < r.left || y < r.top || x > r.right || y > r.bottom ? null : { x, y };
+    };
     this.app.ticker.add(() => {
       const now = performance.now();
       const dt = Math.min(250, now - this.last);
       this.last = now;
       this.game.update(dt);
+      const t0 = performance.now();
       this.draw(now);
+      const st = this.fxStats;
+      st.frameMs += (dt - st.frameMs) * 0.1;
+      st.drawMs += (performance.now() - t0 - st.drawMs) * 0.1;
+      st.particles = this.raidFx.pool.count;
     });
   }
   destroy() {
     this.destroyed = true;
+    for (const u of this.unsub) u();
+    this.unsub = [];
+    view.nodeScreen = () => null;
+    sfx.tension(0);
+    sfx.ambience(false);
     this.observer?.disconnect();
     this.motionQuery?.removeEventListener('change', this.onMotionChange);
     try {
@@ -184,7 +250,8 @@ export class Stage {
         return w >= 1200 ? { l: 440, r: 400, t: 96, b: 150 } : { l: 380, r: 40, t: 96, b: 150 };
       case 'raid':
         // Wide screens: keep the board clear of the 300px .hud-side column (map key, at-risk list).
-        return { l: w > 900 ? 332 : 40, r: 40, t: 110, b: this.app.screen.height > 700 ? 250 : 170 };
+        // The bottom HUD (army bar, border buttons, controls) is measured: it grew with the army bar.
+        return { l: w > 900 ? 332 : 40, r: 40, t: 110, b: Math.max(this.app.screen.height > 700 ? 250 : 170, this.hudBottomPx + 12) };
       default:
         return { l: 24, r: 24, t: 24, b: 24 };
     }
@@ -274,7 +341,14 @@ export class Stage {
   draw(now: number) {
     if (!this.labels) return;
     const game = this.game;
-    const key = `${game.screen}|${game.raid?.setup.layout.nodes.length ?? 0}|${game.raid ? game.raid.setup.layout.nodes[0]?.x : ''}|${game.screen === 'editor' ? '' : game.ed.layout.nodes.length}`;
+    // Re-measure the raid's bottom HUD a few times a second (not every frame: it forces layout).
+    // A hidden HUD (raid over) keeps the last height so the board doesn't jump behind the result.
+    if (game.screen === 'raid' && now - this.hudMeasuredAt > 400) {
+      this.hudMeasuredAt = now;
+      const h = document.querySelector('.hud-bottom')?.getBoundingClientRect().height ?? 0;
+      if (h > 0) this.hudBottomPx = Math.round(h / 16) * 16;
+    }
+    const key = `${game.screen}|${game.raid?.setup.layout.nodes.length ?? 0}|${game.raid ? game.raid.setup.layout.nodes[0]?.x : ''}|${game.screen === 'editor' ? '' : game.ed.layout.nodes.length}|${game.screen === 'raid' ? this.hudBottomPx : ''}`;
     if (key !== this.fitKey) {
       this.fitKey = key;
       this.fit();
@@ -282,13 +356,28 @@ export class Stage {
     const g = this.g;
     const fx = this.fx;
     const glow = this.glow;
+    const parts = this.parts;
     g.clear();
     fx.clear();
     glow.clear();
+    parts.clear();
     this.labels.begin();
+    this.frameNo++;
     const editing = game.screen === 'editor';
+    const home = game.screen === 'home';
     const raid = game.mode === 'raid' ? game.raid : null;
     const sim = raid?.sim;
+    const rfx = this.raidFx;
+    rfx.reduced = this.reducedMotion;
+    rfx.frame(now);
+    // Shake and the deploy nudge ride on top of the camera; pan/zoom (`cam`) is never touched.
+    const off = raid ? rfx.cameraOffset(now, (wx, wy) => {
+      const p = this.toScreen(wx, wy);
+      return { x: p.x - this.app.screen.width / 2, y: p.y - this.app.screen.height / 2 };
+    }) : { x: 0, y: 0 };
+    this.world.position.set(this.cam.x + off.x, this.cam.y + off.y);
+    sfx.ambience(home);
+    if (!raid || raid.phase !== 'attack') sfx.tension(0);
     const { nodes, links } = this.model();
     // Ambient pulse/flicker/glow breathing. Reduced motion: held at full, so the board is static
     // apart from the squads themselves (game state, not decoration).
@@ -306,22 +395,60 @@ export class Stage {
       return !ns.alive || ns.breached;
     };
     // Flicker only while a building is cut off right now (its clock is running), not after it reconnects.
-    const status = (n: RNode): NodeStatusKind => (sim ? nodeStatus(sim, n.idx).status : 'lit');
+    // A cut that arrives by cascade (a cable just cut upstream) shows when the cascade reaches it.
+    const status = (n: RNode): NodeStatusKind => {
+      if (!sim) return 'lit';
+      const st = nodeStatus(sim, n.idx).status;
+      return st === 'cut' && !rfx.cutShowing(n.id) ? 'lit' : st;
+    };
     const flicker = (n: RNode) => status(n) === 'cut';
+    // Home: the collect wave (house-lights brighten outward from the buildings).
+    const collectMs = home ? now - fxHome.collectAt : Infinity;
 
     // subscribers: house-lights around every hub
     for (const n of nodes) {
       if (n.kind !== 'hub') continue;
       const out = offline(n);
       const fl = flicker(n) ? 0.45 + 0.55 * pulse : 1;
-      for (const h of homesFor(n.id, n.level)) {
+      const hs = homesFor(n.id, n.level);
+      const dist = homesDist.get(hs)!;
+      let anyOn = !out;
+      for (let i = 0; i < hs.length; i++) {
+        const h = hs[i];
         const x = n.cx + h.dx * TILE;
         const y = n.cy + h.dy * TILE;
-        if (out) g.rect(x, y, h.s, h.s).fill({ color: 0x5a6880, alpha: 0.25 });
-        else g.rect(x, y, h.s, h.s).fill({ color: h.warm ? WARM : AMBER, alpha: h.a * fl });
+        // Going dark: the lights blink out in a wave outward from the hub (~400 ms).
+        const on = !out || rfx.lightOn(n.id, houseWaveDelay(dist.d[i], dist.max));
+        if (!on) {
+          g.rect(x, y, h.s, h.s).fill({ color: 0x5a6880, alpha: 0.25 });
+          continue;
+        }
+        anyOn = true;
+        let a = h.a * fl;
+        let color = h.warm ? WARM : AMBER;
+        if (home && !this.reducedMotion) a *= 0.72 + 0.28 * Math.sin(now / (520 + ((i * 97) % 600)) + i * 1.7);
+        if (collectMs < 1400) {
+          const e = (collectMs - houseWaveDelay(dist.d[i], dist.max, 500)) / 450;
+          if (e > 0 && e < 1) {
+            a = Math.min(1, a + (1 - e) * 0.9);
+            if (e < 0.5) color = LAMP;
+          }
+        }
+        g.rect(x, y, h.s, h.s).fill({ color, alpha: a });
       }
-      if (!out) glow.circle(n.cx, n.cy, 2.6 * TILE).fill({ color: AMBER, alpha: 0.12 * fl });
+      if (anyOn) glow.circle(n.cx, n.cy, 2.6 * TILE).fill({ color: AMBER, alpha: (out ? 0.06 : 0.12) * fl });
     }
+
+    // Per-frame raid facts the cable and unit drawing share.
+    const ampOn = new Map<number, UnitState>(); // link idx → the Amplifier parked on it
+    const burstUntil = new Map<number, number>(); // link idx → DNS Amp Burst end tick
+    const lsaOn = new Map<number, { cost: number; until: number }>(); // link idx → LSA override
+    if (sim) {
+      for (const u of sim.units) if (u.kind === 'amp' && u.mode === 'parked' && u.hp > 0 && u.pos.at === 'link') ampOn.set(u.pos.link, u);
+      for (const b of sim.bursts) for (const l of b.links) burstUntil.set(l, Math.max(burstUntil.get(l) ?? 0, b.until));
+      for (const o of sim.lsa) lsaOn.set(o.link, { cost: o.cost, until: o.until });
+    }
+    const T = rfx.t;
 
     // links
     for (const l of links) {
@@ -337,6 +464,8 @@ export class Stage {
       let lit = true;
       let dashed = false;
       let meter: ReturnType<typeof linkLoad> | null = null;
+      let stress = 0; // 0..1: cold light creeping over the amber as load rises
+      let sat = false;
       if (sim) {
         const ll = linkLoad(sim, l.idx);
         meter = ll;
@@ -353,24 +482,47 @@ export class Stage {
           dashed = true;
           alpha = ll.saturated ? 0.45 + 0.35 * pulse : 0.45;
         } else if (ll.saturated) {
+          sat = true;
+          stress = 1;
           color = ICE;
           alpha = 0.55 + 0.45 * pulse;
           glow.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width + 10, color: ICE, alpha: 0.35 * pulse });
           lit = false;
-        } else if (ll.ratio >= 0.5) color = LAMP;
+        } else stress = clamp01((ll.ratio - 0.2) / 0.8);
       }
       if (dashed) this.dashed(g, l.ax, l.ay, l.bx, l.by, Math.max(1.2, width - 0.5), color, alpha, 4);
       else g.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width, color, alpha, cap: 'round' });
       if (lit) glow.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width * 3, color: AMBER, alpha: fiber ? 0.45 : 0.25 });
-      if (meter && !meter.dead && (meter.ratio > 0 || meter.routingDown)) this.loadMeter(l, meter, showCosts && game.screen !== 'home');
-      if (showCosts && game.screen !== 'home') {
+      if (sim && !dashed) this.cableStress(l, width, stress, sat, sim, ampOn.get(l.idx), pulse, now);
+      if (sim && burstUntil.has(l.idx) && !meter?.dead) {
+        // DNS Amp Burst: the cable flickers violet-blue for its 6 s (steady under reduced motion).
+        const fl = this.reducedMotion ? 0.55 : 0.35 + 0.65 * rand01(l.id, Math.floor(now / 70));
+        fx.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width + 1.5, color: FX.VIOLET_BLUE, alpha: 0.75 * fl, cap: 'round' });
+        glow.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width + 8, color: FX.VIOLET_BLUE, alpha: 0.35 * fl });
+      }
+      // Saturation meters only on cables under stress (cuts the clutter of idle bars).
+      if (meter && !meter.dead && (meter.ratio >= 0.5 || meter.saturated || meter.routingDown)) this.loadMeter(l, meter, showCosts && !home);
+      const lsa = lsaOn.get(l.idx);
+      if (showCosts && !home) {
         const mx = (l.ax + l.bx) / 2;
         const my = (l.ay + l.by) / 2;
         const custom = l.cost !== BAL.linkTiers[l.tier].defaultCost;
-        g.roundRect(mx - 10, my - 7, 20, 14, 7).fill({ color: SURFACE, alpha: 0.95 }).stroke({ width: 1, color: custom ? AMBER : HAIR, alpha: 0.9 });
-        this.labels.put(`lc${l.id}`, String(l.cost), mx, my + 0.5, { size: 9 * Math.min(1.4, Math.max(0.8, this.cam.scale)), color: custom ? LAMP : 0xc4ccd8 });
+        const glitch = lsa ? rfx.lsaGlitch(l.id) : null;
+        const txt = glitch !== null ? '#%&?!<>'.charAt(hash32(l.id, Math.floor(now / 50)) % 7) + String(hash32(l.id, Math.floor(now / 50), 1) % 100) : String(l.cost);
+        const ring = lsa ? FX.PALE_VIOLET : custom ? AMBER : HAIR;
+        g.roundRect(mx - 10, my - 7, 20, 14, 7).fill({ color: SURFACE, alpha: 0.95 }).stroke({ width: 1, color: ring, alpha: 0.9 });
+        this.labels.put(`lc${l.id}`, txt, mx + (glitch !== null && !this.reducedMotion ? jitter(1.5, l.id, Math.floor(now / 40)) : 0), my + 0.5, { size: 9 * Math.min(1.4, Math.max(0.8, this.cam.scale)), color: lsa ? FX.PALE_VIOLET : custom ? LAMP : 0xc4ccd8 });
+      }
+      if (lsa && sim && !meter?.dead) {
+        // The injected cost, tagged on the cable until it wears off.
+        const mx = (l.ax + l.bx) / 2;
+        const my = (l.ay + l.by) / 2;
+        this.dashed(fx, l.ax, l.ay, l.bx, l.by, width + 2, FX.PALE_VIOLET, 0.55, 6);
+        const left = Math.max(0, Math.ceil((lsa.until - sim.tick) / 10));
+        this.labels.put(`lsa${l.id}`, `LSA cost ${lsa.cost} · ${left}s`, mx, my - 10 / this.cam.scale, { size: 9.5, color: FX.PALE_VIOLET, anchor: [0.5, 1], weight: '600' });
       }
     }
+    if (home) this.homeTraffic(links, now);
 
     // preview (editor or raid)
     // Raid scout preview: hidden while Traceroute is armed (it is about to replace it) and
@@ -386,6 +538,21 @@ export class Stage {
 
     const hover = raid ? this.focusNode(nodes) : undefined;
     const manyNames = nodes.length > 14;
+    // Raid names, laid out so they never overlap each other, a building, or a gate's rule label.
+    let spots: Map<number, LabelSpot | null> | null = null;
+    if (raid) {
+      const px = 1 / this.cam.scale;
+      const avoid: Box[] = [];
+      for (const n of nodes) {
+        if (n.kind !== 'firewall') continue;
+        const w = 12 * 10 * 0.56 * px; // "FAIL-CLOSED" at 10 px
+        avoid.push({ x0: n.cx - w / 2, y0: n.y - 9 - 13 * px, x1: n.cx + w / 2, y1: n.y - 9 });
+      }
+      spots = layoutLabels(
+        nodes.map((n) => ({ id: n.id, kind: n.kind, cx: n.cx, cy: n.cy, s: n.s, size: 9.5 * px, text: manyNames ? shortName(n.kind, n.id) : nodeName(raid.setup.layout, n.id) })),
+        avoid,
+      );
+    }
 
     // buildings
     for (const n of nodes) {
@@ -396,6 +563,23 @@ export class Stage {
       const fl = st === 'cut' ? 0.5 + 0.5 * pulse : 1;
       const sel = editing && game.ed.selected?.type === 'node' && game.ed.selected.id === n.id;
       this.building(g, glow, n, out ? 'dark' : defDark ? 'dim' : 'lit', fl);
+      if (home) {
+        // Home: a soft "uptime" glow breathing on every healthy building, flaring with the collect wave.
+        const breath = this.reducedMotion ? 1 : 0.8 + 0.2 * Math.sin(now / 1100 + n.id * 0.7);
+        let k = 0.09 * breath;
+        if (collectMs < 900) k += 0.35 * Math.max(0, 1 - collectMs / 900);
+        glow.circle(n.cx, n.cy, n.s * 0.9).fill({ color: AMBER, alpha: k });
+      }
+      if (raid && sim && n.kind === 'border' && !out && raid.phase !== 'ended') {
+        // Doors: live ones (targets behind them) carry a faint cold glow; dead ends dim with a dashed ring.
+        if (noWayIn(sim, n.id)) {
+          this.dashedCircle(fx, n.cx, n.cy, n.s * 0.62, 1.2, DARK_LINE, 0.9, 14);
+          g.roundRect(n.x, n.y, n.s, n.s, n.s * 0.2).fill({ color: GROUND, alpha: 0.45 });
+        } else if (this.cachedPreview(sim, n.id, raid.payload).some((p) => p.targetNodes.length || p.targetLinks.length)) {
+          glow.circle(n.cx, n.cy, n.s * 0.75).fill({ color: ICE, alpha: 0.16 + (this.reducedMotion ? 0 : 0.06 * Math.sin(now / 700)) });
+          fx.circle(n.cx, n.cy, n.s * 0.66).stroke({ width: 1, color: ICE, alpha: 0.3 });
+        }
+      }
       if (st === 'destroyed') {
         // Destroyed (HP 0) reads differently from dark (cut off 10 s): a cross through it.
         const m = n.s * 0.28;
@@ -415,7 +599,12 @@ export class Stage {
         // short form; hovering a building always shows its full name.
         const hot = hover?.id === n.id;
         const txt = hot || !manyNames ? nodeName(raid.setup.layout, n.id) : shortName(n.kind, n.id);
-        this.labels.put(`nk${n.id}`, txt, n.cx, n.cy + n.s * 0.8 + 3, { size: hot ? 12 : 9.5, color: out ? 0x8a98b0 : CREAM, anchor: [0.5, 0], alpha: hot ? 1 : out ? 0.6 : 0.8, weight: hot ? '600' : '500' });
+        const spot = spots?.get(n.id);
+        if (hot || spot === undefined) {
+          this.labels.put(`nk${n.id}`, txt, n.cx, n.cy + n.s * 0.8 + 3, { size: hot ? 12 : 9.5, color: out ? 0x8a98b0 : CREAM, anchor: [0.5, 0], alpha: hot ? 1 : out ? 0.6 : 0.8, weight: hot ? '600' : '500' });
+        } else if (spot) {
+          this.labels.put(`nk${n.id}`, txt, spot.x, spot.y, { size: 9.5, color: out ? 0x8a98b0 : CREAM, anchor: spot.anchor, alpha: out ? 0.6 : 0.8, weight: '500' });
+        }
       } else if (showLabel) {
         const txt = `${KIND_LABEL[n.kind]}${editing && n.level > 1 ? ' · L' + n.level : ''}`;
         this.labels.put(`nk${n.id}`, txt, n.cx, n.y + n.s + 4, { size: 11, color: out ? 0x8a98b0 : INK, anchor: [0.5, 0], alpha: out ? 0.75 : 0.9 });
@@ -429,7 +618,7 @@ export class Stage {
           g.roundRect(n.x, n.y - 6, w * frac, 3, 1.5).fill(frac > 0.35 ? AMBER : CORAL);
         }
         // the cut-off clock: cold light eating the ring. Cumulative; it holds still (dimmer) once reconnected.
-        if (ns.unreachableTicks > 0) {
+        if (ns.unreachableTicks > 0 && rfx.cutShowing(n.id)) {
           const frac = Math.min(1, ns.unreachableTicks / BAL.rules.breachTicks);
           const r = n.s * 0.78;
           const cut = st === 'cut';
@@ -450,7 +639,9 @@ export class Stage {
         const fail = game.features.failMode || raid ? ` · ${failWord}` : '';
         // Unrevealed gates in a raid still show how they fail (the scouting lesson); the rules stay hidden.
         const txt = !cfg ? '' : shown ? `${cfg.deny.length ? 'DENY ' + cfg.deny.map((c) => CLASS_SHORT[c]).join('+') : 'NO RULES'}${fail}` : failWord;
-        this.labels.put(`fw${n.id}`, txt, n.cx, n.y - 9, { size: 10, color: shown ? LAMP : 0xb8c2d2, anchor: [0.5, 1] });
+        // A freshly revealed gate's rules fade in (Port Scan, Traceroute, a blocked squad).
+        const fade = raid && shown ? rfx.revealFade(n.id) : 1;
+        this.labels.put(`fw${n.id}`, txt, n.cx, n.y - 9, { size: 10, color: shown ? LAMP : 0xb8c2d2, anchor: [0.5, 1], alpha: 0.25 + 0.75 * fade });
       }
     }
 
@@ -468,42 +659,396 @@ export class Stage {
       }
     }
 
-    // attackers: cold light
+    // attackers: cold light, one identity per kind
     if (raid && sim) {
-      const alpha = raid.phase === 'attack' && !raid.paused ? Math.min(1, raid.acc / BAL.rules.tickMs) : 1;
-      const pos = new Map<number, [number, number]>();
-      for (const u of sim.units) {
-        const [x1, y1] = unitXY(sim, u);
-        const [x0, y0] = raid.prevPos.get(u.id) ?? [x1, y1];
-        // deterministic visual jitter so squads don't stack into one dot
-        const jx = ((u.id * 37) % 7) - 3;
-        const jy = ((u.id * 53) % 7) - 3;
-        const x = ((x0 + (x1 - x0) * alpha) / 1000) * TILE + (u.pos.at === 'node' ? jx : jx * 0.4);
-        const y = ((y0 + (y1 - y0) * alpha) / 1000) * TILE + (u.pos.at === 'node' ? jy : jy * 0.4);
-        pos.set(u.id, [x, y]);
-        if (u.kind === 'ping') {
-          g.circle(x, y, 2.6).fill({ color: ICE });
-          glow.circle(x, y, 5).fill({ color: ICE, alpha: 0.6 });
-        } else if (u.kind === 'syn') {
-          g.poly([x, y - 4.5, x + 4.5, y, x, y + 4.5, x - 4.5, y]).fill({ color: 0xf2f7ff });
-          glow.circle(x, y, 7).fill({ color: ICE, alpha: 0.6 });
-        } else {
-          if (u.mode === 'parked') g.circle(x, y, 10 + 4 * pulse).stroke({ width: 1.5, color: ICE, alpha: 0.5 });
-          g.circle(x, y, 6).fill({ color: GROUND }).stroke({ width: 2.5, color: ICE });
-          glow.circle(x, y, 12).fill({ color: ICE, alpha: 0.55 });
-        }
-        if (u.hp < u.maxHp) g.rect(x - 5, y - 9, (10 * Math.max(0, u.hp)) / u.maxHp, 1.5).fill({ color: ICE, alpha: 0.9 });
-      }
+      const held = new Set<number>(); // defenses with a Slowloris attached (their shots slow and dim)
+      const pos = this.drawUnits(raid, sim, nodes, now, pulse, held);
       for (const sh of raid.shots) {
         const p = pos.get(sh.unit);
         const n = nodes[sh.from];
         if (!p || !n) continue;
-        fx.moveTo(n.cx, n.cy).lineTo(p[0], p[1]).stroke({ width: 1.2, color: LAMP, alpha: 0.9 });
+        if (held.has(sh.from)) {
+          // Held open by a Slowloris: a dim, slow bolt instead of an instant bright line.
+          const k = this.reducedMotion ? 0.6 : clamp01(1 - (sh.until - now) / 120);
+          fx.moveTo(n.cx, n.cy).lineTo(p[0], p[1]).stroke({ width: 0.7, color: LAMP, alpha: 0.25 });
+          const bx = n.cx + (p[0] - n.cx) * k;
+          const by = n.cy + (p[1] - n.cy) * k;
+          fx.circle(bx, by, 1.4).fill({ color: LAMP, alpha: 0.6 });
+        } else fx.moveTo(n.cx, n.cy).lineTo(p[0], p[1]).stroke({ width: 1.2, color: LAMP, alpha: 0.9 });
       }
+      this.drawAim(raid, sim, byId, links);
+      rfx.draw(fx, glow, parts, sim, now, (id) => {
+        const n = byId.get(id);
+        return n ? { x: n.cx, y: n.cy, s: n.s } : null;
+      }, { w: MAP * TILE, h: MAP * TILE });
     }
 
     if (editing) this.drawEditorGhost(byId);
     this.labels.end();
+  }
+
+  /** Cached Route Preview for one door and payload (per routing version and 1 s tick bucket). */
+  private cachedPreview(sim: SimState, border: number, payload: keyof typeof PAYLOAD_PROFILE): PreviewPath[] {
+    const key = `${border}|${payload}|${sim.routingVersion}|${Math.floor(sim.tick / 10)}`;
+    let p = this.pvCache.get(key);
+    if (!p) {
+      if (this.pvCache.size > 96) this.pvCache.clear();
+      p = [previewProfile(sim, border, PAYLOAD_PROFILE[payload])];
+      this.pvCache.set(key, p);
+    }
+    return p;
+  }
+
+  /** Every squad on the board, drawn per kind. Returns each unit's pixel position (for shot lines). */
+  private drawUnits(raid: NonNullable<Game['raid']>, sim: SimState, nodes: RNode[], now: number, pulse: number, held: Set<number>) {
+    const g = this.g;
+    const glow = this.glow;
+    const rfx = this.raidFx;
+    const R = this.reducedMotion;
+    const w = sim.world;
+    const alpha = raid.phase === 'attack' && !raid.paused ? Math.min(1, raid.acc / BAL.rules.tickMs) : 1;
+    const pos = new Map<number, [number, number]>();
+    const tick = sim.tick;
+    const dtFrame = Math.max(1, this.fxStats.frameMs || 16);
+    // Swarm bodies and glows are batched: one fill each for every Ping on the board.
+    const swarm: number[] = [];
+    const swarmGlow: number[] = [];
+    const pool = rfx.pool;
+    // Trail emission throttles itself as the pool fills (never past the cap).
+    const emitRate = (perSec: number) => (perSec * dtFrame * pool.free) / pool.cap / 1000;
+    for (const u of sim.units) {
+      const [x1, y1] = unitXY(sim, u);
+      const [x0, y0] = raid.prevPos.get(u.id) ?? [x1, y1];
+      // deterministic visual jitter so squads don't stack into one dot
+      const jx = ((u.id * 37) % 7) - 3;
+      const jy = ((u.id * 53) % 7) - 3;
+      let x = ((x0 + (x1 - x0) * alpha) / 1000) * TILE + (u.pos.at === 'node' ? jx : jx * 0.4);
+      let y = ((y0 + (y1 - y0) * alpha) / 1000) * TILE + (u.pos.at === 'node' ? jy : jy * 0.4);
+      const mvx = x1 - x0;
+      const mvy = y1 - y0;
+      const mlen = Math.hypot(mvx, mvy);
+      const dx = mlen > 0 ? mvx / mlen : 0;
+      const dy = mlen > 0 ? mvy / mlen : 0;
+      const moving = mlen > 0;
+      const at = u.pos.at === 'node' ? u.pos.node : -1;
+      const seedEmit = hash32(u.id, tick, this.frameNo);
+      switch (u.kind) {
+        case 'ping': {
+          // The swarm: a cloud of small ice motes around each unit, plus a short drifting trail.
+          for (let k = 0; k < 4; k++) {
+            const a = rand01(u.id, k) * Math.PI * 2 + (R ? 0 : now / (380 + k * 70));
+            const r = 2 + rand01(u.id, k, 1) * 3.2;
+            swarm.push(x + Math.cos(a) * r, y + Math.sin(a) * r);
+          }
+          swarmGlow.push(x, y);
+          if (moving && seedEmit / 4294967296 < emitRate(14)) {
+            pool.spawn({ x: x + jitter(2.5, seedEmit, 1), y: y + jitter(2.5, seedEmit, 2), vx: -dx * 18 + jitter(8, seedEmit, 3), vy: -dy * 18 + jitter(8, seedEmit, 4), life: 420, size: 1.4, color: ICE, alpha: 0.75, drag: 0.2 });
+          }
+          break;
+        }
+        case 'syn': {
+          // The gate breaker: a sharp bright packet with a short streak behind it.
+          if (moving) {
+            const L = 13;
+            g.moveTo(x - dx * L, y - dy * L).lineTo(x, y).stroke({ width: 2, color: FX.CYAN_WHITE, alpha: 0.55, cap: 'round' });
+            g.moveTo(x - dx * L * 0.45, y - dy * L * 0.45).lineTo(x, y).stroke({ width: 2.4, color: FX.WHITE, alpha: 0.85, cap: 'round' });
+          }
+          g.poly([x, y - 4.5, x + 4.5, y, x, y + 4.5, x - 4.5, y]).fill({ color: 0xf2f7ff });
+          glow.circle(x, y, 7).fill({ color: ICE, alpha: 0.6 });
+          break;
+        }
+        case 'amp': {
+          if (u.mode === 'parked') {
+            // Locking on: brackets snap onto the cable (500 ms), then hold with the heavy pulse.
+            const k = easeOut(rfx.lockOn(u.id));
+            const b = 22 - 11 * k + (k >= 1 && !R ? 1.5 * pulse : 0);
+            const c = 5;
+            const col = FX.HOT;
+            for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
+              const cx = x + sx * b;
+              const cy = y + sy * b;
+              g.moveTo(cx, cy - sy * c).lineTo(cx, cy).lineTo(cx - sx * c, cy);
+            }
+            g.stroke({ width: 1.8, color: col, alpha: 0.5 + 0.5 * k, cap: 'round', join: 'round' });
+          }
+          g.circle(x, y, 6).fill({ color: GROUND }).stroke({ width: 2.5, color: u.mode === 'parked' ? FX.HOT : ICE });
+          glow.circle(x, y, 12).fill({ color: u.mode === 'parked' ? FX.HOT : ICE, alpha: 0.55 });
+          break;
+        }
+        case 'http': {
+          // Request bars between angle brackets, pulsing quickly while it hammers a service.
+          const hit = u.mode === 'attacking' && !R ? 0.6 + 0.4 * Math.abs(Math.sin(now / 90 + u.id)) : 1;
+          const col = KIND_TINT.http;
+          for (let k = 0; k < 3; k++) g.rect(x - 3, y - 3.4 + k * 2.4, 6, 1.4);
+          g.fill({ color: col, alpha: hit });
+          g.moveTo(x - 5, y - 3.5).lineTo(x - 7, y).lineTo(x - 5, y + 3.5).moveTo(x + 5, y - 3.5).lineTo(x + 7, y).lineTo(x + 5, y + 3.5)
+            .stroke({ width: 1.2, color: col, alpha: 0.85 * hit, cap: 'round', join: 'round' });
+          glow.circle(x, y, 6).fill({ color: col, alpha: 0.4 * hit });
+          break;
+        }
+        case 'slowloris': {
+          const tgt = u.targetNode;
+          const attached = u.mode === 'attacking' && at >= 0 && tgt === at && (w.kind[at] === 'ids' || w.kind[at] === 'ratelimiter');
+          const col = KIND_TINT.slowloris;
+          if (attached) {
+            held.add(at);
+            const n = nodes[at];
+            // Sits on the defense's rim, holding it open with thin ice threads.
+            const a = rand01(u.id, 7) * Math.PI * 2 + (R ? 0 : now / 5000);
+            const r = n.s * 0.78;
+            x = n.cx + Math.cos(a) * r;
+            y = n.cy + Math.sin(a) * r;
+            for (let k = -1; k <= 1; k++) {
+              const ta = a + Math.PI + k * 0.35;
+              const ex = n.cx + Math.cos(a + k * 0.5) * n.s * 0.3;
+              const ey = n.cy + Math.sin(a + k * 0.5) * n.s * 0.3;
+              const wob = R ? 0 : Math.sin(now / 340 + k + u.id) * 3;
+              const qx = (x + ex) / 2 + Math.cos(ta + Math.PI / 2) * wob;
+              const qy = (y + ey) / 2 + Math.sin(ta + Math.PI / 2) * wob;
+              g.moveTo(x, y).quadraticCurveTo(qx, qy, ex, ey);
+            }
+            g.stroke({ width: 0.8, color: ICE, alpha: 0.55 });
+          } else if (moving) {
+            g.moveTo(x - dx * 9, y - dy * 9).lineTo(x, y).stroke({ width: 3, color: col, alpha: 0.25, cap: 'round' });
+          }
+          g.circle(x, y, 4.2).fill({ color: col, alpha: 0.75 });
+          glow.circle(x, y, 9).fill({ color: col, alpha: 0.3 });
+          break;
+        }
+        case 'frag': {
+          // Chaotic shards; they scatter wide passing through a firewall and pull back together after.
+          let spread = 1;
+          if (at >= 0 && w.fw[at]) spread = 3;
+          else if (u.pos.at === 'link') {
+            const len = w.links[u.pos.link].length;
+            const pr = u.pos.progress;
+            const nearFrom = w.fw[u.pos.from] ? 1 - Math.min(1, pr / 1500) : 0;
+            const nearTo = w.fw[u.pos.to] ? 1 - Math.min(1, (len - pr) / 1500) : 0;
+            spread = 1 + 2 * Math.max(nearFrom, nearTo);
+          }
+          const col = KIND_TINT.frag;
+          for (let k = 0; k < 5; k++) {
+            const ox = jitter(3.2 * spread, u.id, R ? 0 : tick, k * 2);
+            const oy = jitter(3.2 * spread, u.id, R ? 0 : tick, k * 2 + 1);
+            const a = rand01(u.id, k, R ? 0 : tick) * Math.PI * 2;
+            const sx = x + ox;
+            const sy = y + oy;
+            const r = 2.4;
+            g.poly([sx + Math.cos(a) * r, sy + Math.sin(a) * r, sx + Math.cos(a + 2.4) * r * 0.7, sy + Math.sin(a + 2.4) * r * 0.7, sx + Math.cos(a - 2.4) * r * 0.7, sy + Math.sin(a - 2.4) * r * 0.7]);
+          }
+          g.fill({ color: col, alpha: 0.95 });
+          glow.circle(x, y, 7 + 2 * spread).fill({ color: col, alpha: 0.4 });
+          break;
+        }
+      }
+      pos.set(u.id, [x, y]);
+      if (u.hp < u.maxHp) g.rect(x - 5, y - 9, (10 * Math.max(0, u.hp)) / u.maxHp, 1.5).fill({ color: ICE, alpha: 0.9 });
+    }
+    if (swarm.length) {
+      for (let i = 0; i < swarm.length; i += 2) g.rect(swarm[i] - 0.9, swarm[i + 1] - 0.9, 1.8, 1.8);
+      g.fill({ color: ICE });
+      for (let i = 0; i < swarmGlow.length; i += 2) glow.circle(swarmGlow[i], swarmGlow[i + 1], 6);
+      glow.fill({ color: ICE, alpha: 0.5 });
+    }
+    this.fxStats.units = sim.units.length;
+    return pos;
+  }
+
+  /**
+   * Cable stress, raid only: cold light creeping over the amber as load rises, then a thicker cable,
+   * then white-hot sparks once saturated. With an Amplifier parked on it: a heavy slow pulse, hot
+   * white-cyan, particles spilling off its edges.
+   */
+  private cableStress(l: RLink, width: number, stress: number, sat: boolean, sim: SimState, amp: UnitState | undefined, pulse: number, now: number) {
+    const fx = this.fx;
+    const glow = this.glow;
+    const rfx = this.raidFx;
+    const pool = rfx.pool;
+    const dtFrame = Math.max(1, this.fxStats.frameMs || 16);
+    if (stress > 0 && !sat) {
+      const thick = stress > 0.5 ? (stress - 0.5) * 4 : 0;
+      fx.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width + thick, color: ICE, alpha: 0.2 + 0.55 * stress, cap: 'round' });
+      glow.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width + 6 + thick * 2, color: ICE, alpha: 0.25 * stress });
+    }
+    if (sat) {
+      fx.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width + 2, color: ICE, alpha: 0.6, cap: 'round' });
+      fx.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: Math.max(1, width * 0.5), color: FX.WHITE, alpha: 0.5 + 0.4 * pulse, cap: 'round' });
+      // White-hot sparks thrown off the jammed cable (seeded per cable, tick and frame).
+      const seed = hash32(l.id, sim.tick, this.frameNo);
+      if (seed / 4294967296 < (24 * dtFrame * pool.free) / pool.cap / 1000) {
+        const t = rand01(seed, 1);
+        const sx = l.ax + (l.bx - l.ax) * t;
+        const sy = l.ay + (l.by - l.ay) * t;
+        const a = rand01(seed, 2) * Math.PI * 2;
+        const v = 40 + rand01(seed, 3) * 70;
+        pool.spawn({ x: sx, y: sy, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 320, size: 1.6, color: FX.WHITE, alpha: 1, drag: 0.05 });
+      }
+    }
+    if (amp) {
+      const len = Math.hypot(l.bx - l.ax, l.by - l.ay) || 1;
+      const nx = -(l.by - l.ay) / len;
+      const ny = (l.bx - l.ax) / len;
+      const heavy = this.reducedMotion ? 0.8 : 0.55 + 0.45 * Math.sin(now / 420);
+      fx.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width + 3 + 2 * heavy, color: FX.HOT, alpha: 0.55 + 0.35 * heavy, cap: 'round' });
+      glow.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: width + 16, color: FX.HOT, alpha: 0.45 * heavy });
+      if (!this.reducedMotion) {
+        // A slow heavy blob travelling the cable back and forth.
+        const ph = (now / 1400) % 2;
+        const tt = ph < 1 ? ph : 2 - ph;
+        const bx = l.ax + (l.bx - l.ax) * tt;
+        const by = l.ay + (l.by - l.ay) * tt;
+        fx.circle(bx, by, width + 3).fill({ color: FX.WHITE, alpha: 0.8 });
+        glow.circle(bx, by, 14).fill({ color: FX.HOT, alpha: 0.7 });
+      }
+      const seed = hash32(amp.id, sim.tick, this.frameNo);
+      if (seed / 4294967296 < (30 * dtFrame * pool.free) / pool.cap / 1000) {
+        const t = rand01(seed, 1);
+        const side = rand01(seed, 2) < 0.5 ? -1 : 1;
+        const v = 20 + rand01(seed, 3) * 40;
+        pool.spawn({ x: l.ax + (l.bx - l.ax) * t + nx * side * (width + 2), y: l.ay + (l.by - l.ay) * t + ny * side * (width + 2), vx: nx * side * v, vy: ny * side * v, life: 520, size: 1.8, color: FX.HOT, alpha: 0.9, drag: 0.15 });
+      }
+    }
+  }
+
+  /** Home: warm traffic drifting along healthy cables (more on fiber). Static under reduced motion. */
+  private homeTraffic(links: RLink[], now: number) {
+    const p = this.parts;
+    for (const fiber of [false, true]) {
+      let any = false;
+      for (const l of links) {
+        if ((l.tier === 'fiber') !== fiber) continue;
+        const len = Math.hypot(l.bx - l.ax, l.by - l.ay);
+        if (len < 4) continue;
+        const count = (fiber ? 4 : 2) + Math.floor(len / 160);
+        const speed = fiber ? 46 : 28; // px per second
+        for (let k = 0; k < count; k++) {
+          const dir = k % 2 === 0 ? 1 : -1;
+          const base = rand01(l.id, k);
+          let t = this.reducedMotion ? base : (base + (dir * now * speed) / 1000 / len) % 1;
+          if (t < 0) t += 1;
+          const x = l.ax + (l.bx - l.ax) * t;
+          const y = l.ay + (l.by - l.ay) * t;
+          const s = fiber ? 2 : 1.6;
+          p.rect(x - s / 2, y - s / 2, s, s);
+          any = true;
+        }
+      }
+      if (any) p.fill({ color: fiber ? WARM : AMBER, alpha: fiber ? 0.85 : 0.6 });
+    }
+  }
+
+  /**
+   * Aiming on the board during a raid: the ghost route from a hovered door, and the Op cursors
+   * (radius rings, DNS reflector check, the LSA reroute preview).
+   */
+  private drawAim(raid: NonNullable<Game['raid']>, sim: SimState, byId: Map<number, RNode>, links: RLink[]) {
+    const fx = this.fx;
+    const glow = this.glow;
+    const canvas = this.app.canvas;
+    const live = raid.phase !== 'ended' && !raid.replay;
+    const cursor = live && raid.op ? 'crosshair' : '';
+    if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
+    if (!live || !this.mouse.inside) return;
+    const hover = this.nodeAtWorld(this.mouse.wx, this.mouse.wy);
+    if (hover?.kind === 'border' && sim.nodes[hover.idx].alive) this.lastBorder = hover.id;
+    const op = raid.op;
+    if (op && OP_META[op].target === 'point') {
+      const mx = this.mouse.wx;
+      const my = this.mouse.wy;
+      const rad = OP_META[op].radiusTiles * TILE;
+      const tint = KIND_TINT[op];
+      let ok = true;
+      if (op === 'dnsamp') {
+        ok = dnsReflectorNear(sim, (mx / TILE) * 1000, (my / TILE) * 1000);
+        // The reflectors: every live DNS Server, with the range a click must land in.
+        const refl = (BAL.ops.dnsamp.reflectorRange / 1000) * TILE;
+        for (let i = 0; i < sim.world.n; i++) {
+          if (sim.world.kind[i] !== 'dns' || !sim.nodes[i].alive || sim.nodes[i].breached) continue;
+          const n = byId.get(sim.world.ids[i]);
+          if (!n) continue;
+          this.dashedCircle(fx, n.cx, n.cy, refl, 1, FX.VIOLET_BLUE, 0.5, 28);
+          fx.circle(n.cx, n.cy, n.s * 0.7).stroke({ width: 2, color: FX.VIOLET_BLUE, alpha: 0.85 });
+          glow.circle(n.cx, n.cy, n.s * 0.8).fill({ color: FX.VIOLET_BLUE, alpha: 0.3 });
+        }
+      }
+      if (ok) {
+        fx.circle(mx, my, rad).fill({ color: tint, alpha: 0.07 }).stroke({ width: 1.5, color: tint, alpha: 0.85 });
+      } else {
+        this.dashedCircle(fx, mx, my, rad, 1.2, 0x8a98b0, 0.8, 32);
+        this.labels.put('aimWhy', 'no DNS Server within 3 tiles', mx, my - rad - 4 / this.cam.scale, { size: 10.5, color: 0xb8c2d2, anchor: [0.5, 1] });
+      }
+      fx.circle(mx, my, 2).fill({ color: tint, alpha: 0.9 });
+      return;
+    }
+    if (op === 'lsa') {
+      const lid = hover ? undefined : this.linkAt(this.mouse.wx, this.mouse.wy);
+      const l = lid === undefined ? undefined : links.find((x) => x.id === lid);
+      if (!l) return;
+      const L = sim.world.links[l.idx];
+      const ok = sim.nodes[L.a].alive && sim.nodes[L.b].alive;
+      fx.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: 7, color: ok ? FX.PALE_VIOLET : 0x8a98b0, alpha: 0.45, cap: 'round' });
+      this.labels.put('aimWhy', ok ? `cost → ${raid.lsaCost}` : 'needs both ends standing', (l.ax + l.bx) / 2, (l.ay + l.by) / 2 - 10 / this.cam.scale, { size: 10.5, color: ok ? FX.PALE_VIOLET : 0xb8c2d2, anchor: [0.5, 1] });
+      if (!ok) return;
+      // Where squads of the selected payload would go once it's cast.
+      const borders = this.lastBorder !== null && sim.nodes[sim.world.idx.get(this.lastBorder) ?? -1]?.alive
+        ? [this.lastBorder]
+        : sim.world.borders.filter((b) => sim.nodes[b].alive).map((b) => sim.world.ids[b]);
+      const key = `lsa|${l.id}|${raid.lsaCost}|${borders.join(',')}|${raid.payload}|${sim.routingVersion}|${Math.floor(sim.tick / 10)}`;
+      let paths = this.pvCache.get(key);
+      if (!paths) {
+        const prof = PAYLOAD_PROFILE[raid.payload];
+        paths = withLinkCost(sim, l.id, raid.lsaCost, () => borders.map((b) => previewProfile(sim, b, prof)));
+        if (this.pvCache.size > 96) this.pvCache.clear();
+        this.pvCache.set(key, paths);
+      }
+      for (const p of paths) this.ghostRoute(p, byId, links, FX.PALE_VIOLET, 5, false);
+      return;
+    }
+    // Path preview: hovering a door with a payload selected shows where that squad would go.
+    if (raid.traceroute.armed || hover?.kind !== 'border' || !sim.nodes[hover.idx].alive) return;
+    if (raid.preview?.border === hover.id) return; // the clicked scout preview already shows it
+    const kind = raid.payload;
+    const [p] = this.cachedPreview(sim, hover.id, kind);
+    const dash = kind === 'ping' ? 3 : kind === 'syn' ? 0 : kind === 'slowloris' ? 9 : 5;
+    this.ghostRoute(p, byId, links, KIND_TINT[kind], dash, kind === 'amp');
+    // A small label at the target.
+    const label = `→ ${previewTarget(raid.setup.layout, p)}`;
+    const tn = p.targetNodes.length ? byId.get(p.targetNodes[0]) : undefined;
+    const tl = !tn && p.targetLinks.length ? links.find((x) => x.id === p.targetLinks[0]) : undefined;
+    if (tn) this.labels.put('aimTarget', label, tn.cx, tn.y - 22 / this.cam.scale, { size: 11, color: KIND_TINT[kind], anchor: [0.5, 1] });
+    else if (tl) this.labels.put('aimTarget', `→ ${cableName(raid.setup.layout, tl.id)}`, (tl.ax + tl.bx) / 2, (tl.ay + tl.by) / 2 - 12 / this.cam.scale, { size: 11, color: KIND_TINT[kind], anchor: [0.5, 1] });
+    else this.labels.put('aimTarget', '→ no target', hover.cx, hover.y - 6 / this.cam.scale, { size: 11, color: 0xb8c2d2, anchor: [0.5, 1] });
+  }
+
+  /** A ghosted route: dashed (or solid, `dash` 0) cold lines, target rings, and the target cable for Amplifiers. */
+  private ghostRoute(p: PreviewPath, byId: Map<number, RNode>, links: RLink[], color: number, dash: number, cable: boolean) {
+    const fx = this.fx;
+    for (const e of p.edges) {
+      const a = byId.get(e.from);
+      const b = byId.get(e.to);
+      if (!a || !b) continue;
+      if (dash > 0) this.dashed(fx, a.cx, a.cy, b.cx, b.cy, 1.6, color, 0.6, dash);
+      else fx.moveTo(a.cx, a.cy).lineTo(b.cx, b.cy).stroke({ width: 1.4, color, alpha: 0.6 });
+    }
+    for (const t of p.targetNodes) {
+      const n = byId.get(t);
+      if (n) fx.circle(n.cx, n.cy, n.s * 0.7 + 3).stroke({ width: 1.6, color, alpha: 0.8 });
+    }
+    for (const lid of p.targetLinks) {
+      const l = links.find((x) => x.id === lid);
+      if (!l) continue;
+      fx.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: cable ? 8 : 5, color, alpha: cable ? 0.45 : 0.3, cap: 'round' });
+      if (cable) this.glow.moveTo(l.ax, l.ay).lineTo(l.bx, l.by).stroke({ width: 16, color, alpha: 0.4 });
+    }
+  }
+
+  private dashedCircle(g: Graphics, cx: number, cy: number, r: number, width: number, color: number, alpha: number, seg: number) {
+    for (let i = 0; i < seg; i += 2) {
+      const a0 = (i / seg) * Math.PI * 2;
+      const a1 = ((i + 1) / seg) * Math.PI * 2;
+      g.moveTo(cx + Math.cos(a0) * r, cy + Math.sin(a0) * r).arc(cx, cy, r, a0, a1);
+    }
+    g.stroke({ width, color, alpha });
   }
 
   /** One building, in the night style. `state`: lit (yours, on), dim (a defense that's lost power), dark (offline). */
@@ -844,6 +1389,8 @@ export class Stage {
     canvas.addEventListener('pointerup', (e) => {
       // A right-click that didn't drag opens the editor's context menu on what's under it.
       const p = this.pan;
+      // In a raid, a right-click that didn't drag disarms an armed Op.
+      if (p?.right && this.game.mode === 'raid' && this.game.raid?.op && Math.hypot(e.offsetX - p.sx, e.offsetY - p.sy) < 5) this.game.armOp(null);
       if (p?.right && this.game.screen === 'editor' && Math.hypot(e.offsetX - p.sx, e.offsetY - p.sy) < 5) {
         const [wx, wy] = this.toWorld(e.offsetX, e.offsetY);
         const node = this.nodeAtWorld(wx, wy);
@@ -898,7 +1445,22 @@ export class Stage {
     const r = game.raid;
     if (!r) return;
     const node = this.nodeAtWorld(wx, wy);
+    if (r.op && !r.replay) {
+      // An armed Op: the click casts it (a point in milli-tiles, or a cable for LSA Injection).
+      if (OP_META[r.op].target === 'point') {
+        game.cast({ x: (wx / TILE) * 1000, y: (wy / TILE) * 1000 });
+        return;
+      }
+      if (node?.kind === 'border') {
+        this.lastBorder = node.id; // LSA: preview the reroute from this door
+        return;
+      }
+      const link = node ? undefined : this.linkAt(wx, wy);
+      if (link !== undefined) game.cast({ link });
+      return;
+    }
     if (!node || node.kind !== 'border') return;
+    this.lastBorder = node.id;
     if (r.traceroute.armed) {
       game.runTraceroute(node.id);
       return;

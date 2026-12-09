@@ -1,0 +1,13 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`golden scenarios (m0-sim-3 content) > X1. HTTP Floods vs an IDS line 1`] = `"c34469ce998631f6"`;
+
+exports[`golden scenarios (m0-sim-3 content) > X2. Slowloris and Pings vs an IDS line 1`] = `"939e0e5a1549655e"`;
+
+exports[`golden scenarios (m0-sim-3 content) > X3. Frag Storm walks through a deny-Protocol firewall to the IDS 1`] = `"2bed6778c5c11fdb"`;
+
+exports[`golden scenarios (m0-sim-3 content) > X4. Port Scan, then Pings 1`] = `"464167477b771806"`;
+
+exports[`golden scenarios (m0-sim-3 content) > X5. DNS Amp Burst jams the DNS cable and the Hub goes dark 1`] = `"3fc1c5d4feefa27c"`;
+
+exports[`golden scenarios (m0-sim-3 content) > X6. LSA Injection steers SYN Floods down one side of an ECMP split 1`] = `"ee70851982077485"`;

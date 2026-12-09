@@ -14,6 +14,7 @@
 | Build/Spec: M0 prototype spec | ✅ Done | `../specs/M0-prototype.md` |
 | **M0 build** | ✅ Tasks 1–20 done · 21 partial (static build works but isn't deployed yet; no editor-action logging) · 22 (postmortem stretch goal) not started | `packages/sim`, `apps/client`. As-built notes in spec §12 |
 | **M0.5 progression + "Lights on" look** | ✅ Core 1–5, the Map (15 networks), Home, Overnight raids, landing page | `docs/design/PROGRESSION.md` |
+| **Game feel** (R2) | ✅ Per-attack effects + sound, army bar, live raid feedback, result reveal, Map/Reveal/Home juice · HTTP Flood, Slowloris, Frag Storm, 3 Ops (`m0-sim-3`) · 3 bonus networks | `GAME_FEEL_PLAN.md`, `GAME_FEEL_LOG.md` (branch `feat/game-feel`) |
 | Build/Spec: M1 (backend, DO APIs, economy sim) | ⏳ After M0 fun test | — |
 
 ## System status
@@ -57,6 +58,21 @@
 | D23 | **Overnight Ghost ASN raids** on your saved network, as real replays | Async-multiplayer groundwork. M1 swaps the scripts for real players |
 | D24 | **Visual direction "Lights on"**: your network is light, attackers are cold light, offline goes dark. Host Grotesk, night navy + amber glow | Owner's design prompt (`design-prompt.md`), made specific to the subject |
 | D25 | DNS at Core 1, Traceroute at Core 2 (GDD said 3 and 1) | The sim requires DNS for Hubs. There are no hidden rules before Core 2 |
+| D26 | **Ops are inputs with per-raid charges** (`RaidSetup.ops`, at most `rules.opSlots` = 3). An invalid cast is ignored and free. Unused Ops never hold a raid open; an active Op effect does | Same shape as deploys (a refused deploy is free too). A raid shouldn't run to the clock because a scan wasn't used |
+| D27 | **`m0-sim-3` hashes old raids byte-for-byte**: an extension block is appended only when a setup uses a new payload or an Op. `m0-sim-2` replays are labelled "earlier version, plays the same" | Golden replays stay valid; players' saved replays keep working without a scary warning |
+| D28 | **Slowloris** attaches to IDS Sensors and Rate Limiters only; −60% doesn't stack; at most 2 per defense (the second is a backup); with nothing to hold it walks to a service and does nothing | Firewalls have no fire rate. Stacking to −84% would make two Slowloris a hard counter to any defense |
+| D29 | **Frag Storm** hunts IDS Sensors and Rate Limiters; firewalls are gates it walks through (still inspected, still counted for throughput) | "Defenses" in the GDD; a Frag Storm that attacks gates would just be a second SYN Flood |
+| D30 | **LSA Injection** applies and reverts instantly (no convergence delay); recasting a cable restarts its 12 s | The Op *is* the routing update, and the route must visibly redraw when you cast |
+| D31 | **HTTP Flood squads of 3** (6 Gbps a squad) | The GDD gives no squad size. A swarm alternative to Ping that doesn't load cables |
+| D32 | **HTTP Flood HP 70 → 105** (×1.5, the factor D20 gave Ping); DPS stays at 14 | At GDD HP it couldn't take one Hub cluster under two Rate Limiters at any pacing (solver, PROGRESSION §3.2) |
+| D33 | **DNS Amp Burst**: the reflector is any alive, unbreached DNS Server within 3 tiles; the burst hits every alive building within 3 tiles (the reflector too); cables count by their segment's distance | Keeps the brainstorm's "bounce off their DNS" idea; integer-only geometry |
+| D34 | **Port Scan only reveals** (gate rules and fail modes within 7 tiles) and is always valid | It's information; Traceroute already works this way |
+| D35 | **Slowloris at Core 4** (GDD 5), **LSA Injection at Core 5** (GDD 7) | This build stops at Core 5, and each Core should bring something new to attack with |
+| D36 | **Bonus networks** (Busy Signal, Blind Spot, Detour) live in `BONUS`, pay credits at their Core's rate, and never count toward a Core upgrade | Teach the new tools without making the climb harder; the 15 pinned plans are untouched |
+| D37 | **First 3★ ever pays a one-time ₵150 bonus** | About one Core 2 network's first-time stars: a moment, not an economy lever |
+| D38 | **Core 4–5 Ghost ASNs** bring HTTP Floods, Slowloris + Pings, or Frag Storms + Pings; no Ops | Overnight raids should use the tools of your chapter; Ops need a human's aim |
+| D39 | **Raid labels never overlap**: placed by importance, routers last; one that fits nowhere hides until hovered | Dense networks (the bonus networks, Backbone) were unreadable |
+| D40 | **Visual effects come from sim events only** (one-way `fxBus`), seeded per unit id + tick, reset on every session and seek | Replays must look the same every time; the sim must stay pure |
 
 ## Open questions
 None blocking. Questions that M0 playtests must answer (they're not for the owner):
@@ -68,4 +84,5 @@ None blocking. Questions that M0 playtests must answer (they're not for the owne
 1. Run the M0 playtest protocol (spec §10) and record the results here. Deploy `apps/client/dist` to Cloudflare Pages for remote testers.
 2. Before playtests: editor-action logging export (rest of task 21). Optional: postmortem v0 (task 22), a scout-timer toggle for sandbox play.
 3. If M0 passes: write the M1 spec (PlayerDO / RaidHostDO / MatchPoolDO APIs, economy sim, Core 1–5 content).
-4. Editor keyboard placement (A1 remainder): a keyboard cursor or DOM equivalent to place, select, move, link and delete buildings in the editor. Tab now moves focus and raids have a keyboard Border Router list, but building a network still needs a pointer.
+4. Game feel: playtest the bonus networks with humans (are the HTTP pacing window and the LSA recast learnable?); measure fps on a real GPU (`window.__pw.stage.fxStats`); a lesson where Frag Storm and DNS Amp Burst are decisive; compact the bottom raid HUD for 200% zoom. See `GAME_FEEL_LOG.md` "Next to tune".
+5. Editor keyboard placement (A1 remainder): a keyboard cursor or DOM equivalent to place, select, move, link and delete buildings in the editor. Tab now moves focus and raids have a keyboard Border Router list, but building a network still needs a pointer.

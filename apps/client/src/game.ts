@@ -1,6 +1,12 @@
 import {
+  ALL_PROFILES,
   CAMPAIGN,
   NODE_KINDS,
+  OP_KINDS,
+  PAYLOAD_KINDS,
+  PREVIEW_PROFILES,
+  findNetwork,
+  opCharges,
   PRESETS,
   SIM_VERSION,
   armyHousing,
@@ -18,6 +24,7 @@ import {
   type Layout,
   type LinkTier,
   type NodeKind,
+  type OpKind,
   type PayloadKind,
   type PreviewPath,
   type RaidResult,
@@ -28,15 +35,17 @@ import {
   type ValidationIssue,
 } from '@peeringwar/sim';
 import { autoCable, autoCableMessage } from './autocable';
+import { fxBus } from './fx';
+import { nextWithSquads } from './armyBar';
 import { fixTarget, overnightCount, overnightRaid, overnightStamps, pickOf, type FixTarget, type RaidPick } from './overnight';
 import { recordBattle } from './battles';
 import { isOnlyNoc, makeRefusalGate, placementRefusal } from './placement';
 import {
-  BUILD_COST, BUILDING_LEVEL_COST, REPEAT_STAR_PCT, SANDBOX, SANDBOX_CORE, coreDef, incomePerHour, loadProfile, newProfile,
+  BUILD_COST, BUILDING_LEVEL_COST, FIRST_THREE_STAR_BONUS, REPEAT_STAR_PCT, SANDBOX, SANDBOX_CORE, coreDef, incomePerHour, loadProfile, newProfile,
   saveProfile, sellValue, storageCap, upgradeBlock, type CoreDef, type CoreLevel, type Profile,
 } from './progress';
-import { loadLayouts, saveLayouts, saveReplay, simVersionNote, type ReplayFile } from './storage';
-import { OverlapDetector, PAYLOAD_PROFILE, RAID_MARKER, ToastGate, cableName, jamText, mergeToast, nodeName } from './raidToasts';
+import { EARLIER_VERSION_NOTE, balanceVersionNote, loadLayouts, saveLayouts, saveReplay, simVersionNote, type ReplayFile } from './storage';
+import { OverlapDetector, PAYLOAD_PROFILE, RAID_MARKER, RaidFeedback, ToastGate, cableName, defenseAdvice, jamText, mergeToast, nodeName } from './raidToasts';
 import { ATTACK_TOAST, UNIT_NAME, defenseMilestone, defenseToastText, noWayInText, tracerouteText, wouldHold } from './raidControls';
 
 export const BAL = m0Balance;
@@ -51,11 +60,16 @@ export const KIND_NAME: Record<NodeKind, string> = {
   noc: 'NOC', border: 'Border Router', router: 'Router', firewall: 'Firewall', ids: 'IDS Sensor',
   ratelimiter: 'Rate Limiter', hub: 'Customer Hub', vault: 'Credit Vault', dns: 'DNS Server',
 };
-export const PAYLOAD_NAME: Record<PayloadKind, string> = { ping: 'Ping Flood', syn: 'SYN Flood', amp: 'Amplifier' };
+export const PAYLOAD_NAME: Record<PayloadKind, string> = {
+  ping: 'Ping Flood', syn: 'SYN Flood', amp: 'Amplifier', http: 'HTTP Flood', slowloris: 'Slowloris', frag: 'Frag Storm',
+};
 export const PROFILE_NAME: Record<TargetProfile, string> = {
   any: 'Ping (nearest service)', firewall_then_any: 'SYN (firewalls)', spof_link: 'Amplifier (SPOF links)',
+  hub_dns_storage: 'HTTP (Hubs, DNS, storage)', attach_defense: 'Slowloris (nearest defense)', defense_then_any: 'Frag (defenses)',
 };
-export const PROFILE_PAYLOAD: Record<TargetProfile, PayloadKind> = { any: 'ping', firewall_then_any: 'syn', spof_link: 'amp' };
+export const PROFILE_PAYLOAD: Record<TargetProfile, PayloadKind> = {
+  any: 'ping', firewall_then_any: 'syn', spof_link: 'amp', hub_dns_storage: 'http', attach_defense: 'slowloris', defense_then_any: 'frag',
+};
 
 export type Tool = { t: 'select' } | { t: 'place'; kind: NodeKind } | { t: 'link' };
 export type Mode = 'editor' | 'raid';
@@ -72,12 +86,17 @@ export interface RaidReward {
   prevBest: number;
   credits: number;
   firstClear: boolean;
+  /** The first time this player ever 3-starred any network: `bonus` credits are included in `credits`. */
+  firstThreeStar: boolean;
+  bonus: number;
 }
 export interface Toast {
   id: number;
   text: string;
   tone: 'info' | 'bad' | 'good' | 'star';
   at: number;
+  /** The attack or Op the toast is about: shown as its icon. */
+  icon?: PayloadKind | OpKind;
 }
 
 /** One undoable edit: the layout before it, and the credits it cost (negative for a sale's refund). */
@@ -121,6 +140,10 @@ export interface RaidSession {
   paused: boolean;
   acc: number;
   payload: PayloadKind;
+  /** The Op armed for casting (the next board click casts it), or null. */
+  op: OpKind | null;
+  /** LSA Injection's cost choice: 1 draws traffic onto the cable, 100 pushes it off. */
+  lsaCost: 1 | 100;
   prevPos: Map<number, [number, number]>;
   shots: { from: number; unit: number; until: number }[];
   traceroute: { used: boolean; armed: boolean; profile: TargetProfile; revealed: Set<number>; path: PreviewPath | null; border: number | null };
@@ -365,8 +388,8 @@ export class Game {
   }
 
   // ------------------------------------------------------------ toasts
-  toast(text: string, tone: Toast['tone'] = 'info') {
-    this.toasts.push({ id: this.toastId++, text, tone, at: performance.now() });
+  toast(text: string, tone: Toast['tone'] = 'info', icon?: Toast['icon']) {
+    this.toasts.push({ id: this.toastId++, text, tone, at: performance.now(), ...(icon ? { icon } : {}) });
     if (this.toasts.length > 6) this.toasts.shift();
     this.changed();
   }
@@ -701,22 +724,25 @@ export class Game {
   // ------------------------------------------------------------ raid
   /** Target layout for a raid context (a campaign network, or your own network on the range). */
   private raidLayout(ctx: RaidCtx): Layout | null {
-    if (ctx.kind === 'campaign') return CAMPAIGN.find((c) => c.key === ctx.key)?.layout ?? null;
+    if (ctx.kind === 'campaign') return findNetwork(ctx.key)?.layout ?? null;
     return this.ed.layout;
   }
-  startRaid(army: Partial<Record<PayloadKind, number>>, ctx: RaidCtx = { kind: 'range' }) {
+  startRaid(army: Partial<Record<PayloadKind, number>>, ctx: RaidCtx = { kind: 'range' }, ops?: Partial<Record<OpKind, number>>) {
     if (ctx.kind === 'range' && this.hasErrors) {
       this.toast('Fix the layout errors before attacking it', 'bad');
       return;
     }
     const layout = this.raidLayout(ctx);
     if (!layout) return;
-    const setup: RaidSetup = { simVersion: SIM_VERSION, balanceVersion: BAL.version, layout: cloneLayout(layout), army, seed: 1 };
+    // Ops ride along only when there are some, so an Op-less raid's setup (and hash) is the M0 shape.
+    const charges = opCharges(ops) > 0 ? Object.fromEntries(OP_KINDS.filter((k) => (ops?.[k] ?? 0) > 0).map((k) => [k, ops![k]!])) : undefined;
+    const setup: RaidSetup = { simVersion: SIM_VERSION, balanceVersion: BAL.version, layout: cloneLayout(layout), army, ...(charges ? { ops: charges } : {}), seed: 1 };
     this.raid = this.newSession(setup, null, ctx);
     this.go('raid');
   }
   private newSession(setup: RaidSetup, replay: RaidSession['replay'], ctx: RaidCtx): RaidSession {
     const sim = createRaid(setup, BAL);
+    fxBus.reset();
     return {
       setup,
       sim,
@@ -726,7 +752,9 @@ export class Game {
       speed: 1,
       paused: false,
       acc: 0,
-      payload: 'ping',
+      payload: PAYLOAD_KINDS.find((k) => (setup.army[k] ?? 0) > 0) ?? 'ping',
+      op: null,
+      lsaCost: 100,
       prevPos: new Map(),
       shots: [],
       traceroute: { used: false, armed: false, profile: 'any', revealed: new Set(), path: null, border: null },
@@ -791,17 +819,19 @@ export class Game {
   /** Pay out a finished campaign raid: first-time stars pay in full, repeats pay a little. */
   private award(r: RaidSession) {
     if (r.ctx.kind !== 'campaign' || r.replay || !r.result || this.sandbox) return;
-    const net = CAMPAIGN.find((c) => c.key === (r.ctx as { key: string }).key)!;
+    const net = findNetwork((r.ctx as { key: string }).key)!;
     const p = this.profile;
     const stars = r.result.stars.count;
     const prevBest = p.best[net.key] ?? 0;
     const per = coreDef(net.core).starCredits;
     const fresh = Math.max(0, stars - prevBest);
-    const credits = fresh * per + Math.floor(((stars - fresh) * per * REPEAT_STAR_PCT) / 100);
+    const firstThreeStar = stars === 3 && !Object.values(p.best).some((b) => b >= 3);
+    const bonus = firstThreeStar ? FIRST_THREE_STAR_BONUS : 0;
+    const credits = fresh * per + Math.floor(((stars - fresh) * per * REPEAT_STAR_PCT) / 100) + bonus;
     p.best[net.key] = Math.max(prevBest, stars);
     p.credits += credits;
     p.raidsPlayed++;
-    r.reward = { stars, prevBest, credits, firstClear: prevBest === 0 && stars > 0 };
+    r.reward = { stars, prevBest, credits, firstClear: prevBest === 0 && stars > 0, firstThreeStar, bonus };
     this.persist();
   }
   /** Squads still deployable (sim count minus inputs queued for the next tick). */
@@ -815,17 +845,66 @@ export class Game {
     if (!r || r.replay || r.phase !== 'attack') return;
     const n = Math.min(count, this.armyLeft(r.payload));
     if (n <= 0) {
-      this.toast(`No ${PAYLOAD_NAME[r.payload]} left`, 'bad');
+      this.toast(`No ${PAYLOAD_NAME[r.payload]} left: pick another attack in the army bar`, 'bad', r.payload);
       return;
     }
     // Dead-end door and this payload finds no target from it (Amplifiers): it would hold there forever.
     // Pings and SYN Floods sent there attack the door itself, so they go.
     if (wouldHold(r.sim, border, r.payload)) {
-      if (this.refusalGate(`nowayin${border}`, performance.now())) this.toast(noWayInText(r.setup.layout, r.sim, border, r.payload), 'bad');
+      if (this.refusalGate(`nowayin${border}`, performance.now())) this.toast(noWayInText(r.setup.layout, r.sim, border, r.payload), 'bad', r.payload);
       return;
     }
     for (let i = 0; i < n; i++) r.inputs.push({ tick: r.sim.tick, kind: 'deploy', payload: r.payload, border });
+    // Spent the last of this attack: select the next card that still has squads (army bar order).
+    if (this.armyLeft(r.payload) <= 0) r.payload = nextWithSquads(r.payload, (k) => (r.setup.army[k] ?? 0) > 0 && this.armyLeft(k) > 0);
     this.changed();
+  }
+  /** Op charges still castable (sim count minus casts queued for the next tick). */
+  opsLeft(op: OpKind): number {
+    const r = this.raid;
+    if (!r) return 0;
+    const queued = r.inputs.filter((i) => i.kind === 'cast' && i.tick >= r.sim.tick && i.op === op).length;
+    return r.sim.opsLeft[op] - queued;
+  }
+  /** Arm an Op (or disarm it with null): the next click on the board casts it. */
+  armOp(op: OpKind | null) {
+    const r = this.raid;
+    if (!r || r.replay || r.phase === 'ended') return;
+    r.op = op && this.opsLeft(op) > 0 ? op : null;
+    if (r.op) r.traceroute.armed = false;
+    this.changed();
+  }
+  /**
+   * Cast the armed Op at a point (milli-tiles, for Port Scan and DNS Amp Burst) or on a link (LSA
+   * Injection, with the chosen cost). Returns false, and says why, when the sim would refuse it.
+   */
+  cast(target: { x: number; y: number } | { link: number }): boolean {
+    const r = this.raid;
+    if (!r || r.replay || r.phase !== 'attack' || !r.op) return false;
+    const op = r.op;
+    if (this.opsLeft(op) <= 0) return false;
+    if (op === 'lsa') {
+      if (!('link' in target)) return false;
+      const li = r.sim.world.linkIdx.get(target.link);
+      const L = li === undefined ? null : r.sim.world.links[li];
+      if (!L || !r.sim.nodes[L.a].alive || !r.sim.nodes[L.b].alive) {
+        this.toast('LSA Injection needs a cable with both ends standing', 'bad');
+        return false;
+      }
+      r.inputs.push({ tick: r.sim.tick, kind: 'cast', op, link: target.link, cost: r.lsaCost });
+    } else {
+      if (!('x' in target)) return false;
+      const x = Math.round(target.x);
+      const y = Math.round(target.y);
+      if (op === 'dnsamp' && !dnsReflectorNear(r.sim, x, y)) {
+        this.toast('DNS Amp Burst needs a live DNS Server within 3 tiles to bounce off', 'bad');
+        return false;
+      }
+      r.inputs.push({ tick: r.sim.tick, kind: 'cast', op, x, y });
+    }
+    if (this.opsLeft(op) <= 0) r.op = null;
+    this.changed();
+    return true;
   }
   surrender() {
     const r = this.raid;
@@ -878,16 +957,15 @@ export class Game {
   }
   raidPreview(border: number) {
     const r = this.raid!;
-    // Only the payloads in this army; all three if it is somehow empty.
-    const have = (['ping', 'syn', 'amp'] as PayloadKind[]).filter((k) => (r.setup.army[k] ?? 0) > 0).map((k) => PAYLOAD_PROFILE[k]);
-    const paths = previewPaths(r.sim, border);
-    r.preview = { border, paths: have.length ? paths.filter((p) => have.includes(p.profile)) : paths };
+    // Only the payloads in this army; the three M0 profiles if it is somehow empty.
+    const have = PAYLOAD_KINDS.filter((k) => (r.setup.army[k] ?? 0) > 0).map((k) => PAYLOAD_PROFILE[k]);
+    r.preview = { border, paths: previewPaths(r.sim, border, have.length ? ALL_PROFILES.filter((p) => have.includes(p)) : PREVIEW_PROFILES) };
     this.changed();
   }
   /** Raid feedback toast: debounced per key, and an identical toast already showing is refreshed, not stacked. */
-  private raidToast(r: RaidSession, key: string, text: string, tone: Toast['tone'], now: number) {
+  private raidToast(r: RaidSession, key: string, text: string, tone: Toast['tone'], now: number, icon?: Toast['icon']) {
     if (!r.gate.allow(key, now)) return;
-    this.toasts = mergeToast(this.toasts, { id: this.toastId++, text, tone, at: now });
+    this.toasts = mergeToast(this.toasts, { id: this.toastId++, text, tone, at: now, ...(icon ? { icon } : {}) });
     this.changed();
   }
 
@@ -916,6 +994,7 @@ export class Game {
     for (const u of s.units) r.prevPos.set(u.id, unitXY(s, u));
     const inputs = r.replay ? r.replay.byTick.get(s.tick) ?? [] : r.inputs.filter((i) => i.tick === s.tick);
     step(s, inputs);
+    fxBus.emit(s, s.events, s.tick - 1, performance.now());
     this.handleEvents(r, s.events);
     if (s.ended) {
       r.phase = 'ended';
@@ -927,7 +1006,7 @@ export class Game {
       if (!r.replay) this.markRaid(false);
       this.award(r);
       if (!r.replay && (r.ctx.kind === 'campaign' || r.ctx.kind === 'range')) {
-        const net = r.ctx.kind === 'campaign' ? CAMPAIGN.find((c) => c.key === (r.ctx as { key: string }).key) : null;
+        const net = r.ctx.kind === 'campaign' ? findNetwork((r.ctx as { key: string }).key) : null;
         recordBattle({
           id: `${Date.now()}-${r.ctx.kind}`, at: Date.now(), role: r.ctx.kind === 'campaign' ? 'attack' : 'test',
           opponent: net ? `${net.num}. ${net.name}` : 'Your network', title: net?.name ?? 'Test attack',
@@ -941,11 +1020,12 @@ export class Game {
     const s = r.sim;
     const layout = r.setup.layout;
     const now = performance.now();
+    const have = PAYLOAD_KINDS.filter((k) => (r.setup.army[k] ?? 0) > 0);
     for (const e of events) {
       // One squad saturating copper, or squads a second apart, is normal pacing: stay quiet.
       // Only squads clumped onto one entry cable that then saturates toast (OverlapDetector).
       const jam = r.jam.push(s.tick, e);
-      if (jam) this.raidToast(r, `jam${jam.link}`, jamText(layout, jam.link), 'bad', now);
+      if (jam) this.raidToast(r, `jam${jam.link}`, jamText(layout, jam.link), 'bad', now, 'ping');
       switch (e.t) {
         case 'spawn':
           r.unitKind.set(e.unit, e.kind);
@@ -958,7 +1038,12 @@ export class Game {
           const prev = r.defKills.get(key) ?? 0;
           r.defKills.set(key, prev + 1);
           const m = defenseMilestone(prev, prev + 1);
-          if (m !== null) this.raidToast(r, `def${e.by}`, defenseToastText(layout, e.by, m, UNIT_NAME[kind][m === 1 ? 0 : 1]), 'info', now);
+          if (m !== null) {
+            // The milestone says who is stopping you; the advice says what to do about it.
+            const defKind = layout.nodes.find((n) => n.id === e.by)?.kind;
+            const text = defenseToastText(layout, e.by, m, UNIT_NAME[kind][m === 1 ? 0 : 1]) + '.' + defenseAdvice(defKind, kind, have);
+            this.raidToast(r, `def${e.by}`, text, 'info', now, kind);
+          }
           break;
         }
         case 'shot':
@@ -977,20 +1062,37 @@ export class Game {
         case 'nodeDestroyed':
           this.raidToast(r, `destroyed${e.node}`, `${nodeName(layout, e.node)} destroyed`, 'bad', now);
           break;
-        case 'fwOverload':
-          this.raidToast(r, `fw${e.node}`, `${nodeName(layout, e.node)} swamped`, 'info', now);
+        case 'fwOverload': {
+          // One toast per swamped gate. A fail-closed one shares its key with the "nothing passes"
+          // feedback toast, so the two never stack; a fail-open one says the swarm walks through.
+          const closed = layout.nodes.find((n) => n.id === e.node)?.firewall?.failMode !== 'open';
+          if (closed) this.raidToast(r, `closed${e.node}`, `${nodeName(layout, e.node)} swamped: it fails closed, so nothing passes and what's behind it is cut off`, 'info', now);
+          else this.raidToast(r, `fw${e.node}`, `${nodeName(layout, e.node)} swamped: it fails open, so your squads walk through uninspected`, 'good', now);
           break;
+        }
         case 'fwReveal':
           r.traceroute.revealed.add(e.node);
           break;
         case 'star':
           this.toast(e.which === 'sev1' ? '★ Everything dark' : e.which === 'sev2' ? '★ The NOC went dark' : '★ 50% outage reached', 'star');
           break;
+        case 'cast':
+          this.raidToast(r, `cast${e.op}${s.tick}`, castText(layout, e), 'info', now, e.op);
+          if (r.traceroute.path && r.traceroute.border !== null && e.op === 'lsa') r.traceroute.path = previewProfile(s, r.traceroute.border, r.traceroute.profile);
+          break;
+        case 'opEnd':
+          if (e.op === 'lsa' && e.link !== undefined) this.raidToast(r, `lsaEnd${e.link}`, `LSA Injection wore off: the ${cableName(layout, e.link)} is back to its own cost`, 'info', now, 'lsa');
+          break;
         case 'end':
           this.toast(`Raid over (${e.reason})`, 'info');
           break;
       }
     }
+    // Once a tick: why squads are stuck at a gate, and what a Slowloris or Frag Storm just did
+    // (each said once a raid; RaidFeedback keeps the record).
+    let fb = raidFeedback.get(r);
+    if (!fb) raidFeedback.set(r, (fb = new RaidFeedback(layout)));
+    for (const t of fb.scan(s, have)) this.raidToast(r, t.key, t.text, t.tone, now, t.icon);
     r.shots = r.shots.filter((x) => x.until > now);
   }
 
@@ -1012,13 +1114,14 @@ export class Game {
       inputs: r.inputs.filter((i) => i.tick < r.sim.tick),
       ticks: r.sim.tick,
       savedAt: new Date().toISOString(),
-      summary: `${r.result!.stars.count}★ ${(r.result!.outageBp / 100).toFixed(0)}% on ${r.ctx.kind === 'campaign' ? CAMPAIGN.find((c) => c.key === (r.ctx as { key: string }).key)?.name : this.ed.name}`,
+      summary: `${r.result!.stars.count}★ ${(r.result!.outageBp / 100).toFixed(0)}% on ${r.ctx.kind === 'campaign' ? findNetwork((r.ctx as { key: string }).key)?.name : this.ed.name}`,
     };
   }
   openReplay(file: ReplayFile, ctx: RaidCtx = { kind: 'saved' }) {
-    if (file.balanceVersion !== BAL.version) this.toast(`Replay was recorded on balance ${file.balanceVersion}; it may play differently`, 'bad');
+    const balNote = balanceVersionNote(file.balanceVersion, BAL.version);
+    if (balNote) this.toast(balNote, 'bad');
     const simNote = simVersionNote(file.simVersion, SIM_VERSION);
-    if (simNote) this.toast(simNote, 'bad');
+    if (simNote) this.toast(simNote, simNote === EARLIER_VERSION_NOTE ? 'info' : 'bad');
     const byTick = new Map<number, Input[]>();
     for (const i of file.inputs) byTick.set(i.tick, [...(byTick.get(i.tick) ?? []), i]);
     this.raid = this.newSession(file.setup, { file, byTick, totalTicks: file.ticks }, ctx);
@@ -1045,8 +1148,31 @@ export class Game {
     const r = this.raid;
     if (!r) return;
     if (r.replay) this.seekReplay(0);
-    else this.startRaid(r.setup.army, r.ctx);
+    else this.startRaid(r.setup.army, r.ctx, r.setup.ops);
   }
+}
+
+/** Per raid session: which "why is this happening" toasts were already said (handleEvents). */
+const raidFeedback = new WeakMap<RaidSession, RaidFeedback>();
+
+/** A live (alive, not dark) DNS Server within DNS Amp Burst's reflector range of (x, y) milli-tiles. */
+export function dnsReflectorNear(sim: SimState, x: number, y: number): boolean {
+  const w = sim.world;
+  const r = BAL.ops.dnsamp.reflectorRange;
+  for (let i = 0; i < w.n; i++) {
+    if (w.kind[i] !== 'dns' || !sim.nodes[i].alive || sim.nodes[i].breached) continue;
+    const dx = w.cx[i] - x;
+    const dy = w.cy[i] - y;
+    if (dx * dx + dy * dy <= r * r) return true;
+  }
+  return false;
+}
+
+/** Toast for a cast Op. */
+export function castText(layout: Layout, e: Extract<SimEvent, { t: 'cast' }>): string {
+  if (e.op === 'lsa') return `LSA Injection: the ${e.link !== undefined ? cableName(layout, e.link) : 'cable'} now costs ${e.cost} for 12 s. Routing redrew`;
+  if (e.op === 'dnsamp') return 'DNS Amp Burst: reflected off their DNS. Nearby cables jammed for 6 s';
+  return 'Port Scan: gate rules within 7 tiles are revealed';
 }
 
 export function housingOf(army: Partial<Record<PayloadKind, number>>) {

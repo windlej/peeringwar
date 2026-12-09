@@ -68,6 +68,33 @@ const TACTICS: Tactic[] = [
       return { army: { amp, ping: n }, inputs: [...Array.from({ length: amp }, () => deploy(0, 'amp', b)), ...Array.from({ length: n }, (_, i) => deploy(30 + i * 10, 'ping', b))] };
     },
   },
+  // Core 4–5 Ghost ASNs bring the new tools (m0-sim-3). Payloads only: Ops need a human's aim.
+  {
+    key: 'http', minCore: 4,
+    describe: (d) => `HTTP Floods for the Hubs, ${d} border`,
+    plan: (B, b) => {
+      const n = Math.max(1, Math.floor(B / 6000));
+      return { army: { http: n }, inputs: Array.from({ length: n }, (_, i) => deploy(i * 10, 'http', b)) };
+    },
+  },
+  {
+    key: 'hold', minCore: 4,
+    describe: (d) => `Slowloris on the sensors, then Pings, ${d} border`,
+    plan: (B, b) => {
+      const slow = 2;
+      const n = pingSquads(B - slow * 3000);
+      return { army: { slowloris: slow, ping: n }, inputs: [...Array.from({ length: slow }, () => deploy(0, 'slowloris', b)), ...Array.from({ length: n }, (_, i) => deploy(60 + i * 10, 'ping', b))] };
+    },
+  },
+  {
+    key: 'frag', minCore: 5,
+    describe: (d) => `Frag Storms through the gates, then Pings, ${d} border`,
+    plan: (B, b) => {
+      const frag = 4;
+      const n = pingSquads(B - frag * 4000);
+      return { army: { frag, ping: n }, inputs: [...Array.from({ length: frag }, () => deploy(0, 'frag', b)), ...Array.from({ length: n }, (_, i) => deploy(40 + i * 10, 'ping', b))] };
+    },
+  },
 ];
 
 /** "west"/"north"/… for a border, relative to the NOC. */

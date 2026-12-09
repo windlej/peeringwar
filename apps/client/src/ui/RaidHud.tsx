@@ -1,8 +1,11 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
-import type { PayloadKind } from '@peeringwar/sim';
+import { useEffect, useRef } from 'react';
 import { BAL, PAYLOAD_NAME, game } from '../game';
 import { PAYLOAD_PROFILE, PROFILE_SHORT } from '../raidToasts';
-import { abandonCopy, phaseBanner, roveRadio, squadsLeft, type AbandonFacts } from '../raidControls';
+import { abandonCopy, phaseBanner, type AbandonFacts } from '../raidControls';
+import { opCards, payCards } from '../armyBar';
+import { ArmyBar } from './ArmyBar';
+import { AttackIcon } from './AttackIcon';
+import { OutagePops, useTicking } from './OutagePops';
 import { nodeStatus, starProgress } from '../combatView';
 import { ScoutPanel } from './ScoutPanel';
 import { AtRiskList, MapLegend, OutageGap, StarChecklist } from './CombatPanel';
@@ -10,8 +13,6 @@ import { useModal } from './modal';
 import { BorderList } from './BoardA11y';
 import { ResultPanel } from './RaidResult';
 import { backLabel, fmt, raidTitle } from './raidShared';
-
-const ALL_PAYLOADS: PayloadKind[] = ['ping', 'syn', 'amp'];
 
 /**
  * After "Begin attack", put keyboard focus on the first Border Router button: that is the next
@@ -29,26 +30,20 @@ export function RaidHud() {
   const ended = r.phase === 'ended';
   const scout = r.phase === 'scout';
   const attack = r.phase === 'attack';
-  const pays = ALL_PAYLOADS.filter((k) => (r.setup.army[k] ?? 0) > 0);
   const trace = game.features.traceroute && !replay;
   const hasFirewall = r.setup.layout.nodes.some((n) => n.kind === 'firewall');
   const scoutTicks = r.scoutLeftMs / BAL.rules.tickMs;
-  const left = (k: PayloadKind) => (replay ? 0 : game.armyLeft(k));
+  const cards = payCards(r.setup.army, (k) => (replay ? 0 : game.armyLeft(k)));
+  const ops = opCards(r.setup.ops, (o) => game.opsLeft(o));
   const banner = phaseBanner({
     phase: r.phase, replay, paused: r.paused, tracing: r.traceroute.armed,
     autoStartIn: fmt(scoutTicks),
-    totalLeft: pays.reduce((n, k) => n + Math.max(0, left(k)), 0),
-    selectedLeft: left(r.payload), selectedName: PAYLOAD_NAME[r.payload],
+    totalLeft: cards.reduce((n, c) => n + c.left, 0),
+    selectedLeft: replay ? 0 : Math.max(0, game.armyLeft(r.payload)), selectedName: PAYLOAD_NAME[r.payload],
+    payloadKeys: cards.length,
   });
-  const choose = (k: PayloadKind) => { r.payload = k; game.changed(); };
-  const usable = (k: PayloadKind) => scout || left(k) > 0;
-  const onPayKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const next = roveRadio(pays, usable, r.payload, e.key);
-    if (!next) return;
-    e.preventDefault();
-    choose(next);
-    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(`.hud .pay[data-kind="${next}"]`)?.focus());
-  };
+  const shownOutage = useTicking(outage);
+  const keysHint = `${cards.length > 1 ? `1–${Math.min(9, cards.length)} or ←/→ picks an attack` : ''}${ops.length ? `${cards.length > 1 ? ' · ' : ''}${ops.map((c) => c.hotkey).join('/')} arms an Op, Esc cancels` : ''}`;
   const begin = () => { game.beginAttack(); game.changed(); focusFirstBorder(); };
   return (
     <div className="hud">
@@ -66,7 +61,7 @@ export function RaidHud() {
             <div className="fill" style={{ width: `${outage}%` }} />
             <div className="mark" style={{ left: '50%' }} />
           </div>
-          <span title="Outage is weighted by building size: the NOC and Border Routers count most."><b>{Math.floor(outage)}%</b> outage</span>
+          <span title="Outage is weighted by building size: the NOC and Border Routers count most."><b className="num">{Math.floor(Math.min(outage, shownOutage))}%</b> outage</span>
         </div>
         <StarChecklist />
         <OutageGap />
@@ -81,24 +76,7 @@ export function RaidHud() {
       {!ended && (
         <div className="hud-bottom">
           <p id="raid-banner" className={`phase-banner ${banner.tone}`}>{banner.text}</p>
-          {!replay && (
-            <div className="payloads" role="radiogroup" aria-label="Payload to send" onKeyDown={onPayKey}>
-              {pays.map((k) => {
-                const n = left(k);
-                const empty = !scout && n <= 0;
-                const size = BAL.payloads[k].squad;
-                return (
-                  <button key={k} type="button" role="radio" data-kind={k} aria-checked={r.payload === k} aria-disabled={empty || undefined}
-                    tabIndex={r.payload === k ? 0 : -1}
-                    className={`pay ${r.payload === k ? 'on' : ''} ${empty ? 'empty' : ''}`}
-                    onClick={() => { if (!empty) choose(k); }}>
-                    <i className={`unit u-${k}`} aria-hidden="true" />{PAYLOAD_NAME[k]} <em>— {squadsLeft(k, n, size)}</em>
-                    <kbd aria-label={`hotkey ${ALL_PAYLOADS.indexOf(k) + 1}`}>{ALL_PAYLOADS.indexOf(k) + 1}</kbd>
-                  </button>
-                );
-              })}
-            </div>
-          )}
+          {!replay && <ArmyBar />}
           <BorderList game={game} />
           <div className="controls">
             {scout && (
@@ -127,10 +105,11 @@ export function RaidHud() {
           <p className="hint">
             {replay ? 'Replaying a recorded raid.' : scout
               ? `Preview shows where each payload would go; nothing moves until you Begin attack.${hasFirewall ? ' Firewall rules stay hidden; each gate shows how it fails.' : ''}`
-              : 'Click a Border Router (or Enter on its button) sends one squad · Shift+click or Shift+Enter sends five · 1–3 or ←/→ picks a payload.'}
+              : `Click a Border Router (or Enter on its button) sends one squad · Shift+click or Shift+Enter sends five${keysHint ? ` · ${keysHint}` : ''}.`}
           </p>
         </div>
       )}
+      <OutagePops />
       {r.replay && <ReplayBar />}
       {r.confirm && <AbandonConfirm />}
       {ended && r.result && <ResultPanel />}
@@ -202,7 +181,12 @@ export function Toasts() {
   useEffect(() => game.checkAbandonedRaid(), []);
   return (
     <div className="toasts" role="status" aria-live="polite">
-      {game.toasts.map((t) => <div key={t.id} className={`toast ${t.tone}`}>{t.text}</div>)}
+      {game.toasts.map((t) => (
+        <div key={t.id} className={`toast ${t.tone} ${t.icon ? 'has-icon' : ''}`}>
+          {t.icon && <AttackIcon kind={t.icon} size={16} />}
+          <span>{t.text}</span>
+        </div>
+      ))}
     </div>
   );
 }

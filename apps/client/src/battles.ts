@@ -1,6 +1,6 @@
 import {
   createRaid, indexInputs, m0Balance, raidResult, step,
-  type Input, type Layout, type NodeKind, type PayloadKind, type RaidResult,
+  type Input, type Layout, type NodeKind, type OpKind, type PayloadKind, type RaidResult,
 } from '@peeringwar/sim';
 import { direction } from './overnight';
 import { fmtDamage } from './postmortem';
@@ -161,14 +161,47 @@ export function readStyle(layout: Layout, inputs: Input[], army: Partial<Record<
   else tags.push(`${fronts.length} fronts`);
 
   const firstPayload = deploys[0].payload;
+  const casts = inputs.filter((i): i is Extract<Input, { kind: 'cast' }> => i.kind === 'cast');
+  // Scanning counts as "first" when the Port Scan went out before (or with) the first squad.
+  if (casts.some((c) => c.op === 'portscan' && c.tick <= t0)) tags.push('Scanned first');
   if (firstPayload === 'syn') tags.push('Gate-breaker opener');
   if (firstPayload === 'amp') tags.push('Cable-cut opener');
+  if (mix.slowloris) tags.push('Slowloris hold');
+  if (mix.frag) tags.push('Frag through the gates');
+  if (mix.http) tags.push('HTTP straight for the Hubs');
+  if (casts.some((c) => c.op === 'dnsamp')) tags.push('DNS Amp Burst');
+  if (casts.some((c) => c.op === 'lsa')) tags.push('LSA reroute');
   if (Object.keys(mix).length > 1) tags.push('Mixed army');
   if (t0 >= 150) tags.push('Slow start');
   const reserve = Math.max(0, brought - deploys.length);
   if (brought > 0 && reserve / brought >= 0.3) tags.push('Held back');
 
   return { tags, fronts, firstPayload, firstDeployTick: t0, squads: deploys.length, reserve, mix };
+}
+
+const PAYLOAD_ORDER: PayloadKind[] = ['ping', 'syn', 'amp', 'http', 'slowloris', 'frag'];
+const OP_ORDER: OpKind[] = ['portscan', 'dnsamp', 'lsa'];
+
+/**
+ * Every attack and Op a raid used, payloads then Ops in army-bar order: the payloads actually
+ * sent and the Ops actually cast. A replay with no inputs at all (nothing recorded) falls back to
+ * the army it brought, so an icon row never claims an attack that wasn't there.
+ */
+export function attacksUsed(replay: Pick<ReplayFile, 'setup' | 'inputs'>): (PayloadKind | OpKind)[] {
+  const sent = new Set<PayloadKind | OpKind>();
+  for (const i of replay.inputs) {
+    if (i.kind === 'deploy') sent.add(i.payload);
+    else if (i.kind === 'cast') sent.add(i.op);
+  }
+  if (!replay.inputs.length) for (const [k, n] of Object.entries(replay.setup.army)) if ((n ?? 0) > 0) sent.add(k as PayloadKind);
+  return [...PAYLOAD_ORDER, ...OP_ORDER].filter((k) => sent.has(k));
+}
+
+/** "Ping Flood, Slowloris and Port Scan": what `attacksUsed` found, in words. */
+export function attacksUsedText(kinds: (PayloadKind | OpKind)[]): string {
+  const names = kinds.map((k) => (k in PAY ? PAY[k as PayloadKind] : OP[k as OpKind]));
+  if (names.length <= 1) return names[0] ?? 'nothing';
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
 }
 
 // ------------------------------------------------------------ timeline
@@ -178,7 +211,8 @@ export interface TimelineEntry {
   text: string;
 }
 
-const PAY: Record<PayloadKind, string> = { ping: 'Ping Flood', syn: 'SYN Flood', amp: 'Amplifier' };
+const PAY: Record<PayloadKind, string> = { ping: 'Ping Flood', syn: 'SYN Flood', amp: 'Amplifier', http: 'HTTP Flood', slowloris: 'Slowloris', frag: 'Frag Storm' };
+const OP: Record<OpKind, string> = { portscan: 'Port Scan', dnsamp: 'DNS Amp Burst', lsa: 'LSA Injection' };
 const KIND: Record<NodeKind, string> = {
   noc: 'NOC', border: 'Border Router', router: 'Router', firewall: 'Firewall', ids: 'IDS Sensor',
   ratelimiter: 'Rate Limiter', hub: 'Customer Hub', vault: 'Credit Vault', dns: 'DNS Server',
@@ -209,6 +243,12 @@ export function battleTimeline(rec: BattleRecord): TimelineEntry[] {
     if (i.kind === 'surrender') {
       flush();
       out.push({ tick: i.tick, tone: 'info', text: 'Attacker called it off' });
+      continue;
+    }
+    if (i.kind === 'cast') {
+      flush();
+      const where = i.op === 'lsa' && i.link !== undefined ? ` on ${cable(i.link)}, cost ${i.cost}` : '';
+      out.push({ tick: i.tick, tone: 'attack', text: `Op: ${OP[i.op]}${where}` });
       continue;
     }
     if (group && group.payload === i.payload && group.border === i.border && i.tick - group.last <= 20) {

@@ -3,13 +3,20 @@ export type LinkId = number;
 export type UnitId = number;
 export type NodeKind = 'noc' | 'border' | 'router' | 'firewall' | 'ids' | 'ratelimiter' | 'hub' | 'vault' | 'dns';
 export type AttackClass = 'volumetric' | 'protocol' | 'application' | 'intrusion';
-export type PayloadKind = 'ping' | 'syn' | 'amp';
+export type PayloadKind = 'ping' | 'syn' | 'amp' | 'http' | 'slowloris' | 'frag';
+/** Ops (spells): cast at a point or a link, limited by per-raid charges rather than housing. */
+export type OpKind = 'portscan' | 'dnsamp' | 'lsa';
 export type LinkTier = 'copper' | 'fiber';
-export type TargetProfile = 'any' | 'firewall_then_any' | 'spof_link';
+export type TargetProfile = 'any' | 'firewall_then_any' | 'spof_link' | 'hub_dns_storage' | 'attach_defense' | 'defense_then_any';
 
 export const NODE_KINDS: NodeKind[] = ['noc', 'border', 'router', 'firewall', 'ids', 'ratelimiter', 'hub', 'vault', 'dns'];
 export const ATTACK_CLASSES: AttackClass[] = ['volumetric', 'protocol', 'application', 'intrusion'];
-export const PAYLOAD_KINDS: PayloadKind[] = ['ping', 'syn', 'amp'];
+export const PAYLOAD_KINDS: PayloadKind[] = ['ping', 'syn', 'amp', 'http', 'slowloris', 'frag'];
+/** The three M0 payloads. Raids that use only these (and no Ops) hash exactly as they did in m0-sim-2. */
+export const BASE_PAYLOADS: PayloadKind[] = ['ping', 'syn', 'amp'];
+/** Payloads added with m0-sim-3 (Cores 4–5). */
+export const EXT_PAYLOADS: PayloadKind[] = ['http', 'slowloris', 'frag'];
+export const OP_KINDS: OpKind[] = ['portscan', 'dnsamp', 'lsa'];
 
 // ---------- Authored layout (editor output, sim input) ----------
 export interface Layout {
@@ -44,10 +51,26 @@ export interface RaidSetup {
   balanceVersion: string;
   layout: Layout;
   army: Partial<Record<PayloadKind, number>>; // squads available
+  /** Op charges available (m0-sim-3). Absent or empty: no Ops, and the raid hashes as in m0-sim-2. */
+  ops?: Partial<Record<OpKind, number>>;
   seed: number; // reserved; the M0 sim uses no randomness
+}
+/**
+ * Cast an Op. `x`/`y` (milli-tiles) for point Ops (Port Scan, DNS Amp Burst); `link` + `cost`
+ * (1 or 100) for LSA Injection.
+ */
+export interface CastInput {
+  tick: number;
+  kind: 'cast';
+  op: OpKind;
+  x?: number;
+  y?: number;
+  link?: LinkId;
+  cost?: number;
 }
 export type Input =
   | { tick: number; kind: 'deploy'; payload: PayloadKind; border: NodeId }
+  | CastInput
   | { tick: number; kind: 'surrender' };
 
 // ---------- Runtime state ----------
@@ -107,6 +130,8 @@ export type SimEvent =
   | { t: 'shot'; from: NodeId; unit: UnitId }
   | { t: 'dark'; node: NodeId; dark: boolean }
   | { t: 'star'; which: 'sev3' | 'sev2' | 'sev1' }
+  | { t: 'cast'; op: OpKind; x: number; y: number; link?: LinkId; cost?: number }
+  | { t: 'opEnd'; op: OpKind; link?: LinkId }
   | { t: 'end'; reason: EndReason };
 
 export type EndReason = 'time' | 'total' | 'exhausted' | 'surrender';
@@ -125,6 +150,8 @@ export interface RaidResult {
   ticks: number;
   perDefense: { node: NodeId; kind: NodeKind; damageDealt: number; kills: number }[];
   perPayload: { kind: PayloadKind; deployed: number; lost: number; damageDealt: number }[];
+  /** Op charges used (m0-sim-3); empty when the raid had none. */
+  opsUsed: { op: OpKind; used: number }[];
   breaches: { node: NodeId; tick: number }[];
 }
 

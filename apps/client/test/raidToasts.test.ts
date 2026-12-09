@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { CAMPAIGN, createRaid, m0Balance, step, type Input, type Layout, type PreviewPath } from '@peeringwar/sim';
+import { CAMPAIGN, createRaid, m0Balance, step, type Input, type Layout, type PayloadKind, type PreviewPath } from '@peeringwar/sim';
 import {
+  RaidFeedback, defenseAdvice, deniedText, failClosedText, fragPassText, slowlorisText,
   OverlapDetector, ToastGate, cableFromTo, cableLabel, cableName, clumpTicks, isEntryCable, jamText, mergeToast, nodeName, previewLine, previewTarget,
   squadPassTicks,
 } from '../src/raidToasts';
@@ -114,10 +115,10 @@ describe('entry-cable jam detection (B5, decision 2)', () => {
 
   it('a rush toasts "Entry cable jammed" once', () => {
     const same = liveJams(porch, { ping: 4 }, [ping(10), ping(10), ping(10), ping(10)]);
-    expect(same).toEqual([{ tick: expect.any(Number), text: 'Entry cable jammed: wait for it to clear.' }]);
+    expect(same).toEqual([{ tick: expect.any(Number), text: 'Entry cable jammed: those Pings went in together. Pace them about a second apart.' }]);
     expect(same[0].tick).toBeLessThan(15);
     const fastClicks = liveJams(porch, { ping: 4 }, [ping(10), ping(13), ping(16), ping(19)]);
-    expect(fastClicks.map((j) => j.text)).toEqual(['Entry cable jammed: wait for it to clear.']);
+    expect(fastClicks.map((j) => j.text)).toEqual(['Entry cable jammed: those Pings went in together. Pace them about a second apart.']);
   });
 
   it('needs the cable to actually saturate before it reports', () => {
@@ -130,7 +131,7 @@ describe('entry-cable jam detection (B5, decision 2)', () => {
   });
 
   it('words the entry cable jam per the design decision', () => {
-    expect(jamText(layout, 100)).toBe('Entry cable jammed: wait for it to clear.');
+    expect(jamText(layout, 100)).toBe('Entry cable jammed: those Pings went in together. Pace them about a second apart.');
     expect(jamText(layout, 101)).toBe('NOC–Router 3 cable jammed: wait for it to clear.');
   });
 });
@@ -145,5 +146,52 @@ describe('cableLabel', () => {
   it('puts the border first even when it is the b end', () => {
     const l: Layout = { ...layout, links: [{ id: 7, a: 3, b: 2, tier: 'copper', cost: 10 }] };
     expect(cableLabel(l, 7)).toBe('Border Router 2 → Router 3');
+  });
+});
+
+describe('failure toasts that explain why', () => {
+  const closed = CAMPAIGN.find((c) => c.key === 'closed')!.layout;
+  it('a denied squad names the gate, the class and the fix the army has', () => {
+    expect(deniedText(closed, 20, 'volumetric', 'ping', ['ping', 'syn'])).toBe('Firewall 20 denies Volumetric: send a SYN first');
+    expect(deniedText(closed, 20, 'protocol', 'syn', ['syn', 'frag'])).toBe('Firewall 20 denies Protocol: a Frag Storm walks through it');
+    expect(deniedText(closed, 20, 'volumetric', 'ping', ['ping'])).toBe('Firewall 20 denies Volumetric: your Pings attack the gate instead. Try another Border Router');
+  });
+  it('a swamped fail-closed gate says pacing is the fix (or Frag)', () => {
+    expect(failClosedText(closed, 20, ['ping'])).toBe('Firewall 20 is swamped and fails closed: nothing passes until it recovers. Send squads further apart.');
+    expect(failClosedText(closed, 20, ['ping', 'frag'])).toMatch(/Frag Storms still walk through\.$/);
+  });
+  it('Slowloris and Frag Storm say what they just did', () => {
+    const bump = CAMPAIGN.find((c) => c.key === 'bump')!.layout;
+    expect(slowlorisText(bump, 30, 'ids')).toBe('Slowloris attached to IDS Sensor 30: its fire rate is down 60%');
+    expect(slowlorisText(bump, 32, 'ratelimiter')).toBe('Slowloris attached to Rate Limiter 32: its aura does 60% less damage');
+    expect(fragPassText(bump, 20, 'deny')).toBe('Frag Storm walked through Firewall 20: its rules deny Protocol, and Frags ignore them');
+  });
+  it('defense milestones add what to do about it', () => {
+    expect(defenseAdvice('ratelimiter', 'ping', ['ping'])).toBe(' Go around it, or go big: send squads closer together.');
+    expect(defenseAdvice('ratelimiter', 'ping', ['ping', 'http'])).toBe(' HTTP Floods take half damage from it.');
+    expect(defenseAdvice('ids', 'ping', ['ping', 'slowloris'])).toBe(' A Slowloris holds it open so it fires 60% slower.');
+    expect(defenseAdvice('ids', 'ping', ['ping'])).toBe('');
+  });
+
+  const play = (key: string, payload: PayloadKind, border: number, n: number) => {
+    const net = CAMPAIGN.find((c) => c.key === key)!;
+    const s = createRaid({ simVersion: 't', balanceVersion: m0Balance.version, layout: net.layout, army: { [payload]: n }, seed: 1 }, m0Balance);
+    const fb = new RaidFeedback(net.layout);
+    const out: string[] = [];
+    for (let t = 0; t < 600 && !s.ended; t++) {
+      step(s, t < n ? [{ tick: t, kind: 'deploy', payload, border }] : []);
+      for (const f of fb.scan(s, ['ping', 'syn', payload])) out.push(f.text);
+    }
+    return out;
+  };
+  it('reads real raids: Pings denied then a swamped gate, each said once', () => {
+    expect(play('closed', 'ping', 2, 3)).toEqual([
+      'Firewall 20 denies Volumetric: send a SYN first',
+      'Firewall 20 is swamped and fails closed: nothing passes until it recovers. Send squads further apart.',
+    ]);
+  });
+  it('reads real raids: a Slowloris attaching, a Frag Storm through a Protocol-deny gate', () => {
+    expect(play('watch', 'slowloris', 2, 1)).toEqual(['Slowloris attached to IDS Sensor 30: its fire rate is down 60%']);
+    expect(play('hidden', 'frag', 2, 1)).toEqual(['Frag Storm walked through Firewall 20: its rules deny Protocol, and Frags ignore them']);
   });
 });

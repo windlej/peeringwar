@@ -13,6 +13,8 @@ export {
   SIM_VERSION,
   createRaid,
   armyHousing,
+  opCharges,
+  usesExtensions,
   step,
   raidResult,
   computeOutageBp,
@@ -24,7 +26,7 @@ export {
   indexInputs,
   type SimState,
 } from './sim';
-export { previewChain, previewPaths, previewProfile, PREVIEW_PROFILES, type ChainStep, type PreviewPath } from './preview';
+export { previewChain, previewPaths, previewProfile, withLinkCost, PREVIEW_PROFILES, ALL_PROFILES, type ChainStep, type PreviewPath } from './preview';
 export { hashState, serializeState } from './hash';
 
 /** Run a whole raid headlessly (replays, golden tests, future server). */
@@ -39,4 +41,4 @@ export function runToEnd(
   return { final: s, result: raidResult(s), hash: hashState(s) };
 }
 export { PRESETS } from './content/presets';
-export { CAMPAIGN, CHAPTER_STARS_TO_ADVANCE, type CampaignNetwork } from './content/campaign';
+export { CAMPAIGN, BONUS, ALL_NETWORKS, findNetwork, CHAPTER_STARS_TO_ADVANCE, type CampaignNetwork } from './content/campaign';

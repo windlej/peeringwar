@@ -7,9 +7,9 @@
  * capped at 5) and stars EARNED in the chapter ("3 of 9★ earned in Home Lab", 3 per network).
  * Home and The Map both use chapterProgress(); the top bar shows lifetime stars, labelled as a total. Units (decision 4): armies are counted in squads, "4 squads (20 Pings)".
  */
-import { m0Balance, scaleByLevel, type Layout, type PayloadKind } from '@peeringwar/sim';
+import { BONUS, m0Balance, scaleByLevel, type CampaignNetwork, type Layout, type PayloadKind } from '@peeringwar/sim';
 import { fmtDamage, HEALTH_UNIT } from './postmortem';
-import { REPEAT_STAR_PCT, chapter, chapterStars, coreDef, starsToAdvance, type CoreLevel, type Profile } from './progress';
+import { REPEAT_STAR_PCT, chapter, chapterStars, coreDef, starsToAdvance, type CoreDef, type CoreLevel, type Profile } from './progress';
 
 // ------------------------------------------------------------ stars toward the next Core
 
@@ -104,6 +104,9 @@ const UNIT: Record<PayloadKind, [string, string]> = {
   ping: ['Ping', 'Pings'],
   syn: ['SYN Flood', 'SYN Floods'],
   amp: ['Amplifier', 'Amplifiers'],
+  http: ['HTTP Flood', 'HTTP Floods'],
+  slowloris: ['Slowloris', 'Slowloris'],
+  frag: ['Frag Storm', 'Frag Storms'],
 };
 
 /** Units per squad from the balance data (Ping 5, SYN 1, Amplifier 1). */
@@ -146,3 +149,24 @@ export function fmtImpact(dmg: number, layout?: Layout): string {
 
 /** A Ping's health in display points (60), for "damage dealt" titles. */
 export const pingHealth = () => Math.round(m0Balance.payloads.ping.hp / HEALTH_UNIT);
+
+// ------------------------------------------------------------ bonus networks and the Core reveal
+
+/** The Map's note under a chapter's bonus networks: they pay, but they don't open the next Core. */
+export function bonusNote(core: CoreLevel): string {
+  return core < 5
+    ? `Bonus networks: stars pay credits but don’t count toward Core ${core + 1}.`
+    : 'Bonus networks: stars pay credits but don’t count toward a Core upgrade.';
+}
+
+type Unlock = CoreDef['unlocks'][number];
+
+/**
+ * The network that teaches an unlock, for the Core reveal: for an attack or Op, the bonus network
+ * built to teach it (its `teaches`), if there is one; otherwise the new Core's first chapter network.
+ */
+export function unlockLesson(u: Pick<Unlock, 'attack'>, core: CoreLevel, bonus: readonly CampaignNetwork[] = BONUS): CampaignNetwork {
+  const k = u.attack;
+  const taught = k ? bonus.find((n) => n.core <= core && n.teaches?.includes(k)) : undefined;
+  return taught ?? chapter(core)[0];
+}

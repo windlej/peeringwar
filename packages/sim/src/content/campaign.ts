@@ -1,4 +1,4 @@
-import type { AttackClass, Layout, LinkTier, NodeDef, NodeKind, PayloadKind } from '../types';
+import type { AttackClass, Layout, LinkTier, NodeDef, NodeKind, OpKind, PayloadKind } from '../types';
 import { PRESETS } from './presets';
 
 // The Map: 15 NPC networks, 3 per Core. Each teaches one idea.
@@ -179,7 +179,14 @@ export interface CampaignNetwork {
    * opening, so the two can't disagree (doorRoutes.test.ts, openings.test.ts; windows from
    * pacing-sweep.test.ts and openings.test.ts).
    */
-  opening?: { army: Partial<Record<PayloadKind, number>>; text: string; stars: 2 | 3; tip?: string };
+  opening?: { army: Partial<Record<PayloadKind, number>>; ops?: Partial<Record<OpKind, number>>; text: string; stars: 2 | 3; tip?: string };
+  /**
+   * Bonus network (m0-sim-3): teaches a Core 4–5 tool. Its stars never count toward a Core upgrade,
+   * so climbing is no harder than before. Lives in BONUS, not CAMPAIGN.
+   */
+  bonus?: boolean;
+  /** The new attacks or Ops this network is built to teach (shown as "Recommended"). */
+  teaches?: (PayloadKind | OpKind)[];
   /**
    * What the hint claims about where each door leads (its final destination), as data so the claim
    * can be checked against the Scout report's route chain for every network (client test
@@ -225,3 +232,95 @@ export const CAMPAIGN: CampaignNetwork[] = [
   { key: 'backbone', num: 15, core: 5, name: 'Backbone', idea: 'Everything at once.', hint: 'Scout every border. Spend your Traceroute well.', layout: backbone,
     opening: { stars: 2, army: { ping: 10, amp: 4 }, text: 'Send the 4 Amplifiers into the west Border Router 2 at once, then the 10 Pings alternating west and east, one a second.' } },
 ];
+
+// ---------------------------------------------------------------- Bonus networks (m0-sim-3)
+// Each teaches one Core 4–5 tool. Their stars pay credits but never count toward a Core upgrade.
+// Layouts and openings tuned with packages/sim/solve (see docs/design/PROGRESSION.md §3.2).
+
+// Busy Signal: every Hub sits inside two level-3 Rate Limiter auras, on fiber (Pings can't jam their
+// way to a cut-off). Pings melt there (×1.5); HTTP Floods take half (×0.5) and hit Hubs and DNS twice as hard.
+const busySignal = place(
+  [
+    [1, 'noc', 22, 22, { level: 2 }], [2, 'border', 8.5, 13.5], [4, 'border', 35.5, 13.5],
+    [10, 'router', 13, 22, { level: 3 }], [11, 'router', 31, 22, { level: 3 }],
+    [32, 'ratelimiter', 16, 22, { level: 3 }], [35, 'ratelimiter', 10, 22, { level: 3 }],
+    [33, 'ratelimiter', 28, 22, { level: 3 }], [37, 'ratelimiter', 34, 22, { level: 3 }],
+    [40, 'hub', 13, 19, { level: 2 }], [42, 'hub', 13, 25, { level: 2 }], [41, 'hub', 31, 19, { level: 2 }], [43, 'hub', 31, 25, { level: 2 }],
+    [60, 'dns', 22, 27, { level: 2 }],
+    [30, 'ids', 22, 16, { level: 2 }],
+  ],
+  [
+    [2, 10, 'fiber'], [10, 1, 'fiber'], [10, 32, 'fiber'], [10, 35, 'fiber'], [10, 40, 'fiber'], [10, 42, 'fiber'],
+    [4, 11, 'fiber'], [11, 1, 'fiber'], [11, 33, 'fiber'], [11, 37, 'fiber'], [11, 41, 'fiber'], [11, 43, 'fiber'],
+    [1, 60, 'fiber'], [1, 30, 'fiber'],
+  ],
+);
+
+// Blind Spot: three doors behind identical-looking level-3 gates, each guarded by a Rate Limiter. Every
+// gate denies Volumetric; only the west one lets Application through. A Port Scan between the west and
+// north gates reads both.
+const blindSpot = place(
+  [
+    [1, 'noc', 22, 24, { level: 2 }], [2, 'border', 6.5, 24.5], [3, 'border', 18.5, 6.5], [4, 'border', 37.5, 24.5],
+    [20, 'firewall', 12, 24, { level: 3, deny: ['volumetric', 'protocol'] }],
+    [21, 'firewall', 19, 13, { level: 3, deny: ['volumetric', 'application'] }],
+    [22, 'firewall', 32, 24, { level: 3, deny: ['volumetric', 'application'] }],
+    [12, 'router', 16, 24, { level: 2 }], [13, 'router', 22, 18, { level: 2 }], [14, 'router', 28, 24, { level: 2 }],
+    [32, 'ratelimiter', 14, 20, { level: 3 }], [34, 'ratelimiter', 25, 15, { level: 3 }], [36, 'ratelimiter', 30, 20, { level: 3 }],
+    [10, 'router', 22, 31, { level: 3 }],
+    [40, 'hub', 16, 30], [41, 'hub', 28, 30], [42, 'hub', 17, 35], [43, 'hub', 27, 35], [60, 'dns', 22, 36], [50, 'vault', 10.5, 30.5],
+  ],
+  [
+    [2, 20], [20, 12], [12, 1], [3, 21], [21, 13], [13, 1], [4, 22], [22, 14], [14, 1],
+    [12, 32], [13, 34], [14, 36],
+    [1, 10], [10, 40], [10, 41], [10, 42], [10, 43], [10, 60], [12, 50, 'fiber'],
+  ],
+);
+
+// Detour: the cheap route (Router 10 → Router 11) is a kill corridor of three sensors and two Rate
+// Limiters. The bypass costs 30 more and runs through a fail-closed gate that denies Volumetric and
+// Protocol. LSA Injection at cost 100 on cable 101 (Router 10–Router 11) pushes everything onto the bypass.
+const detour = place(
+  [
+    [1, 'noc', 29, 22, { level: 3 }], [2, 'border', 6.5, 22.5],
+    [10, 'router', 13, 22, { level: 3 }], [11, 'router', 21, 22, { level: 3 }],
+    [30, 'ids', 17, 18, { level: 3 }], [31, 'ids', 17, 26, { level: 3 }], [32, 'ratelimiter', 21, 18, { level: 3 }], [33, 'ratelimiter', 21, 26, { level: 3 }],
+    [34, 'ids', 25, 18, { level: 3 }],
+    [12, 'router', 13, 31], [20, 'firewall', 20, 31, { level: 3, deny: ['volumetric', 'protocol'] }], [13, 'router', 27, 31],
+    [40, 'hub', 35, 17], [41, 'hub', 35, 27], [60, 'dns', 29, 15], [50, 'vault', 30.5, 36.5],
+  ],
+  [
+    [2, 10, 'fiber', 10], [10, 11, 'fiber', 10], [11, 1, 'fiber', 10], [10, 30], [10, 31], [11, 32], [11, 33], [11, 34],
+    [10, 12, 'fiber', 10], [12, 20, 'fiber', 30], [20, 13, 'fiber', 10], [13, 1, 'fiber', 10],
+    [1, 40], [1, 41], [1, 60], [13, 50],
+  ],
+);
+
+export const BONUS: CampaignNetwork[] = [
+  { key: 'busy', num: 16, core: 4, bonus: true, teaches: ['http', 'slowloris'], name: 'Busy Signal',
+    idea: 'Rate Limiters grind volumetric floods. HTTP Floods barely notice them.',
+    hint: 'Every Hub sits inside two Rate Limiter auras: Pings melt there. HTTP Floods take half damage and hit Hubs and DNS twice as hard; a Slowloris on each Rate Limiter cuts its grind by 60%. Pace them so each squad finds a Hub still standing.',
+    layout: busySignal,
+    opening: { stars: 2, army: { http: 10 }, text: '10 HTTP Floods, alternating the west and east borders, one every 5 seconds.',
+      tip: 'For 2★: one HTTP Flood squad every 5 seconds (4.5–5.5 s is safe). Faster, and squads walk toward Hubs that are already falling and are lost; slower, and the NOC doesn’t fall in time.' } },
+  { key: 'blind', num: 17, core: 4, bonus: true, teaches: ['portscan', 'http'], name: 'Blind Spot',
+    idea: 'Gate rules are hidden. A Port Scan reads every gate in reach.',
+    hint: 'The three gates look the same, and every one of them stops Pings. Scan between the west and north gates before you commit your HTTP Floods: only one gate lets Application traffic through.',
+    layout: blindSpot,
+    opening: { stars: 2, army: { http: 10 }, ops: { portscan: 1 },
+      text: 'Cast the Port Scan between the west and north gates. Then send the 10 HTTP Floods, one a second, into the door whose gate doesn’t deny Application (if neither does, the east door).' } },
+  { key: 'detour', num: 18, core: 5, bonus: true, teaches: ['lsa', 'frag'], name: 'Detour',
+    idea: 'Rewrite their routing: push the swarm off the kill corridor.',
+    hint: 'The cheap route runs past three sensors and two Rate Limiters. An LSA Injection at cost 100 on the Router 10–Router 11 cable sends everything down the bypass, through a fail-closed gate that stops Pings but not Frag Storms.',
+    layout: detour,
+    opening: { stars: 2, army: { frag: 2, ping: 12 }, ops: { lsa: 2 },
+      text: 'Cast LSA Injection on the Router 10–Router 11 cable at cost 100, and cast it again as soon as it wears off. Right after the first cast, send the 2 Frag Storms into Border Router 2 at once, then the 12 Pings one a second.' } },
+];
+
+/** Every Map network, the 15 chapter networks first, then the bonus networks. */
+export const ALL_NETWORKS = (): CampaignNetwork[] => [...CAMPAIGN, ...BONUS];
+
+/** A Map network by key (chapter or bonus). */
+export function findNetwork(key: string): CampaignNetwork | undefined {
+  return CAMPAIGN.find((c) => c.key === key) ?? BONUS.find((c) => c.key === key);
+}

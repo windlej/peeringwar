@@ -11,7 +11,31 @@ export interface PreviewPath {
   firewalls: NodeId[];
 }
 
+/** The editor's Route Preview profiles (the three M0 payloads). */
 export const PREVIEW_PROFILES: TargetProfile[] = ['any', 'firewall_then_any', 'spof_link'];
+/** Every targeting profile, in payload order (ping, syn, amp, http, slowloris, frag). */
+export const ALL_PROFILES: TargetProfile[] = ['any', 'firewall_then_any', 'spof_link', 'hub_dns_storage', 'attach_defense', 'defense_then_any'];
+
+/**
+ * Run `fn` as if link `linkId` had OSPF cost `cost` (the LSA Injection preview: "where would the
+ * squads go if I cast this?"). Read-only: the cost and the SPF row cache are restored afterwards,
+ * and rows computed under the trial cost are thrown away.
+ */
+export function withLinkCost<T>(s: SimState, linkId: LinkId, cost: number, fn: () => T): T {
+  const li = s.world.linkIdx.get(linkId);
+  if (li === undefined) return fn();
+  const L = s.world.links[li];
+  const prevCost = L.cost;
+  const prevRows = s.rows;
+  L.cost = cost;
+  s.rows = new Array(s.world.n);
+  try {
+    return fn();
+  } finally {
+    L.cost = prevCost;
+    s.rows = prevRows;
+  }
+}
 
 /**
  * Route Preview ("show ip route"): replays target selection + next-hop forwarding from `from`
@@ -62,8 +86,8 @@ export function previewProfile(s: SimState, fromId: NodeId, profile: TargetProfi
   return out;
 }
 
-export function previewPaths(s: SimState, fromId: NodeId): PreviewPath[] {
-  return PREVIEW_PROFILES.map((p) => previewProfile(s, fromId, p));
+export function previewPaths(s: SimState, fromId: NodeId, profiles: TargetProfile[] = PREVIEW_PROFILES): PreviewPath[] {
+  return profiles.map((p) => previewProfile(s, fromId, p));
 }
 
 export interface ChainStep {

@@ -20,6 +20,9 @@ export const UNIT_NAME: Record<PayloadKind, [string, string]> = {
   ping: ['Ping', 'Pings'],
   syn: ['SYN', 'SYNs'],
   amp: ['Amplifier', 'Amplifiers'],
+  http: ['HTTP Flood', 'HTTP Floods'],
+  slowloris: ['Slowloris', 'Slowloris'],
+  frag: ['Frag Storm', 'Frag Storms'],
 };
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
@@ -57,6 +60,8 @@ export interface BannerState {
   /** Squads left of the selected payload, and its name. */
   selectedLeft: number;
   selectedName: string;
+  /** Payload cards in the army bar (number keys 1–N pick them). Defaults to 3. */
+  payloadKeys?: number;
 }
 
 export interface Banner {
@@ -77,7 +82,9 @@ export function phaseBanner(s: BannerState): Banner {
   if (s.paused) return { tone: 'idle', text: 'Paused — press Space or Resume to carry on.' };
   if (s.tracing) return { tone: 'go', text: 'Traceroute armed — click a Border Router to trace its path. Esc cancels.' };
   if (s.selectedLeft <= 0) {
-    return { tone: 'go', text: `No ${s.selectedName} squads left — pick another payload (keys 1–3) to keep sending.` };
+    const n = s.payloadKeys ?? 3;
+    const keys = n > 1 ? ` (keys 1–${Math.min(9, n)})` : '';
+    return { tone: 'go', text: `No ${s.selectedName} squads left — pick another payload${keys} to keep sending.` };
   }
   return { tone: 'go', text: 'Attack started — click a Border Router (or Tab to its button) to send a squad. Shift+click sends five.' };
 }
@@ -228,7 +235,9 @@ export function borderTag(sim: SimState, borderId: number): string | null {
 
 // ------------------------------------------------------------ Traceroute (CONF-005)
 
-const PROFILE_KIND: Record<TargetProfile, PayloadKind> = { any: 'ping', firewall_then_any: 'syn', spof_link: 'amp' };
+const PROFILE_KIND: Record<TargetProfile, PayloadKind> = {
+  any: 'ping', firewall_then_any: 'syn', spof_link: 'amp', hub_dns_storage: 'http', attach_defense: 'slowloris', defense_then_any: 'frag',
+};
 
 /**
  * What each traced firewall does to the traced payload and how it fails when swamped:

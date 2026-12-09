@@ -6,6 +6,8 @@ import { worstOutagePct } from '../overnight';
 import { chapterStars, coreDef, starsToAdvance, upgradeBlock, type CoreLevel } from '../progress';
 import { chapterProgress, coreGateText, payoutHint } from '../progressCopy';
 import { nextAction } from '../firstRun';
+import { attacksUsed, attacksUsedText } from '../battles';
+import { AttackIcon } from './AttackIcon';
 import { Glyph } from './Glyph';
 import './home.css';
 
@@ -92,7 +94,10 @@ export function Home({ onAttack, onHelp = openHelpViaKey }: { onAttack: (ctx: Ra
             <p className="eyebrow unlocks-h">Core {next.level} adds</p>
             <ul className="unlocks">
               {next.unlocks.map((u) => (
-                <li key={u.name}><Glyph icon={u.icon} /><div><b>{u.name}</b><span>{u.what}</span></div></li>
+                <li key={u.name} className={u.attack ? 'atk' : ''}>
+                  {u.attack ? <span className="glyph atk-glyph" aria-hidden="true"><AttackIcon kind={u.attack} size={20} /></span> : <Glyph icon={u.icon} />}
+                  <div><b>{u.name}</b><span>{u.what}</span></div>
+                </li>
               ))}
             </ul>
           </div>
@@ -122,13 +127,24 @@ export function Home({ onAttack, onHelp = openHelpViaKey }: { onAttack: (ctx: Ra
             {worst > 0 && (
               <p className="repaired">Back online by morning · {worst}% was dark at worst</p>
             )}
-            {shown.map((r) => (
+            {shown.map((r) => {
+              const used = attacksUsed(r.replay);
+              return (
               <div key={r.id} className="raid-row">
-                <div className="who">{r.attacker}<small>{r.tactic} · {ago(r.at)}</small></div>
+                <div className="who">
+                  {r.attacker}
+                  {used.length > 0 && (
+                    <span className="used" role="img" aria-label={`Used ${attacksUsedText(used)}`}>
+                      {used.map((k) => <AttackIcon key={k} kind={k} size={16} />)}
+                    </span>
+                  )}
+                  <small>{r.tactic} · {ago(r.at)}</small>
+                </div>
                 <span className={r.stars ? 'hit' : 'held'}>{r.stars ? `${'★'.repeat(r.stars)} ${(r.outageBp / 100).toFixed(0)}% dark` : `Held${r.credits ? ` · +₵${r.credits}` : ''}`}</span>
                 <button className="link" onClick={() => { game.markOvernightSeen(); game.openReplay(r.replay, { kind: 'overnight', id: r.id }); }}>Watch</button>
               </div>
-            ))}
+              );
+            })}
             {worstRaid && worst > 0 && (
               fix ? (
                 <button className="btn secondary small fix" title={fix.message} onClick={() => { game.markOvernightSeen(); game.fixMyNetwork(); }}>

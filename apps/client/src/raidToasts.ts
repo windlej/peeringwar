@@ -3,8 +3,8 @@
  * Route Preview legend, toast dedupe/debounce, and entry-cable overlap (jam) detection.
  * No game state here, so it is unit-tested directly (apps/client/test/raidToasts.test.ts).
  */
-import { createRaid, m0Balance, step } from '@peeringwar/sim';
-import type { Balance, Layout, NodeKind, PayloadKind, PreviewPath, SimEvent, TargetProfile } from '@peeringwar/sim';
+import { CLASS_CODE, createRaid, m0Balance, step } from '@peeringwar/sim';
+import type { AttackClass, Balance, Layout, NodeKind, PayloadKind, PreviewPath, SimEvent, SimState, TargetProfile } from '@peeringwar/sim';
 
 const KIND: Record<NodeKind, string> = {
   noc: 'NOC', border: 'Border Router', router: 'Router', firewall: 'Firewall', ids: 'IDS Sensor',
@@ -54,8 +54,12 @@ export function isEntryCable(layout: Layout, id: number): boolean {
   return layout.nodes.some((n) => n.kind === 'border' && (n.id === l.a || n.id === l.b));
 }
 
-export const PROFILE_SHORT: Record<TargetProfile, string> = { any: 'Ping', firewall_then_any: 'SYN', spof_link: 'Amp' };
-export const PAYLOAD_PROFILE: Record<PayloadKind, TargetProfile> = { ping: 'any', syn: 'firewall_then_any', amp: 'spof_link' };
+export const PROFILE_SHORT: Record<TargetProfile, string> = {
+  any: 'Ping', firewall_then_any: 'SYN', spof_link: 'Amp', hub_dns_storage: 'HTTP', attach_defense: 'Slowloris', defense_then_any: 'Frag',
+};
+export const PAYLOAD_PROFILE: Record<PayloadKind, TargetProfile> = {
+  ping: 'any', syn: 'firewall_then_any', amp: 'spof_link', http: 'hub_dns_storage', slowloris: 'attach_defense', frag: 'defense_then_any',
+};
 
 /** Where a previewed payload ends up: "NOC", "Firewall 21, Router 3", "NOC–Router 3 cable", or "no target". */
 export function previewTarget(layout: Layout, p: Pick<PreviewPath, 'targetNodes' | 'targetLinks'>): string {
@@ -216,9 +220,115 @@ export class OverlapDetector {
   }
 }
 
-/** The toast text for a jammed cable (an `OverlapDetector` hit). */
+/** The toast text for a jammed cable (an `OverlapDetector` hit): says why, and what to do next. */
 export function jamText(layout: Layout, link: number): string {
-  return isEntryCable(layout, link) ? 'Entry cable jammed: wait for it to clear.' : `${cableName(layout, link)} jammed: wait for it to clear.`;
+  return isEntryCable(layout, link)
+    ? 'Entry cable jammed: those Pings went in together. Pace them about a second apart.'
+    : `${cableName(layout, link)} jammed: wait for it to clear.`;
+}
+
+// ------------------------------------------------------------ Failure toasts that explain why
+
+const CLASS_NAME: Record<AttackClass, string> = { volumetric: 'Volumetric', protocol: 'Protocol', application: 'Application', intrusion: 'Intrusion' };
+const PLURAL: Record<PayloadKind, string> = { ping: 'Pings', syn: 'SYN Floods', amp: 'Amplifiers', http: 'HTTP Floods', slowloris: 'Slowloris', frag: 'Frag Storms' };
+
+/**
+ * A squad stopped at a gate by its rules: "Firewall 20 denies Volumetric: send a SYN first".
+ * The fix named is the one the army has: a SYN Flood breaks the gate, a Frag Storm walks through.
+ */
+export function deniedText(layout: Layout, fwId: number, cls: AttackClass, payload: PayloadKind, have: readonly PayloadKind[]): string {
+  const head = `${nodeName(layout, fwId)} denies ${CLASS_NAME[cls]}`;
+  if (payload !== 'syn' && have.includes('syn')) return `${head}: send a SYN first`;
+  if (payload !== 'frag' && have.includes('frag')) return `${head}: a Frag Storm walks through it`;
+  return `${head}: your ${PLURAL[payload]} attack the gate instead. Try another Border Router`;
+}
+
+/** A swamped fail-closed gate stopping everything: say why, and that pacing is the fix. */
+export function failClosedText(layout: Layout, fwId: number, have: readonly PayloadKind[]): string {
+  const tail = have.includes('frag') ? ' Frag Storms still walk through.' : ' Send squads further apart.';
+  return `${nodeName(layout, fwId)} is swamped and fails closed: nothing passes until it recovers.${tail}`;
+}
+
+/** A Slowloris holding a defense open. */
+export function slowlorisText(layout: Layout, defId: number, kind: NodeKind, fireRatePct = 40): string {
+  const down = 100 - fireRatePct;
+  return kind === 'ratelimiter'
+    ? `Slowloris attached to ${nodeName(layout, defId)}: its aura does ${down}% less damage`
+    : `Slowloris attached to ${nodeName(layout, defId)}: its fire rate is down ${down}%`;
+}
+
+/** A Frag Storm passing a gate that stops other squads. */
+export function fragPassText(layout: Layout, fwId: number, why: 'deny' | 'closed'): string {
+  return why === 'closed'
+    ? `Frag Storm walked through ${nodeName(layout, fwId)} while it was swamped and failing closed`
+    : `Frag Storm walked through ${nodeName(layout, fwId)}: its rules deny Protocol, and Frags ignore them`;
+}
+
+/**
+ * What to do about a defense that keeps destroying squads, appended to its milestone toast:
+ * " Go around it, or send squads closer together." Empty when there's nothing better to say.
+ */
+export function defenseAdvice(kind: NodeKind | undefined, payload: PayloadKind, have: readonly PayloadKind[]): string {
+  if (kind === 'ratelimiter') {
+    if (payload !== 'http' && have.includes('http')) return ' HTTP Floods take half damage from it.';
+    if (payload !== 'slowloris' && have.includes('slowloris')) return ' A Slowloris holds it open.';
+    return ' Go around it, or go big: send squads closer together.';
+  }
+  if (kind === 'ids') {
+    if (payload !== 'slowloris' && have.includes('slowloris')) return ' A Slowloris holds it open so it fires 60% slower.';
+    if (payload !== 'frag' && have.includes('frag')) return ' Frag Storms hunt sensors.';
+  }
+  return '';
+}
+
+export interface FeedbackToast {
+  key: string;
+  text: string;
+  tone: 'bad' | 'info';
+  icon: PayloadKind;
+}
+
+/**
+ * Reads the units once per tick and says, once per raid for each gate or defense, why squads are
+ * stuck or what an attack just did: denied at a gate, stopped by a swamped fail-closed gate, a
+ * Slowloris attached, a Frag Storm through a gate. Pure over the sim state; one per raid session.
+ */
+export class RaidFeedback {
+  private said = new Set<string>();
+  constructor(private layout: Layout) {}
+  scan(s: SimState, have: readonly PayloadKind[]): FeedbackToast[] {
+    const w = s.world;
+    const out: FeedbackToast[] = [];
+    const say = (t: FeedbackToast) => {
+      if (this.said.has(t.key)) return;
+      this.said.add(t.key);
+      out.push(t);
+    };
+    for (const u of s.units) {
+      if (u.hp <= 0 || u.pos.at !== 'node') continue;
+      const n = u.pos.node;
+      const id = w.ids[n];
+      const fw = w.fw[n];
+      if (fw && s.nodes[n].alive) {
+        const swamped = s.nodes[n].fwOverloadedUntil > s.tick;
+        if (u.mode === 'blocked') {
+          if (swamped && fw.failClosed) say({ key: `closed${id}`, text: failClosedText(this.layout, id, have), tone: 'bad', icon: u.kind });
+          else if (u.kind !== 'syn') {
+            const cls = s.bal.payloads[u.kind].class as AttackClass;
+            if (fw.deny[CLASS_CODE[cls]]) say({ key: `deny${id}:${cls}`, text: deniedText(this.layout, id, cls, u.kind, have), tone: 'bad', icon: u.kind });
+          }
+        } else if (u.kind === 'frag' && u.mode === 'forwarding') {
+          const why = swamped && fw.failClosed ? 'closed' : fw.deny[CLASS_CODE.protocol] ? 'deny' : null;
+          if (why) say({ key: `frag${id}`, text: fragPassText(this.layout, id, why), tone: 'info', icon: 'frag' });
+        }
+      }
+      if (u.kind === 'slowloris' && u.mode === 'attacking' && u.targetNode === n && (w.kind[n] === 'ids' || w.kind[n] === 'ratelimiter') && s.nodes[n].alive) {
+        const pct = (s.bal.payloads.slowloris as { fireRatePct?: number }).fireRatePct ?? 40;
+        say({ key: `slow${id}`, text: slowlorisText(this.layout, id, w.kind[n], pct), tone: 'info', icon: 'slowloris' });
+      }
+    }
+    return out;
+  }
 }
 
 /** localStorage key marking a raid whose attack started but has not ended. */

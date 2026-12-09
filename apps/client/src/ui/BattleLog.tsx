@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import type { PayloadKind } from '@peeringwar/sim';
-import { BATTLE_KIND_NAME, battleNodeName, battleStars, battleTimeline, clearBattles, loadBattles, tendencies, type BattleRecord, type BattleRole, type Tendencies } from '../battles';
+import { BATTLE_KIND_NAME, attacksUsed, attacksUsedText, battleNodeName, battleStars, battleTimeline, clearBattles, loadBattles, tendencies, type BattleRecord, type BattleRole, type Tendencies } from '../battles';
 import { game } from '../game';
 import { fmtDamage } from '../postmortem';
 import { squadsLabel } from '../progressCopy';
+import { AttackIcon } from './AttackIcon';
 import { Stars } from './raidShared';
 
 type Filter = 'all' | BattleRole;
@@ -119,12 +120,18 @@ function advice(t: Tendencies, attacker: boolean, payloads: readonly string[]): 
 function BattleRow({ b, open, onToggle }: { b: BattleRecord; open: boolean; onToggle: () => void }) {
   const lost = b.role !== 'attack' ? b.stars > 0 : b.stars === 0;
   const detailId = `battle-${b.id}`;
+  const used = useMemo(() => attacksUsed(b.replay), [b]);
   return (
     <li className={`battle ${open ? 'open' : ''}`}>
       <button className="battle-sum" aria-expanded={open} aria-controls={detailId} onClick={onToggle}>
         <span className={`role r-${b.role}`}>{ROLE_LABEL[b.role]}</span>
         <span className="b-title">
-          <b>{b.role === 'defense' ? b.opponent : b.opponent}</b>
+          <b>{b.opponent}</b>
+          {used.length > 0 && (
+            <span className="used" role="img" aria-label={`${b.role === 'defense' ? 'They used' : 'Used'} ${attacksUsedText(used)}`}>
+              {used.map((k) => <AttackIcon key={k} kind={k} size={16} />)}
+            </span>
+          )}
           <small>{when(b.at)}{b.tactic ? ` · ${b.tactic}` : ''}</small>
         </span>
         <span className="b-tags">{b.style.tags.slice(0, 3).map((t) => <span key={t} className="tag">{t}</span>)}</span>
@@ -141,8 +148,16 @@ function BattleRow({ b, open, onToggle }: { b: BattleRecord; open: boolean; onTo
 function BattleDetail({ b }: { b: BattleRecord }) {
   const timeline = useMemo(() => battleTimeline(b), [b]);
   const mix = (Object.entries(b.style.mix) as [PayloadKind, number][]).map(([k, n]) => squadsLabel(k, n)).join(' · ');
+  const used = useMemo(() => attacksUsed(b.replay), [b]);
+  const who = b.role === 'defense' ? `${b.opponent} (a Ghost ASN) used` : b.role === 'test' ? 'This test used' : 'You used';
   return (
     <div className="battle-detail">
+      {used.length > 0 && (
+        <p className="used-line">
+          <span className="used" aria-hidden="true">{used.map((k) => <AttackIcon key={k} kind={k} size={20} />)}</span>
+          {who} {attacksUsedText(used)}.
+        </p>
+      )}
       <div className="facts">
         <div><span>Sent</span><b>{b.style.squads} squad{b.style.squads === 1 ? '' : 's'}</b><small>{mix || 'none'}{b.style.reserve ? ` · ${b.style.reserve} squad${b.style.reserve === 1 ? '' : 's'} unsent` : ''}</small></div>
         <div><span>First move</span><b>{b.style.firstDeployTick === null ? '—' : fmt(b.style.firstDeployTick)}</b><small>{b.style.fronts.length ? `via ${b.style.fronts.join(', ')}` : ''}</small></div>

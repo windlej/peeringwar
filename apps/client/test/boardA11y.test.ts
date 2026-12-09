@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CAMPAIGN, SIM_VERSION, createRaid, m0Balance, type Layout, type ValidationIssue } from '@peeringwar/sim';
-import { boardSummary, borderList } from '../src/ui/BoardA11y';
+import { boardSummary, borderList, stressedCables } from '../src/ui/BoardA11y';
+import { cableName } from '../src/raidToasts';
 import { borderAction, borderTag } from '../src/raidControls';
 
 const layout: Layout = {
@@ -81,5 +82,32 @@ describe('border status tag', () => {
     s.nodes[s.world.idx.get(20)!].alive = false;
     expect(borderTag(s, 2)).toBe('dead end');
     expect(borderTag(s, 3)).toBeNull();
+  });
+});
+
+describe('cables under stress (keyboard/ARIA board list)', () => {
+  const porch = CAMPAIGN.find((c) => c.key === 'porch')!.layout;
+  const raid = () => createRaid({ simVersion: SIM_VERSION, balanceVersion: m0Balance.version, layout: porch, army: { ping: 1 }, seed: 1 }, m0Balance);
+  it('is empty on a quiet network', () => {
+    expect(stressedCables(raid(), porch)).toEqual([]);
+  });
+  it('says jammed (with the seconds until routing drops it), down, or busy; most urgent first', () => {
+    const s = raid();
+    const cap = s.world.links[0].capacity;
+    s.links[0] = { load: cap * 1.2, saturated: true, routingUp: true, rawUp: false, changeAt: s.tick + 15 };
+    s.links[1] = { load: cap * 0.6, saturated: false, routingUp: true, rawUp: true, changeAt: -1 };
+    s.links[2] = { load: 0, saturated: false, routingUp: false, rawUp: true, changeAt: s.tick + 8 };
+    const id = (l: number) => s.world.links[l].id;
+    expect(stressedCables(s, porch)).toEqual([
+      { id: id(0), text: `${cableName(porch, id(0))}: jammed, drops in 2s` },
+      { id: id(2), text: `${cableName(porch, id(2))}: down, back in 1s` },
+      { id: id(1), text: `${cableName(porch, id(1))}: busy, 60% full` },
+    ]);
+  });
+  it('leaves out cables whose end is destroyed (gone for good)', () => {
+    const s = raid();
+    s.links[0] = { load: 99999, saturated: true, routingUp: true, rawUp: false, changeAt: s.tick + 15 };
+    s.nodes[s.world.links[0].a].alive = false;
+    expect(stressedCables(s, porch).map((c) => c.id)).not.toContain(s.world.links[0].id);
   });
 });
