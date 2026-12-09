@@ -473,6 +473,8 @@ Housing is in Gbps of attack capacity. Load applies to Volumetric units only.
 | **Obfuscation** | 8 | 1 | Units in a 3-tile radius are "masked" for 8 s: ACLs can't deny them, DPI can't target them | Flowspec, IDS |
 | **Burst** | 10 | 2 | +30% speed and DPS in a 4-tile radius for 8 s | Rate Limiter (still slows) |
 
+> **As built (game-feel pass, `m0-sim-3`):** HTTP Flood, Slowloris and Frag Storm, plus Port Scan, DNS Amp Burst and LSA Injection, are in the M0.5 client. Differences from the tables above: Slowloris unlocks at Core 4 and LSA Injection at Core 5 (D35); HTTP Flood comes in squads of 3 with 105 HP (D31, D32); Slowloris's −60% doesn't stack (D28); Frag Storm hunts IDS Sensors and Rate Limiters (D29); LSA applies without a convergence delay (D30); Ops are charges per raid (Core 4: 1, Core 5: 3) rather than crafted in an Exploit Workshop. Exact rules: `GAME_FEEL_PLAN.md`.
+
 ### 7.4 Scoring: Severity levels (stars)
 | Stars | SEV | Condition |
 |---|---|---|

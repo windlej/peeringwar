@@ -33,7 +33,7 @@ Units: HP ×1000, DPS ×100 per tick, speed ×100 (milli-tiles per tick), housin
 |---|---|---|---|
 | Class | Application | Application | Protocol |
 | Squad × housing | 3 × 2,000 (6 Gbps a squad) | 1 × 3,000 | 1 × 4,000 |
-| HP | 70,000 | 220,000 | 180,000 |
+| HP | 105,000 (GDD 70 × 1.5: tuned, D32) | 220,000 | 180,000 |
 | dpsTick | 1,400 | 0 | 2,000 |
 | Speed | 250 | 120 | 300 |
 | Targets (profile) | `hub_dns_storage` | `attach_defense` | `defense_then_any` |
@@ -63,7 +63,7 @@ A new input: `{ tick, kind: 'cast', op, x?, y?, link?, cost? }`. `x`/`y` are in 
 | **DNS Amp Burst** `dnsamp` | a point | Valid only if an alive, unbreached DNS Server's centre is within 3,000 of the point (the reflector). At the cast tick, each alive node whose centre is within 3,000 takes 300,000 damage (no class multiplier). Every link whose segment (centre to centre) passes within 3,000 of the point gets +4,000 load for 60 ticks (6 s), counted in the same tick's load update. Bursts stack. |
 | **LSA Injection** `lsa` | a link + cost (1 or 100) | Valid if both ends are alive. The link's OSPF cost becomes `cost` at once and routing recomputes (no convergence delay: the Op is the routing update). After 120 ticks (12 s) it goes back to its authored cost and routing recomputes again. A second LSA on the same link replaces the first and restarts the timer. |
 
-**Order within a tick.** Inputs (deploys, then casts, in input order) → link loads (units + active bursts) → reachability → units → defenses → cleanup → score. A burst's damage lands in the input phase, so a building it kills is cleaned up in the same tick. LSA expiry is checked at the start of the input phase.
+**Order within a tick.** Op expiry, then inputs in the order given (deploys and casts interleaved as recorded) → link loads (units + active bursts) → reachability → units → defenses → cleanup → score. A burst's damage lands in the input phase, so a building it kills is cleaned up in the same tick. LSA expiry is checked at the start of the input phase.
 
 **End of raid.** Unused Ops never hold a raid open (the `exhausted` rule still looks only at squads). An active burst or LSA override counts as "network still settling", the same as a pending routing change, so a raid doesn't end `exhausted` until it has run out.
 

@@ -33,13 +33,17 @@ Army is in Gbps of housing: a Ping squad costs 5, a SYN 2, an Amplifier 5. The s
 | 1 | Home Lab | Ping Flood | Place, copper links, Auto-Cable | 2 / 3 / 1 / 1 / 0 / 2 / 0 / 1 | L1 | 20 |
 | 2 | SOHO | SYN Flood, Traceroute | Firewall rules (1 slot), Vault | 2 / 4 / 2 / 2 / 0 / 3 / 1 / 1 | L2 | 35 |
 | 3 | Small ISP | Amplifier | Fiber, link costs, Route Preview, ECMP, 3rd border | 3 / 6 / 3 / 2 / 0 / 4 / 2 / 1 | L2 | 50 |
-| 4 | Regional ISP | 2× speed, replays | Rate Limiter, L3 buildings | 3 / 6 / 4 / 2 / 1 / 4 / 2 / 1 | L3 | 60 |
-| 5 | Metro Carrier | — | Fail-open/closed toggle | 3 / 6 / 4 / 2 / 1 / 4 / 2 / 1 (today's sandbox) | L3 | 70 |
+| 4 | Regional ISP | **HTTP Flood, Slowloris**, Op **Port Scan** (1 Op slot), 2× speed, replays | Rate Limiter, L3 buildings | 3 / 6 / 4 / 2 / 1 / 4 / 2 / 1 | L3 | 60 |
+| 5 | Metro Carrier | **Frag Storm**, Ops **DNS Amp Burst, LSA Injection** (3 Op slots) | Fail-open/closed toggle | 3 / 6 / 4 / 2 / 1 / 4 / 2 / 1 (today's sandbox) | L3 | 70 |
+
+New attacks and Ops arrived with the game-feel pass (`m0-sim-3`, `docs/design/GAME_FEEL_PLAN.md` has the exact rules). Ops are charges, not housing.
 
 Deviations from GDD §5.1, and why:
 - **DNS at Core 1.** The sim requires a DNS Server whenever Hubs exist (`hub_no_dns`).
 - **Traceroute at Core 2.** There are no hidden firewall rules to reveal before then.
 - **Fail-closed is fixed** below Core 5. The toggle arrives with its own lesson.
+- **Slowloris at Core 4** (GDD: 5) and **LSA Injection at Core 5** (GDD: 7). This build stops at Core 5, and each Core should bring something new to attack with (D35).
+- **HTTP Flood squads of 3** and **HP 105** (GDD: 70). See §3.2 and D31–D32.
 
 ## 3. The Map (campaign)
 
@@ -103,6 +107,24 @@ Rewrites after the Levels 3–15 playtest (`openings.test.ts` keeps checks showi
 #### End of raid: no "exhausted" while a clock is running (`m0-sim-2`)
 The raid used to end `exhausted` as soon as the army was spent and no unit was alive, even with buildings cut off and counting down (the HUD showed "cut off · 9s" clocks that never resolved). Now `exhausted` also requires that no alive weighted building is cut off and not yet dark, and no cable has a pending routing change; otherwise the raid runs on until everything is dark (`total`) or time runs out. `SIM_VERSION` went to `m0-sim-2` because old replays could end at a different tick. Pinned campaign plans can only gain outage from this. Ending a raid by hand (surrender) is still scored normally and pays its stars; the confirm says what is kept and warns about buildings still on their clock, which don't count.
 
+### 3.2 Bonus networks (m0-sim-3)
+Three extra networks teach the Core 4–5 tools. They live in `BONUS` (not `CAMPAIGN`), so their stars pay credits but never count toward a Core upgrade: climbing is no harder than before. Each has a known opening, a pinned plan in `campaign.test.ts`, and an `openings.test.ts` replay (≥ 90% of 100 jittered runs on each of seeds 1–3) plus a contrast check that the tool matters. `packages/sim/solve/bonus.solve.ts` reproduces every number below.
+
+| # | Core | Network | The one idea | Opening (stars) | With the tool | Without it |
+|---|---|---|---|---|---|---|
+| 16 | 4 | Busy Signal | Rate Limiters grind volumetric floods; HTTP Floods barely notice them | 10 HTTP Floods alternating west/east, one every 5 s (2★) | 100% reach 2★ (96% at 5.5 s; 54% at 4.5 s) | Best Ping/SYN/Amp plan of 612: **0★, 16%**. Slowloris + Pings also reach 2★ (78%) |
+| 17 | 4 | Blind Spot | Gate rules are hidden; a Port Scan reads every gate in reach | Port Scan between the west and north gates, then 10 HTTP Floods one a second into the open door (2★) | Right door: 99–100% reach 2★ | Same plan through the wrong doors: 11–25% (north), 32–41% (east), so a blind pick reaches 2★ about half the time |
+| 18 | 5 | Detour | Push the swarm off the kill corridor | LSA Injection at cost 100 on the Router 10–Router 11 cable (recast when it wears off), 2 Frag Storms, then 12 Pings one a second (2★) | 98% reach 2★ | No LSA: 12–18%; best plan with no Ops of 64: **0★, 39%** |
+
+How they were found (the §3.1 method, about 3,000 raids per network per iteration), and what didn't work:
+- **Pings win by jamming copper.** The first Busy Signal hung the services off copper; a Ping swarm jammed the cables, cut the interior off and took 3★ with no new tools. All three bonus networks route their main paths over fiber, so a jam can't do the work.
+- **Rate Limiter weight.** Every defense counts 2 toward outage. Six Rate Limiters pushed the 50% line out of reach for everyone. Busy Signal uses four, Blind Spot three.
+- **HTTP at GDD HP (70)** couldn't take one Hub cluster under two level-3 Rate Limiters with any pacing. At 105 (the ×1.5 D20 gave Ping) it can. Its DPS stays at the GDD's 14.
+- **HTTP pacing is a window, not a floor.** A squad walking toward a building that falls first is dropped, so on Busy Signal one every 4 s loses a third of the squads (1% 2★) and one every 6 s runs out of time (22%). The tip says so.
+- **Gates are weak to bursts.** A blocked swarm breaks a gate in seconds (§3.1), so on Blind Spot the wrong door still works for a player who bursts HTTP at it or brings Ping + SYN (the best Ping/SYN/Amp plan reaches 2★, 91%). The scan's value is that the simple, paced plan works only through the right door. Making rules decisive would need a firewall balance change, which this pass doesn't make (existing attacks keep their behaviour).
+- **Frag Storm on Detour is a minor helper** (98% vs 93% with Pings in its place). The lesson that carries is LSA. A network where Frag is decisive is a follow-up.
+- Ops have no lesson of their own for **DNS Amp Burst**. It is tested (golden X5) and available on any network with a DNS Server.
+
 ## 4. Home and Overnight (async groundwork)
 
 - **Home** shows your saved network full-screen. It has: Core level and progress, the next Core's unlocks, Credits and stars, **Attack** (opens the Map) and **Edit network**.
@@ -122,4 +144,7 @@ Your network is **light**. Amber links and lit buildings on a night-navy ground.
 - Palette: ground `#081426`, surface `#0e1a2d`, hairline `#1d2b3e`, ink `#fbf9fa / #e6e6e5 / #d7d7d6`, light `#ffc56b` (glow only), hostile `#a8dcff`, action `#fff4e2` with `#040404` labels.
 - Type: Host Grotesk for everything. Display weight 500, tight tracking, tabular figures.
 - Shape: 16 px surfaces, pill controls, flat cards, no dividers between bands.
+- **Attackers, one look each (game-feel pass).** All cold light, never amber. Ping Flood = a dense ice swarm with trails; SYN Flood = sharp cyan-white streaks with a handshake flourish; Amplifier = a heavy hot white-cyan pulse parked on one cable; HTTP Flood = pale cyan request bars; Slowloris = slow dim ice with threads to the defense it holds; Frag Storm = bright ice shards that scatter and reassemble at gates. Ops: Port Scan soft white, DNS Amp Burst violet-blue `#8f9dff`, LSA Injection pale violet `#b9b2ff`. Icons (`ui/AttackIcon.tsx`) carry identity by shape; the tint only supports it.
+- **Impact is white-hot**: gate breaks, cable snaps, saturated-cable sparks. **Going dark is a wave**: house-lights blink out outward from a building; cut-off buildings dim in BFS order from a cut cable (120 ms per hop).
+- **Motion is earned**: screen shake only for a gate opened, a critical cable cut or a total blackout (≤ 6 px, ≤ 250 ms); none of it, and no slow-mo or camera nudges, under reduced motion.
 - Landing page scroll fade: **night shift to morning.** The landing ground fades from night navy to a light register as you scroll, and the ink flips with it. The page opens at 3 a.m. on call and ends at the morning postmortem. In-game screens stay at night, because the lights need the dark.

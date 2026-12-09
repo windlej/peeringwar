@@ -1,0 +1,13 @@
+landing: errors No console errors, page errors, or failed requests were captured.
+porch: undefined★ NaN% · errors No console errors, page errors, or failed requests were captured.
+star: undefined★ · errors No console errors, page errors, or failed requests were captured.
+detour fps (full army on board): {"fps":60,"worstMs":17} · fxStats {"particles":91,"frameMs":16.63604420636117,"drawMs":0.21192303685598624,"units":21}
+detour: undefined★ NaN% · errors No console errors, page errors, or failed requests were captured.
+sandbox backbone started: true
+backbone fps (full army): {"fps":58,"worstMs":133} · fxStats {"particles":177,"frameMs":16.67642799041044,"drawMs":0.3420666099343628,"units":48}
+backbone after Ops fps: {"fps":60,"worstMs":17} · fxStats {"particles":147,"frameMs":16.676434372336526,"drawMs":0.31812831326890384,"units":48}
+sandbox: errors No console errors, page errors, or failed requests were captured.
+home/reveal: errors No console errors, page errors, or failed requests were captured.
+keyboard: first border button focused after Enter: true
+keyboard: squads sent with Enter: 4
+reduced motion: fxStats {"particles":0,"frameMs":16.588549805766682,"drawMs":0.14757186327083263,"units":20} · errors No console errors, page errors, or failed requests were captured.
