@@ -3,7 +3,7 @@
  * capacity sent, "Recommended" tags) and the outage pops. Pure: no DOM, no game singleton, so
  * apps/client/test/armyBar.test.ts pins every number and sentence the bar shows.
  */
-import { m0Balance, type CampaignNetwork, type OpKind, type PayloadKind, type SimEvent, type SimState } from '@peeringwar/sim';
+import { PAYLOAD_KINDS, m0Balance, type CampaignNetwork, type OpKind, type PayloadKind, type SimEvent, type SimState } from '@peeringwar/sim';
 import { OP_ORDER, PAYLOAD_ORDER, squadGbps } from './payloads';
 
 export type AttackKind = PayloadKind | OpKind;
@@ -125,3 +125,13 @@ export function outagePops(events: readonly SimEvent[], sim: Pick<SimState, 'wor
 
 /** Which star an event lights: index into the HUD's star pills (50%, NOC, all dark). */
 export const STAR_INDEX: Record<'sev3' | 'sev2' | 'sev1', number> = { sev3: 0, sev2: 1, sev1: 2 };
+
+/** The next payload after `from` (wrapping, PAYLOAD_KINDS order) that `has` squads; `from` if none does. */
+export function nextWithSquads(from: PayloadKind, has: (k: PayloadKind) => boolean): PayloadKind {
+  const i = PAYLOAD_KINDS.indexOf(from);
+  for (let step = 1; step < PAYLOAD_KINDS.length; step++) {
+    const k = PAYLOAD_KINDS[(i + step) % PAYLOAD_KINDS.length];
+    if (has(k)) return k;
+  }
+  return from;
+}

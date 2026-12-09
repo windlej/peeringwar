@@ -81,3 +81,12 @@ describe('outagePops', () => {
     expect(outagePops([{ t: 'breach', node: 999 }], s, new Set())).toEqual([]);
   });
 });
+
+describe('nextWithSquads (auto-select when an attack runs out)', () => {
+  it('moves to the next card with squads, wrapping, and stays put when nothing is left', async () => {
+    const { nextWithSquads } = await import('../src/armyBar');
+    expect(nextWithSquads('ping', (k) => k === 'amp' || k === 'syn')).toBe('syn');
+    expect(nextWithSquads('frag', (k) => k === 'ping')).toBe('ping');
+    expect(nextWithSquads('http', () => false)).toBe('http');
+  });
+});

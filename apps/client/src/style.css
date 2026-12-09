@@ -836,3 +836,28 @@ main:focus, h1[tabindex="-1"]:focus, .modal[tabindex="-1"]:focus { outline: none
   100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(.5); }
 }
 @media (prefers-reduced-motion: reduce) { .credit-spark { display: none; } }
+
+/* ── lead: integration fixes ── */
+/* The top bar now carries the Sound toggle as well as "?" (~180 px with the inset), so the raid
+   HUD keeps clear of both on desktop widths instead of running under them and off the edge. */
+@media (max-width: 1400px) and (min-width: 1101px) {
+  .screen-raid .hud-top { left: 172px; right: 196px; max-width: none; }
+  .screen-raid .cbt-stars li { white-space: nowrap; }
+}
+@media (max-width: 1100px) {
+  .screen-raid .hud-top { padding-right: 196px; }
+}
+/* In a raid the Sound toggle is icon-only: the HUD's star chips need the room (its name stays: aria-label). */
+.screen-raid .chip.mute-toggle .mute-label { display: none; }
+.screen-raid .chip.mute-toggle { padding: 7px 10px; }
+/* Short windows (200% zoom on a laptop, 720×450): the bottom HUD grew with the army bar and would
+   bury the board. Drop the repeated how-to line and the decorations, keep every control. */
+@media (max-height: 560px) {
+  .screen-raid .hud-bottom .hint, .screen-raid .ab-rec, .screen-raid .ab-cap-text { display: none; }
+  .screen-raid .phase-banner { font-size: 12px; padding: 3px 8px; }
+  .screen-raid .army-bar { padding-top: 2px; gap: 6px 10px; }
+  .screen-raid .ab-card { min-height: 52px; padding: 6px 4px 4px; }
+  .screen-raid .ab-card .attack-icon { width: 18px; height: 18px; }
+  .screen-raid .border-list .border-btn { padding-top: 4px; padding-bottom: 4px; }
+  .screen-raid .hud-side { display: none; }
+}

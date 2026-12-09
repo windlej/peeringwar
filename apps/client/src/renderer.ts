@@ -151,6 +151,8 @@ export class Stage {
   private destroyed = false;
   private observer: ResizeObserver | null = null;
   private fitKey = '';
+  private hudBottomPx = 0;
+  private hudMeasuredAt = -1e9;
   /** True under prefers-reduced-motion: reduce. The ambient pulse is then a constant. */
   reducedMotion = false;
   private motionQuery: MediaQueryList | null = null;
@@ -247,7 +249,8 @@ export class Stage {
         return w >= 1200 ? { l: 440, r: 400, t: 96, b: 150 } : { l: 380, r: 40, t: 96, b: 150 };
       case 'raid':
         // Wide screens: keep the board clear of the 300px .hud-side column (map key, at-risk list).
-        return { l: w > 900 ? 332 : 40, r: 40, t: 110, b: this.app.screen.height > 700 ? 250 : 170 };
+        // The bottom HUD (army bar, border buttons, controls) is measured: it grew with the army bar.
+        return { l: w > 900 ? 332 : 40, r: 40, t: 110, b: Math.max(this.app.screen.height > 700 ? 250 : 170, this.hudBottomPx + 12) };
       default:
         return { l: 24, r: 24, t: 24, b: 24 };
     }
@@ -337,7 +340,14 @@ export class Stage {
   draw(now: number) {
     if (!this.labels) return;
     const game = this.game;
-    const key = `${game.screen}|${game.raid?.setup.layout.nodes.length ?? 0}|${game.raid ? game.raid.setup.layout.nodes[0]?.x : ''}|${game.screen === 'editor' ? '' : game.ed.layout.nodes.length}`;
+    // Re-measure the raid's bottom HUD a few times a second (not every frame: it forces layout).
+    // A hidden HUD (raid over) keeps the last height so the board doesn't jump behind the result.
+    if (game.screen === 'raid' && now - this.hudMeasuredAt > 400) {
+      this.hudMeasuredAt = now;
+      const h = document.querySelector('.hud-bottom')?.getBoundingClientRect().height ?? 0;
+      if (h > 0) this.hudBottomPx = Math.round(h / 16) * 16;
+    }
+    const key = `${game.screen}|${game.raid?.setup.layout.nodes.length ?? 0}|${game.raid ? game.raid.setup.layout.nodes[0]?.x : ''}|${game.screen === 'editor' ? '' : game.ed.layout.nodes.length}|${game.screen === 'raid' ? this.hudBottomPx : ''}`;
     if (key !== this.fitKey) {
       this.fitKey = key;
       this.fit();

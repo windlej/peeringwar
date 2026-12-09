@@ -36,6 +36,7 @@ import {
 } from '@peeringwar/sim';
 import { autoCable, autoCableMessage } from './autocable';
 import { fxBus } from './fx';
+import { nextWithSquads } from './armyBar';
 import { fixTarget, overnightCount, overnightRaid, overnightStamps, pickOf, type FixTarget, type RaidPick } from './overnight';
 import { recordBattle } from './battles';
 import { isOnlyNoc, makeRefusalGate, placementRefusal } from './placement';
@@ -854,6 +855,8 @@ export class Game {
       return;
     }
     for (let i = 0; i < n; i++) r.inputs.push({ tick: r.sim.tick, kind: 'deploy', payload: r.payload, border });
+    // Spent the last of this attack: select the next card that still has squads (army bar order).
+    if (this.armyLeft(r.payload) <= 0) r.payload = nextWithSquads(r.payload, (k) => (r.setup.army[k] ?? 0) > 0 && this.armyLeft(k) > 0);
     this.changed();
   }
   /** Op charges still castable (sim count minus casts queued for the next tick). */
@@ -1059,9 +1062,14 @@ export class Game {
         case 'nodeDestroyed':
           this.raidToast(r, `destroyed${e.node}`, `${nodeName(layout, e.node)} destroyed`, 'bad', now);
           break;
-        case 'fwOverload':
-          this.raidToast(r, `fw${e.node}`, `${nodeName(layout, e.node)} swamped`, 'info', now);
+        case 'fwOverload': {
+          // One toast per swamped gate. A fail-closed one shares its key with the "nothing passes"
+          // feedback toast, so the two never stack; a fail-open one says the swarm walks through.
+          const closed = layout.nodes.find((n) => n.id === e.node)?.firewall?.failMode !== 'open';
+          if (closed) this.raidToast(r, `closed${e.node}`, `${nodeName(layout, e.node)} swamped: it fails closed, so nothing passes and what's behind it is cut off`, 'info', now);
+          else this.raidToast(r, `fw${e.node}`, `${nodeName(layout, e.node)} swamped: it fails open, so your squads walk through uninspected`, 'good', now);
           break;
+        }
         case 'fwReveal':
           r.traceroute.revealed.add(e.node);
           break;
