@@ -67,7 +67,7 @@ The sim went first (Phase 3's sim half), so the client worked against the final 
 Solver numbers and what failed along the way: `PROGRESSION.md` §3.2. Reproduce with `npx vitest run -c packages/sim/solve/vitest.solve.config.ts`.
 
 ### Phase 5: playtest pass (`playtest/game-feel/`)
-Script: `playtest/game-feel/run.mjs` (landing → Porch Light → Star → Detour with LSA + Frag → sandbox Backbone with a full Core 5 army, Port Scan and DNS Amp Burst → Home collect → Core 4 reveal → reduced motion + keyboard). Output: `run-log.txt` and 28 screenshots at 1280×720. Shortcuts are disclosed in the script (some deploys and casts go through `window.__pw.game` for exact timing; Porch Light and the LSA cast use the real canvas, the keyboard run uses the DOM Border Router list).
+Script: `playtest/game-feel/run.mjs` (landing → Porch Light → Star → Detour with LSA + Frag → sandbox Backbone with a full Core 5 army, Port Scan and DNS Amp Burst → Home collect → Core 4 reveal → reduced motion + keyboard). It writes `run-log.txt` and 28 screenshots at 1280×720 next to the script; they aren't kept in the repo. Shortcuts are disclosed in the script (some deploys and casts go through `window.__pw.game` for exact timing; Porch Light and the LSA cast use the real canvas, the keyboard run uses the DOM Border Router list).
 - **Console errors:** none in any scenario.
 - **Keyboard:** Enter begins the attack and focuses the first Border Router button; Enter sent 4 squads.
 - **Reduced motion:** 0 live particles, no shake/slow-mo; the result shows final values with a fade.

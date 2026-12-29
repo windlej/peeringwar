@@ -1,7 +1,7 @@
 # Running the swarm
 
 Six persona agents, each in its own browser context, play the game in parallel and write
-independent reports. A human (or a final agent) dedupes them into [`ISSUES.md`](ISSUES.md).
+independent reports. A human (or a final agent) dedupes them into `ISSUES.md`.
 
 ```
                  ┌─ newcomer ────────┐

@@ -56,7 +56,7 @@
 | D21 | **Progression gates live in the client.** Core 1–5 caps, payloads, tools and army (20/35/50/60/70 Gbps); the sim is the same for every Core | Owner asked for a CoC-style climb. Keeps golden replays valid |
 | D22 | **The Map: 15 networks, 3 per Core**, with star requirements 5/6/4/5 set from a brute-force solver | Lessons must match what the sim actually rewards (PROGRESSION §3.1) |
 | D23 | **Overnight Ghost ASN raids** on your saved network, as real replays | Async-multiplayer groundwork. M1 swaps the scripts for real players |
-| D24 | **Visual direction "Lights on"**: your network is light, attackers are cold light, offline goes dark. Host Grotesk, night navy + amber glow | Owner's design prompt (`design-prompt.md`), made specific to the subject |
+| D24 | **Visual direction "Lights on"**: your network is light, attackers are cold light, offline goes dark. Host Grotesk, night navy + amber glow | Owner's design prompt, made specific to the subject |
 | D25 | DNS at Core 1, Traceroute at Core 2 (GDD said 3 and 1) | The sim requires DNS for Hubs. There are no hidden rules before Core 2 |
 | D26 | **Ops are inputs with per-raid charges** (`RaidSetup.ops`, at most `rules.opSlots` = 3). An invalid cast is ignored and free. Unused Ops never hold a raid open; an active Op effect does | Same shape as deploys (a refused deploy is free too). A raid shouldn't run to the clock because a scan wasn't used |
 | D27 | **`m0-sim-3` hashes old raids byte-for-byte**: an extension block is appended only when a setup uses a new payload or an Op. `m0-sim-2` replays are labelled "earlier version, plays the same" | Golden replays stay valid; players' saved replays keep working without a scary warning |
@@ -86,3 +86,10 @@ None blocking. Questions that M0 playtests must answer (they're not for the owne
 3. If M0 passes: write the M1 spec (PlayerDO / RaidHostDO / MatchPoolDO APIs, economy sim, Core 1–5 content).
 4. Game feel: playtest the bonus networks with humans (are the HTTP pacing window and the LSA recast learnable?); measure fps on a real GPU (`window.__pw.stage.fxStats`); a lesson where Frag Storm and DNS Amp Burst are decisive; compact the bottom raid HUD for 200% zoom. See `GAME_FEEL_LOG.md` "Next to tune".
 5. Editor keyboard placement (A1 remainder): a keyboard cursor or DOM equivalent to place, select, move, link and delete buildings in the editor. Tab now moves focus and raids have a keyboard Border Router list, but building a network still needs a pointer.
+6. Left from the December playtest rounds (check each on the current build first; the full reports are in git at `95376b9` under `playtest/` and `reports/`):
+   - The Home network is still a small diagram. The home camera caps zoom at 2.4 and keeps a 440 px left margin (`renderer.ts`). At 1280×720 Home's left column clips and the Map scrolls under the top chips.
+   - Owner decision: ECMP Split, Ring and Fortress can reach 3★ if the last Ping squads go into the dead-end doors. Leave their known openings at 2★, or rewrite them.
+   - Help may still be taller than a 1280×720 window, which hides "Got it".
+   - A quick second Escape after closing a dialog also triggers the screen behind it. Raid toasts stay up over the result.
+   - Two overnight raids can end with the same outcome. The Map logo opens the landing page, not Home. The editor's default framing hides the lot edge.
+   - Mobile layouts (D1) and the editor at 200% zoom (D9) stay out of scope (D13).

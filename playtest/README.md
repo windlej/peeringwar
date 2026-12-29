@@ -2,7 +2,7 @@
 
 A repeatable Playwright-based playtest of Peering War. Each **persona agent** drives a real
 browser, takes screenshots, captures console errors, and writes a critique report. The reports
-are aggregated into [`ISSUES.md`](ISSUES.md).
+are aggregated into `ISSUES.md`.
 
 ## 1. Start the game server
 

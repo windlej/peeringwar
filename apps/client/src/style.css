@@ -1,5 +1,5 @@
 /* "Lights on": night ground, amber light for your network, cold light for attackers.
-   Tokens follow design-prompt.md; see docs/design/PROGRESSION.md §6. */
+   Tokens: see docs/design/PROGRESSION.md §6. */
 :root {
   --ground: #081426;
   --surface: #0e1a2d;
