@@ -4,3 +4,10 @@ dist
 *.log
 .wrangler/
 .dev.vars
+.redesign/
+# Playtest output and one-off persona scripts: not kept in the repo
+playtest/shots/
+playtest/reports/
+playtest/runs/
+playtest/game-feel/*.png
+playtest/game-feel/run-log.txt

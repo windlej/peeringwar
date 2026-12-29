@@ -92,4 +92,5 @@ None blocking. Questions that M0 playtests must answer (they're not for the owne
    - Help may still be taller than a 1280×720 window, which hides "Got it".
    - A quick second Escape after closing a dialog also triggers the screen behind it. Raid toasts stay up over the result.
    - Two overnight raids can end with the same outcome. The Map logo opens the landing page, not Home. The editor's default framing hides the lot edge.
-   - Mobile layouts (D1) and the editor at 200% zoom (D9) stay out of scope (D13).
+   - Mobile layouts and the editor at 200% zoom stay out of scope (D13).
+   - Playtest issue numbers in code comments (A1–D10, e.g. "B7") are not the decision numbers above: see `git show 95376b9:playtest/ISSUES.md`.
